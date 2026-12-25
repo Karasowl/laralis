@@ -5,6 +5,9 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
+import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
+import { readWorkSchedule, type TimeSettingsRow } from '@/lib/calc/time-settings'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,47 +19,42 @@ function normalizeConvexRecord(row: ImportedRecord) {
 }
 
 type CostPerMinuteInputs = {
-  time: { work_days: number; hours_per_day: number; real_pct: number } | null
+  time: TimeSettingsRow | null
   fixedCosts: Array<{ amount_cents?: number }>
   assets: Array<{ purchase_price_cents?: number; depreciation_months?: number }>
 }
 
 // Pure calc shared by both the Supabase and Convex read paths.
 function computeCostPerMinute({ time, fixedCosts, assets }: CostPerMinuteInputs) {
-  const monthlyFixedCostsCents = (fixedCosts || []).reduce((sum, c: any) => sum + (c.amount_cents || 0), 0)
-    + (assets || []).reduce((sum, a: any) => {
-      if (!a.depreciation_months || a.depreciation_months <= 0) return sum
-      return sum + Math.round(a.purchase_price_cents / a.depreciation_months)
-    }, 0)
+  const monthlyFixedCostsCents = (fixedCosts || []).reduce((sum, c) => sum + (c.amount_cents || 0), 0)
+    + calculateTotalMonthlyDepreciation(assets || [])
 
   let perMinute = 0
+  let perHour = 0
   let effectiveMinutes = 0
   let minutesMonth = 0
-  let realPctMode: 'decimal' | 'percent' | 'unknown' = 'unknown'
+  const schedule = readWorkSchedule(time)
 
-  if (time) {
-    minutesMonth = (time.work_days || 0) * (time.hours_per_day || 0) * 60
-    let rp = Number(time.real_pct ?? 0)
-    if (rp > 1) { realPctMode = 'percent'; rp = rp / 100 } else { realPctMode = 'decimal' }
-    if (rp < 0) rp = 0
-    if (rp > 1) rp = 1
-    effectiveMinutes = Math.round(minutesMonth * rp)
+  if (schedule) {
+    minutesMonth = schedule.workDaysPerMonth * schedule.hoursPerDay * 60
+    effectiveMinutes = Math.round(minutesMonth * schedule.productivity)
     if (effectiveMinutes > 0 && monthlyFixedCostsCents > 0) {
       perMinute = Math.round(monthlyFixedCostsCents / effectiveMinutes)
+      perHour = Math.round((monthlyFixedCostsCents * 60) / effectiveMinutes)
     }
   }
 
   return {
     data: {
       per_minute_cents: perMinute,
-      per_hour_cents: perMinute * 60,
+      per_hour_cents: perHour,
       monthly_fixed_cents: monthlyFixedCostsCents,
       effective_minutes_per_month: effectiveMinutes,
-      inputs: time ? {
-        work_days: time.work_days,
-        hours_per_day: time.hours_per_day,
-        real_pct: Number(time.real_pct),
-        real_pct_mode: realPctMode,
+      inputs: schedule ? {
+        work_days: schedule.workDaysPerMonth,
+        hours_per_day: schedule.hoursPerDay,
+        real_pct: schedule.productivity,
+        real_pct_mode: 'decimal',
         minutes_per_month: minutesMonth,
       } : null
     }
@@ -73,34 +71,25 @@ async function getCostPerMinuteInputsFromConvex(clinicId: string): Promise<CostP
   // Mirror supabase: pick the most recently updated settings_time row (order by real_pct source columns).
   const timeRows = (timeRowsRaw || []).map(normalizeConvexRecord)
   const sortedTime = timeRows.sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))
-  const timeRow = sortedTime[0]
-
-  const time = timeRow
-    ? {
-        // Supabase stores short column names work_days/hours_per_day/real_pct; rows are 1:1 in Convex.
-        work_days: timeRow.work_days ?? timeRow.working_days_per_month,
-        hours_per_day: timeRow.hours_per_day,
-        real_pct: timeRow.real_pct ?? timeRow.real_hours_percentage,
-      }
-    : null
+  const time = (sortedTime[0] as TimeSettingsRow | undefined) ?? null
 
   const fixedCosts = (fixedRowsRaw || []).map(normalizeConvexRecord).map((row) => ({
     amount_cents: row.amount_cents,
   }))
 
-  const assets = (assetRowsRaw || []).map(normalizeConvexRecord).map((row) => ({
-    purchase_price_cents: row.purchase_price_cents,
-    depreciation_months: row.depreciation_months,
-  }))
+  const assets = (assetRowsRaw || []).map(normalizeAssetRecord)
 
   return { time, fixedCosts, assets }
 }
 
-export async function GET(_req: NextRequest) {
+export async function GET(request: NextRequest) {
   try {
     const cookieStore = cookies()
 
-    const ctx = await resolveClinicContext({ cookieStore })
+    const ctx = await resolveClinicContext({
+      requestedClinicId: request.nextUrl.searchParams.get('clinicId'),
+      cookieStore,
+    })
     if ('error' in ctx) return NextResponse.json({ error: ctx.error.message }, { status: ctx.error.status })
     const { clinicId, userId } = ctx
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'break_even.view')

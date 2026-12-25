@@ -1,8 +1,7 @@
 /**
  * Clinic Snapshot System - Type Definitions
  *
- * Sistema de backup/snapshot por clínica con descubrimiento dinámico de tablas.
- * Garantiza completitud usando information_schema en vez de listas hardcodeadas.
+ * Respaldos por clínica. La lista de tablas sale de lib/snapshots/clinic-rows.ts.
  */
 
 // ============================================================================
@@ -13,11 +12,15 @@ export interface ClinicSnapshot {
   metadata: SnapshotMetadata
   manifest: SnapshotManifest
   data: ClinicData
+  /** Ajustes de la propia clínica, sin credenciales. No existe en el formato 1 */
+  clinic?: Record<string, unknown>
 }
 
 export interface SnapshotMetadata {
   /** UUID del snapshot */
   id: string
+  /** Formato del archivo. Los respaldos sin este número son del formato 1 */
+  format?: number
   /** ID de la clínica */
   clinicId: string
   /** Nombre de la clínica para referencia */
@@ -100,50 +103,6 @@ export interface TableManifestEntry {
 export type TableCategory = 'direct' | 'indirect' | 'hybrid'
 
 // ============================================================================
-// Discovery Types
-// ============================================================================
-
-export interface DiscoveredTable {
-  /** Nombre de la tabla */
-  name: string
-  /** Categoría de la tabla */
-  category: TableCategory
-  /** Nombre de la columna clinic_id (null para indirectas) */
-  clinicIdColumn: string | null
-  /** Tabla padre para tablas indirectas */
-  parentTable?: string
-  /** Columna FK hacia la tabla padre */
-  parentColumn?: string
-  /** Si clinic_id es nullable (para tablas híbridas) */
-  isNullable: boolean
-}
-
-export interface DiscoveryResult {
-  /** Lista de tablas descubiertas */
-  tables: DiscoveredTable[]
-  /** Orden de inserción calculado */
-  foreignKeyOrder: string[]
-  /** Timestamp del descubrimiento */
-  discoveredAt: string
-  /** Método usado */
-  method: 'dynamic'
-}
-
-export interface TableColumnInfo {
-  columnName: string
-  dataType: string
-  isNullable: boolean
-  columnDefault: string | null
-}
-
-export interface ForeignKeyInfo {
-  constraintName: string
-  columnName: string
-  foreignTable: string
-  foreignColumn: string
-}
-
-// ============================================================================
 // Data Types
 // ============================================================================
 
@@ -200,8 +159,12 @@ export interface RestoreResult {
   preRestoreSnapshotId?: string
   /** Registros restaurados por tabla */
   restoredRecords: Record<string, number>
+  /** Registros de hoy que no estaban en el respaldo y se quitaron, por tabla */
+  removedRecords?: Record<string, number>
   /** Registros omitidos por tabla */
   skippedRecords: Record<string, number>
+  /** Códigos de lo que la persona debe revisar después de restaurar */
+  warnings?: string[]
   /** Errores encontrados */
   errors: RestoreError[]
   /** Duración total en ms */
@@ -220,92 +183,14 @@ export interface RestoreError {
 }
 
 // ============================================================================
-// Storage Types
+// Storage
 // ============================================================================
 
-export interface StorageManifest {
-  /** Lista de snapshots */
-  snapshots: SnapshotMetadata[]
-  /** Última actualización */
-  updatedAt: string
-}
-
-export interface StorageConfig {
-  /** Nombre del bucket */
-  bucketName: string
-  /** Límite de tamaño de archivo en bytes */
-  fileSizeLimit: number
-  /** Tipos MIME permitidos */
-  allowedMimeTypes: string[]
-  /** Días de retención */
-  retentionDays: number
-  /** Máximo número de snapshots por clínica */
-  maxSnapshotsPerClinic: number
-}
-
-export const DEFAULT_STORAGE_CONFIG: StorageConfig = {
+export const DEFAULT_STORAGE_CONFIG = {
   bucketName: 'clinic-snapshots',
-  fileSizeLimit: 100 * 1024 * 1024, // 100MB
-  allowedMimeTypes: ['application/json', 'application/gzip'],
+  /** Días de retención. La pantalla de respaldos promete 30 */
   retentionDays: 30,
-  maxSnapshotsPerClinic: 30,
 }
-
-// ============================================================================
-// Database Record Types (for clinic_snapshots table)
-// ============================================================================
-
-export interface ClinicSnapshotRecord {
-  id: string
-  clinic_id: string
-  created_by: string | null
-  created_at: string
-  type: SnapshotType
-  status: SnapshotStatus
-  storage_path: string
-  checksum: string
-  compressed_size_bytes: number | null
-  uncompressed_size_bytes: number | null
-  record_counts: Record<string, number>
-  schema_version: number
-  retention_days: number
-  expires_at: string | null
-  error_message: string | null
-  metadata: Record<string, unknown>
-}
-
-export type SnapshotStatus = 'pending' | 'completed' | 'failed'
-
-// ============================================================================
-// API Types
-// ============================================================================
-
-export interface ListSnapshotsResponse {
-  snapshots: SnapshotMetadata[]
-  totalCount: number
-}
-
-export interface CreateSnapshotRequest {
-  type?: SnapshotType
-  encrypt?: boolean
-}
-
-export interface CreateSnapshotResponse {
-  success: boolean
-  snapshotId: string
-  stats: SnapshotStats
-}
-
-export interface RestoreSnapshotRequest {
-  mode?: RestoreMode
-  createBackupFirst?: boolean
-  tables?: string[]
-  dryRun?: boolean
-}
-
-export interface RestoreSnapshotResponse extends RestoreResult {}
-
-export interface DiscoverTablesResponse extends DiscoveryResult {}
 
 // ============================================================================
 // Error Types

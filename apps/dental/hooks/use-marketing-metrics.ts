@@ -1,6 +1,6 @@
 'use client'
 
-import { useApi } from './use-api'
+import { useAnalyticsQuery } from './use-analytics-query'
 import { useCurrentClinic } from './use-current-clinic'
 
 export interface MarketingMetrics {
@@ -39,6 +39,8 @@ export interface MarketingMetrics {
     totalRevenueCents: number
     convertedPatients: number
     periodActivePatients?: number
+    /** Income collected in the period from the patients of a campaign. Use it for ROAS. */
+    campaignRevenueCents?: number
     totalLeads?: number
     convertedLeads?: number
     conversionSource?: 'leads' | 'patients'
@@ -72,14 +74,12 @@ export function useMarketingMetrics(options: UseMarketingMetricsOptions = {}) {
     ? `/api/analytics/marketing-metrics?${params.toString()}`
     : null
 
-  const { data, loading, error, get } = useApi<MarketingMetrics>(endpoint, {
-    autoFetch: true
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<MarketingMetrics>(endpoint)
 
   return {
     data,
     loading,
     error,
-    refetch: get
+    refetch
   }
 }

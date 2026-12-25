@@ -119,11 +119,8 @@ export const POST = withAnyPermission(LARA_ANY_MODE_PERMISSIONS, async (request)
   } catch (error) {
     console.error('[API /ai/transcribe] Error:', error)
     return NextResponse.json(
-      {
-        error: 'Failed to transcribe audio',
-        message: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 }
+      { error: 'Failed to transcribe audio' },
+      { status: 503 }
     )
   }
 })

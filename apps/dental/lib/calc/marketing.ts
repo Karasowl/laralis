@@ -10,6 +10,7 @@
  *
  * IMPORTANTE: Todos los montos deben estar en CENTAVOS (integers)
  */
+import { calculatePercentageChange, normalizeCostCategory } from './metrics'
 
 /**
  * Calcula el CAC (Costo de Adquisición por Cliente)
@@ -200,6 +201,23 @@ export function calculateTargetCAC(
   return Math.round(desiredLTVCents / targetRatio)
 }
 
+/** From this percentage over the target, the cost of a new patient deserves a warning. */
+export const CAC_WARNING_PERCENT = 10
+
+export interface TargetCACComparison {
+  /** Whole percentage over the target, negative when it costs less. */
+  percent: number
+  level: 'within' | 'near' | 'above'
+}
+
+/** How far a new patient is from the target cost. Null when one of the two is not known. */
+export function compareWithTargetCAC(cacCents: number | null, targetCents: number): TargetCACComparison | null {
+  if (cacCents === null || targetCents <= 0) return null
+  // Rounded like the text, so the percentage that is read and the warning always agree
+  const percent = calculatePercentageChange(cacCents, targetCents, 0) || 0
+  return { percent, level: percent >= CAC_WARNING_PERCENT ? 'above' : percent > 0 ? 'near' : 'within' }
+}
+
 /**
  * Calcula proyección de crecimiento de pacientes
  *
@@ -243,4 +261,64 @@ export function calculatePaybackPeriod(
   const months = cacCents / averageMonthlyRevenueCents
 
   return Math.round(months * 10) / 10 // Redondear a 1 decimal
+}
+
+interface ExpenseCategory {
+  id?: string | null
+  legacyId?: string | null
+  name?: string | null
+  display_name?: string | null
+  parent_id?: string | null
+  /** The same table keeps the categories of services, supplies and platforms. */
+  entity_type?: string | null
+}
+
+interface CategorizedExpense {
+  category_id?: string | null
+  category?: string | null
+}
+
+/**
+ * Tells which expenses are marketing. Every marketing number must use this same rule:
+ * the category "marketing" and its subcategories (advertising, promotions, events).
+ *
+ * Editing an expense can change the category that the person reads and leave the id of
+ * the old one, so the text wins when it names another known category.
+ */
+export function createMarketingExpenseFilter(
+  categories: ExpenseCategory[]
+): (expense: CategorizedExpense) => boolean {
+  const idsOf = (category: ExpenseCategory) =>
+    [category.id, category.legacyId].filter(Boolean).map(String)
+  const isMarketingName = (value: string | null | undefined) =>
+    normalizeCostCategory(value) === 'Marketing'
+  const plain = (value: string | null | undefined) =>
+    String(value || '').trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const namesOf = (category: ExpenseCategory) =>
+    [category.name, category.display_name].map(plain).filter(Boolean)
+
+  const marketingIds = new Set(
+    categories
+      .filter(category => isMarketingName(category.name) || isMarketingName(category.display_name))
+      .flatMap(idsOf)
+  )
+  const isMarketing = (category: ExpenseCategory) =>
+    idsOf(category).some(id => marketingIds.has(id))
+    || Boolean(category.parent_id && marketingIds.has(String(category.parent_id)))
+
+  const byId = new Map(categories.flatMap(category => idsOf(category).map(id => [id, category] as const)))
+  const byName = new Map(
+    categories
+      .filter(category => !category.entity_type || category.entity_type === 'expense')
+      .flatMap(category => namesOf(category).map(name => [name, category] as const))
+  )
+
+  return expense => {
+    const text = plain(expense.category)
+    const category = expense.category_id ? byId.get(String(expense.category_id)) : undefined
+    if (category && (!text || namesOf(category).includes(text))) return isMarketing(category)
+    const named = byName.get(text)
+    if (named) return isMarketing(named)
+    return isMarketingName(expense.category) || Boolean(category && isMarketing(category))
+  }
 }

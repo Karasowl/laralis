@@ -1,15 +1,14 @@
 'use client'
 
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
+import { ExternalLink, MessageSquare } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Switch } from '@/components/ui/switch'
-import { MessageSquare, Eye, EyeOff, ExternalLink } from 'lucide-react'
 import type { WhatsAppProvider } from '@/lib/whatsapp/types'
+import { SecretInput } from './SecretInput'
+import { SwitchRow } from '@/components/settings/SwitchRow'
 
 export interface WhatsAppSettings {
   enabled: boolean
@@ -24,226 +23,150 @@ export interface WhatsAppSettings {
   reminder_hours_before: number
 }
 
+const PROVIDERS: Record<WhatsAppProvider, { name: string; docs: string }> = {
+  twilio: { name: 'Twilio', docs: 'https://www.twilio.com/docs/whatsapp' },
+  '360dialog': { name: '360dialog', docs: 'https://docs.360dialog.com/' },
+}
+const COUNTRIES: Array<[code: string, region: string]> = [
+  ['52', 'MX'], ['1', 'US'], ['34', 'ES'], ['57', 'CO'], ['54', 'AR'], ['56', 'CL'], ['51', 'PE'],
+]
+
 interface WhatsAppSettingsCardProps {
   settings: WhatsAppSettings
+  savedSecrets: string[]
   onChange: (settings: WhatsAppSettings) => void
-  disabled?: boolean
 }
 
-export function WhatsAppSettingsCard({
-  settings,
-  onChange,
-  disabled = false,
-}: WhatsAppSettingsCardProps) {
+export function WhatsAppSettingsCard({ settings, savedSecrets, onChange }: WhatsAppSettingsCardProps) {
   const t = useTranslations('settings.notifications.whatsapp')
-  const tCommon = useTranslations('common')
-
-  const [showTokens, setShowTokens] = useState(false)
-
-  const handleChange = <K extends keyof WhatsAppSettings>(
-    key: K,
-    value: WhatsAppSettings[K]
-  ) => {
-    onChange({ ...settings, [key]: value })
-  }
+  const change = (next: Partial<WhatsAppSettings>) => onChange({ ...settings, ...next })
 
   return (
-    <Card className={disabled ? 'opacity-50 pointer-events-none' : ''}>
+    <Card>
       <CardHeader>
         <div className="flex items-center gap-3">
           <div className="rounded-lg bg-green-500/10 p-2">
-            <MessageSquare className="h-5 w-5 text-green-500" />
+            <MessageSquare className="h-5 w-5 text-green-500" aria-hidden />
           </div>
-          <div className="flex-1">
+          <div className="min-w-0">
             <CardTitle>{t('title')}</CardTitle>
             <CardDescription>{t('description')}</CardDescription>
           </div>
-          <Switch
-            checked={settings.enabled}
-            onCheckedChange={(checked) => handleChange('enabled', checked)}
-          />
         </div>
       </CardHeader>
-
-      {settings.enabled && (
-        <CardContent className="space-y-6">
-          {/* Provider Selection */}
-          <div className="space-y-2">
-            <Label>{t('provider')}</Label>
-            <Select
-              value={settings.provider}
-              onValueChange={(value) => handleChange('provider', value as WhatsAppProvider)}
-            >
-              <SelectTrigger className="w-full md:w-[300px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="twilio">Twilio</SelectItem>
-                <SelectItem value="360dialog">360dialog</SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-xs text-muted-foreground">
-              {settings.provider === 'twilio' ? (
-                <a
-                  href="https://www.twilio.com/docs/whatsapp"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-primary hover:underline"
-                >
-                  {t('twilio_docs')} <ExternalLink className="h-3 w-3" />
-                </a>
-              ) : (
-                <a
-                  href="https://docs.360dialog.com/"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-primary hover:underline"
-                >
-                  {t('dialog360_docs')} <ExternalLink className="h-3 w-3" />
-                </a>
-              )}
-            </p>
-          </div>
-
-          {/* Twilio Config */}
-          {settings.provider === 'twilio' && (
+      <CardContent className="space-y-6">
+        <SwitchRow
+          id="whatsapp-enabled"
+          label={t('switch')}
+          checked={settings.enabled}
+          onCheckedChange={(enabled) => change({ enabled })}
+        />
+        {settings.enabled && (
+          <>
             <div className="space-y-4 rounded-lg border p-4">
-              <div className="flex items-center justify-between">
-                <h4 className="font-medium">{t('twilio_config')}</h4>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowTokens(!showTokens)}
-                >
-                  {showTokens ? (
-                    <EyeOff className="h-4 w-4 mr-1" />
-                  ) : (
-                    <Eye className="h-4 w-4 mr-1" />
-                  )}
-                  {showTokens ? tCommon('hide') : tCommon('show')}
-                </Button>
-              </div>
-
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor="twilio-sid">{t('twilio_account_sid')}</Label>
-                  <Input
-                    id="twilio-sid"
-                    type={showTokens ? 'text' : 'password'}
-                    value={settings.twilio_account_sid}
-                    onChange={(e) => handleChange('twilio_account_sid', e.target.value)}
-                    placeholder="ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                  />
+                  <Label htmlFor="whatsapp-provider">{t('provider')}</Label>
+                  <Select value={settings.provider} onValueChange={(provider) => change({ provider: provider as WhatsAppProvider })}>
+                    <SelectTrigger id="whatsapp-provider">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Object.entries(PROVIDERS).map(([id, { name }]) => (
+                        <SelectItem key={id} value={id}>
+                          {name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <a
+                    href={PROVIDERS[settings.provider].docs}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center gap-1 text-sm text-primary hover:underline"
+                  >
+                    {t('docs', { provider: PROVIDERS[settings.provider].name })}
+                    <ExternalLink className="h-3 w-3" aria-hidden />
+                  </a>
                 </div>
-
                 <div className="space-y-2">
-                  <Label htmlFor="twilio-token">{t('twilio_auth_token')}</Label>
-                  <Input
+                  <Label htmlFor="whatsapp-country">{t('default_country_code')}</Label>
+                  <Select
+                    value={settings.default_country_code}
+                    onValueChange={(default_country_code) => change({ default_country_code })}
+                  >
+                    <SelectTrigger id="whatsapp-country">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {COUNTRIES.map(([code, region]) => (
+                        <SelectItem key={code} value={code}>
+                          {`+${code} ${t(`countries.${region}`)}`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              {settings.provider === 'twilio' ? (
+                <div className="grid gap-4 md:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="twilio-sid">{t('twilio_account_sid')}</Label>
+                    <Input
+                      id="twilio-sid"
+                      value={settings.twilio_account_sid}
+                      onChange={(event) => change({ twilio_account_sid: event.target.value })}
+                      autoComplete="off"
+                    />
+                  </div>
+                  <SecretInput
                     id="twilio-token"
-                    type={showTokens ? 'text' : 'password'}
+                    label={t('twilio_auth_token')}
                     value={settings.twilio_auth_token}
-                    onChange={(e) => handleChange('twilio_auth_token', e.target.value)}
-                    placeholder="xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                    isSaved={savedSecrets.includes('whatsapp.twilio_auth_token')}
+                    onChange={(twilio_auth_token) => change({ twilio_auth_token })}
                   />
+                  <div className="space-y-2">
+                    <Label htmlFor="twilio-phone">{t('twilio_phone_number')}</Label>
+                    <Input
+                      id="twilio-phone"
+                      value={settings.twilio_phone_number}
+                      onChange={(event) => change({ twilio_phone_number: event.target.value })}
+                      placeholder="whatsapp:+14155238886"
+                    />
+                    <p className="text-xs text-muted-foreground">{t('twilio_phone_hint')}</p>
+                  </div>
                 </div>
-
-                <div className="space-y-2 md:col-span-2">
-                  <Label htmlFor="twilio-phone">{t('twilio_phone_number')}</Label>
-                  <Input
-                    id="twilio-phone"
-                    value={settings.twilio_phone_number}
-                    onChange={(e) => handleChange('twilio_phone_number', e.target.value)}
-                    placeholder="whatsapp:+14155238886"
-                  />
-                  <p className="text-xs text-muted-foreground">{t('twilio_phone_hint')}</p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* 360dialog Config */}
-          {settings.provider === '360dialog' && (
-            <div className="space-y-4 rounded-lg border p-4">
-              <div className="flex items-center justify-between">
-                <h4 className="font-medium">{t('dialog360_config')}</h4>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowTokens(!showTokens)}
-                >
-                  {showTokens ? (
-                    <EyeOff className="h-4 w-4 mr-1" />
-                  ) : (
-                    <Eye className="h-4 w-4 mr-1" />
-                  )}
-                  {showTokens ? tCommon('hide') : tCommon('show')}
-                </Button>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="dialog360-key">{t('dialog360_api_key')}</Label>
-                <Input
+              ) : (
+                <SecretInput
                   id="dialog360-key"
-                  type={showTokens ? 'text' : 'password'}
+                  label={t('dialog360_api_key')}
                   value={settings.dialog360_api_key}
-                  onChange={(e) => handleChange('dialog360_api_key', e.target.value)}
-                  placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                  isSaved={savedSecrets.includes('whatsapp.dialog360_api_key')}
+                  onChange={(dialog360_api_key) => change({ dialog360_api_key })}
                 />
-              </div>
+              )}
             </div>
-          )}
-
-          {/* General Settings */}
-          <div className="space-y-4 rounded-lg border p-4">
-            <h4 className="font-medium">{t('general_settings')}</h4>
-
-            <div className="space-y-2">
-              <Label htmlFor="country-code">{t('default_country_code')}</Label>
-              <Select
-                value={settings.default_country_code}
-                onValueChange={(value) => handleChange('default_country_code', value)}
-              >
-                <SelectTrigger className="w-full md:w-[200px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="52">+52 (México)</SelectItem>
-                  <SelectItem value="1">+1 (USA/Canadá)</SelectItem>
-                  <SelectItem value="34">+34 (España)</SelectItem>
-                  <SelectItem value="57">+57 (Colombia)</SelectItem>
-                  <SelectItem value="54">+54 (Argentina)</SelectItem>
-                  <SelectItem value="56">+56 (Chile)</SelectItem>
-                  <SelectItem value="51">+51 (Perú)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
-              <div>
-                <p className="font-medium text-sm">{t('send_confirmations')}</p>
-                <p className="text-xs text-muted-foreground">{t('send_confirmations_desc')}</p>
-              </div>
-              <Switch
+            <div className="space-y-3">
+              <SwitchRow
+                id="whatsapp-confirmations"
+                label={t('send_confirmations')}
+                description={t('send_confirmations_desc')}
                 checked={settings.send_confirmations}
-                onCheckedChange={(checked) => handleChange('send_confirmations', checked)}
+                onCheckedChange={(send_confirmations) => change({ send_confirmations })}
               />
-            </div>
-
-            <div className="flex items-center justify-between rounded-lg bg-muted/50 p-3">
-              <div>
-                <p className="font-medium text-sm">{t('send_reminders')}</p>
-                <p className="text-xs text-muted-foreground">{t('send_reminders_desc')}</p>
-              </div>
-              <Switch
+              <SwitchRow
+                id="whatsapp-reminders"
+                label={t('send_reminders')}
+                description={t('send_reminders_desc')}
                 checked={settings.send_reminders}
-                onCheckedChange={(checked) => handleChange('send_reminders', checked)}
+                onCheckedChange={(send_reminders) => change({ send_reminders })}
               />
             </div>
-          </div>
-        </CardContent>
-      )}
+          </>
+        )}
+      </CardContent>
     </Card>
   )
 }

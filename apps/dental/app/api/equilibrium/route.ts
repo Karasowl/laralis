@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import type { ApiResponse } from '@/lib/types';
+import { normalizeAssetRecord } from '@/app/api/assets/asset-record';
+import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion';
+import { readWorkSchedule } from '@/lib/calc/time-settings';
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 
@@ -65,7 +68,7 @@ async function getEquilibriumInputsFromConvex(clinicId: string): Promise<Equilib
   ]);
 
   const fixedCosts = (fixedCostsRows || []).map(normalizeConvexRecord);
-  const assets = (assetsRows || []).map(normalizeConvexRecord);
+  const assets = (assetsRows || []).map(normalizeAssetRecord);
 
   // settings_time is read with .single() on the supabase path; pick the latest row to mirror it
   const timeSettings = (timeRows || [])
@@ -73,14 +76,10 @@ async function getEquilibriumInputsFromConvex(clinicId: string): Promise<Equilib
     .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0];
 
   const manualFixedCosts = fixedCosts.reduce((sum, cost) => sum + Number(cost.amount_cents || 0), 0);
-  const assetsDepreciation = assets.reduce((sum, asset) => {
-    const months = Number(asset.depreciation_months || 0);
-    if (!months || months <= 0) return sum;
-    return sum + Math.round(Number(asset.purchase_price_cents || 0) / months);
-  }, 0);
+  const assetsDepreciation = calculateTotalMonthlyDepreciation(assets);
 
   const totalFixedCostsCents = manualFixedCosts + assetsDepreciation;
-  const workDays = timeSettings?.work_days || 20;
+  const workDays = readWorkSchedule(timeSettings)?.workDaysPerMonth || 20;
 
   return { totalFixedCostsCents, workDays };
 }
@@ -92,7 +91,9 @@ export const GET = withPermission(
       const searchParams = request.nextUrl.searchParams;
       const { clinicId } = context;
 
-      const variableCostPercentage = Number(searchParams.get('variableCostPercentage')) || 35;
+      // 0% is a real answer: a service can use no materials
+      const requestedPercentage = Number(searchParams.get('variableCostPercentage') || 35);
+      const variableCostPercentage = Number.isFinite(requestedPercentage) ? requestedPercentage : 35;
 
       if (shouldReturnConvexData('fixed_costs')) {
         const inputs = await getEquilibriumInputsFromConvex(clinicId);
@@ -137,10 +138,7 @@ export const GET = withPermission(
       }
 
       const manualFixedCosts = (fixedCosts || []).reduce((sum, cost) => sum + cost.amount_cents, 0);
-      const assetsDepreciation = (assets || []).reduce((sum, asset) => {
-        if (!asset.depreciation_months || asset.depreciation_months <= 0) return sum;
-        return sum + Math.round(asset.purchase_price_cents / asset.depreciation_months);
-      }, 0);
+      const assetsDepreciation = calculateTotalMonthlyDepreciation(assets || []);
 
       const totalFixedCostsCents = manualFixedCosts + assetsDepreciation;
       const workDays = timeSettings?.work_days || 20;

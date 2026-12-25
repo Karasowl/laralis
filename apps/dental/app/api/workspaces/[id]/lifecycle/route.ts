@@ -8,10 +8,8 @@ import { readJson, validateSchema } from '@/lib/validation'
 import { forbiddenIfMissingWorkspacePermission } from '@/lib/workspace-access'
 import {
   getConvexDocumentByLegacyId,
-  listConvexDocumentsByClinic,
   listConvexDocumentsByWorkspace,
   patchConvexDocumentByLegacyId,
-  deleteConvexDocumentByLegacyId,
 } from '@/lib/convex/server'
 import { shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
 
@@ -20,6 +18,15 @@ export const dynamic = 'force-dynamic'
 const lifecycleSchema = z.object({
   action: z.enum(['resume_setup', 'archive', 'delete_incomplete']),
 })
+
+// Not httpOnly: the browser changes them when the person switches clinic.
+const CONTEXT_COOKIE = {
+  path: '/',
+  httpOnly: false,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 60 * 60 * 24 * 30,
+} as const
 
 function clearWorkspaceCookies(response: NextResponse) {
   response.cookies.set('workspaceId', '', { path: '/', maxAge: 0 })
@@ -39,8 +46,7 @@ type AnyRow = Record<string, any>
  *   - archive      -> patch workspace { status:'archived', archived_at,
  *     delete_after:null, updated_at }.
  *   - delete_incomplete -> count critical rows (patients/treatments across the
- *     workspace clinics), then cascade-delete the tree mirroring
- *     deleteWorkspaceTree/deleteClinicData order via list+delete by legacyId.
+ *     workspace clinics), then delete the workspace with everything in it.
  *
  * Permission/onboarding guards already ran (and are Convex-aware) before this is
  * called, so this only reproduces the writes + reads the Supabase path performs.
@@ -76,21 +82,9 @@ async function handleLifecycleInConvex(
       workspace: updated,
       clinic: firstClinic ? { id: firstClinic.id } : null,
     })
-    response.cookies.set('workspaceId', workspace.id, {
-      path: '/',
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30,
-    })
+    response.cookies.set('workspaceId', workspace.id, CONTEXT_COOKIE)
     if (firstClinic?.id) {
-      response.cookies.set('clinicId', String(firstClinic.id), {
-        path: '/',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 30,
-      })
+      response.cookies.set('clinicId', String(firstClinic.id), CONTEXT_COOKIE)
     }
     return response
   }
@@ -121,7 +115,7 @@ async function handleLifecycleInConvex(
   }
 
   // action === 'delete_incomplete'
-  const counts = await countWorkspaceCriticalRowsInConvex(workspace.id)
+  const counts = await countWorkspaceCriticalRows(workspace.id)
   if (counts.hasCriticalData) {
     return NextResponse.json(
       {
@@ -133,149 +127,13 @@ async function handleLifecycleInConvex(
     )
   }
 
-  await deleteWorkspaceTreeInConvex(workspace.id, counts.clinicIds)
+  await deleteWorkspaceTree(workspace.id)
 
   const response = NextResponse.json({ success: true, deleted: true })
   if (cookieStore.get('workspaceId')?.value === workspace.id) {
     clearWorkspaceCookies(response)
   }
   return response
-}
-
-/**
- * Convex parity for countWorkspaceCriticalRows: counts patients + treatments
- * across every clinic in the workspace. hasCriticalData blocks the destructive
- * delete exactly as the Supabase path does.
- */
-async function countWorkspaceCriticalRowsInConvex(workspaceId: string) {
-  const clinics = (await listConvexDocumentsByWorkspace('clinics', workspaceId)) as AnyRow[]
-  const clinicIds = clinics
-    .map((clinic) => clinic?.id)
-    .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
-
-  if (clinicIds.length === 0) {
-    return { clinicIds, patients: 0, treatments: 0, hasCriticalData: false }
-  }
-
-  let patients = 0
-  let treatments = 0
-  for (const clinicId of clinicIds) {
-    const [patientRows, treatmentRows] = await Promise.all([
-      listConvexDocumentsByClinic('patients', clinicId) as Promise<AnyRow[]>,
-      listConvexDocumentsByClinic('treatments', clinicId) as Promise<AnyRow[]>,
-    ])
-    patients += patientRows.length
-    treatments += treatmentRows.length
-  }
-
-  return {
-    clinicIds,
-    patients,
-    treatments,
-    hasCriticalData: patients > 0 || treatments > 0,
-  }
-}
-
-// Per-clinic table delete order mirroring CLINIC_DELETE_SEQUENCE (lib/clinic-tables.ts),
-// restricted to the tables Convex actually mirrors (marketing_platforms /
-// expense_categories are NOT migrated tables so the Supabase-only cleanup of those is
-// skipped — patch/delete on a non-migrated table throws in Convex).
-const CONVEX_CLINIC_DELETE_TABLES = [
-  'treatments',
-  'tariffs',
-  'expenses',
-  'patients',
-  'services',
-  'supplies',
-  'assets',
-  'fixed_costs',
-  'settings_time',
-  'marketing_campaigns',
-  'categories',
-  'category_types',
-] as const
-
-// Workspace-scoped tables deleted after per-clinic cleanup, mirroring
-// deleteWorkspaceTree order (workspace_activity / custom_role_templates included;
-// marketing_platforms/expense_categories excluded as above).
-const CONVEX_WORKSPACE_DELETE_TABLES = [
-  'invitations',
-  'workspace_users',
-  'workspace_members',
-  'workspace_activity',
-  'custom_role_templates',
-] as const
-
-async function deleteConvexRowsByClinic(table: string, clinicId: string) {
-  const rows = (await listConvexDocumentsByClinic(table, clinicId)) as AnyRow[]
-  for (const row of rows) {
-    const legacyId = row?.id ?? row?.legacyId
-    if (legacyId) await deleteConvexDocumentByLegacyId(table, String(legacyId))
-  }
-}
-
-async function deleteConvexRowsByWorkspace(table: string, workspaceId: string) {
-  const rows = (await listConvexDocumentsByWorkspace(table, workspaceId)) as AnyRow[]
-  for (const row of rows) {
-    const legacyId = row?.id ?? row?.legacyId
-    if (legacyId) await deleteConvexDocumentByLegacyId(table, String(legacyId))
-  }
-}
-
-/**
- * Convex parity for deleteWorkspaceTree + deleteClinicData. Hard-deletes the whole
- * workspace subtree in the same order Supabase does: per-clinic data first
- * (marketing_campaign_status_history -> per-table sequence) + clinic_users, then
- * workspace-scoped tables, then clinics, then the workspace row.
- */
-async function deleteWorkspaceTreeInConvex(workspaceId: string, knownClinicIds: string[]) {
-  const clinics = (await listConvexDocumentsByWorkspace('clinics', workspaceId)) as AnyRow[]
-  const clinicIdSet = new Set<string>(knownClinicIds)
-  for (const clinic of clinics) {
-    if (typeof clinic?.id === 'string' && clinic.id.length > 0) clinicIdSet.add(clinic.id)
-  }
-  const clinicIds = Array.from(clinicIdSet)
-
-  for (const clinicId of clinicIds) {
-    // marketing_campaign_status_history is keyed by campaign_id (not clinic_id):
-    // resolve this clinic's campaigns first, then delete their status history.
-    const campaigns = (await listConvexDocumentsByClinic('marketing_campaigns', clinicId)) as AnyRow[]
-    const campaignIds = new Set(
-      campaigns
-        .map((row) => row?.id)
-        .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0)
-    )
-    if (campaignIds.size > 0) {
-      const history = (await listConvexDocumentsByClinic('marketing_campaign_status_history', clinicId)) as AnyRow[]
-      // Also catch history rows that only carry campaign_id (no clinic_id mirror).
-      const historyByCampaign = (await listConvexDocumentsByWorkspace('marketing_campaign_status_history', workspaceId)) as AnyRow[]
-      const seen = new Set<string>()
-      for (const row of [...history, ...historyByCampaign]) {
-        const legacyId = row?.id ?? row?.legacyId
-        if (!legacyId) continue
-        if (row?.campaign_id != null && !campaignIds.has(String(row.campaign_id))) continue
-        const key = String(legacyId)
-        if (seen.has(key)) continue
-        seen.add(key)
-        await deleteConvexDocumentByLegacyId('marketing_campaign_status_history', key)
-      }
-    }
-
-    for (const table of CONVEX_CLINIC_DELETE_TABLES) {
-      await deleteConvexRowsByClinic(table, clinicId)
-    }
-    await deleteConvexRowsByClinic('clinic_users', clinicId)
-  }
-
-  for (const table of CONVEX_WORKSPACE_DELETE_TABLES) {
-    await deleteConvexRowsByWorkspace(table, workspaceId)
-  }
-
-  // clinics, then the workspace itself.
-  for (const clinicId of clinicIds) {
-    await deleteConvexDocumentByLegacyId('clinics', clinicId)
-  }
-  await deleteConvexDocumentByLegacyId('workspaces', workspaceId)
 }
 
 export async function POST(
@@ -375,21 +233,9 @@ export async function POST(
         .maybeSingle()
 
       const response = NextResponse.json({ success: true, workspace: updated, clinic: firstClinic ?? null })
-      response.cookies.set('workspaceId', workspace.id, {
-        path: '/',
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 30,
-      })
+      response.cookies.set('workspaceId', workspace.id, CONTEXT_COOKIE)
       if (firstClinic?.id) {
-        response.cookies.set('clinicId', firstClinic.id, {
-          path: '/',
-          httpOnly: true,
-          secure: process.env.NODE_ENV === 'production',
-          sameSite: 'lax',
-          maxAge: 60 * 60 * 24 * 30,
-        })
+        response.cookies.set('clinicId', firstClinic.id, CONTEXT_COOKIE)
       }
       return response
     }

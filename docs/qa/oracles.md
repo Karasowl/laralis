@@ -95,8 +95,8 @@ Referidos:
 
 ## Financiero
 
-- Revenue completado: 76500.
-- Cash cobrado incluyendo parcial: 77750.
+- Revenue de lo pagado completo: 76500.
+- Cash cobrado incluyendo parcial: 77750. Es el ingreso del panel y de los reportes.
 - Costo variable completado: 3310.
 - Gross profit: 73190.
 - Gross margin: 95.6732%.

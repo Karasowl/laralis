@@ -5,23 +5,16 @@ import { withRouteContext } from '@/lib/api/route-handler'
 import { createRouteLogger } from '@/lib/api/logger'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
-import { calculatePercentageChange, prorateMonthlyAmountForRange } from '@/lib/calc/metrics'
+import { ALL_TIME_START, firstActivityDate, plannedCostsPeriod } from '@/lib/calc/period'
+import { comparePlannedVsActual, plannedCostsOf } from '@/lib/calc/planned-vs-actual'
+import { toClinicDateISO } from '@/lib/date-utils'
+import { matchesExpenseFilters, readExpenseFilters } from '../expense-filters'
+import { expenseTotals } from '../expense-totals'
 
 export const dynamic = 'force-dynamic'
 
-
-interface StatsByCategory {
-  category: string
-  amount: number
-  count: number
-  percentage: number
-}
-
-interface StatsByMonth {
-  month: string
-  amount: number
-  count: number
-}
+/** The plan of open dates ends with the current month. */
+const NO_END = '9999-12-31'
 
 export const GET = withPermission('expenses.view', async (request, context) =>
   withRouteContext(request, async ({ requestId }) => {
@@ -31,20 +24,31 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       const clinicId = context.clinicId
       const startDate = searchParams.get('start_date')
       const endDate = searchParams.get('end_date')
+      const today = toClinicDateISO()
+      const planned = { from: startDate || ALL_TIME_START, to: endDate || NO_END }
 
+      // The charts follow every filter of the list. The plan covers all the fixed costs of the
+      // clinic, so it can only be compared with all the expenses of those dates.
       let expenses: any[] = []
+      let periodExpenses: any[] = []
       let fixedCosts: any[] = []
+      let firstRecord: string | null
 
       if (shouldReturnConvexData('expenses')) {
         const [convexExpenses, convexFixedCosts] = await Promise.all([
           listConvexDocumentsByClinic('expenses', clinicId),
           listConvexDocumentsByClinic('fixed_costs', clinicId),
         ])
-        expenses = convexExpenses.filter((expense: any) => {
-          const expenseDate = String(expense.expense_date || '')
-          return (!startDate || expenseDate >= startDate) && (!endDate || expenseDate <= endDate)
-        })
+        const { start_date, end_date, ...otherFilters } = readExpenseFilters(searchParams)
+        periodExpenses = convexExpenses.filter((expense: any) => matchesExpenseFilters(expense, { start_date, end_date }))
+        expenses = periodExpenses.filter((expense: any) => matchesExpenseFilters(expense, otherFilters))
         fixedCosts = convexFixedCosts
+        firstRecord = firstActivityDate([], convexExpenses as any[], today)
+        // The treatments only matter to a plan that begins before the first expense
+        if (!firstRecord || planned.from < firstRecord) {
+          const treatments = await listConvexDocumentsByClinic('treatments', clinicId) as any[]
+          firstRecord = firstActivityDate(treatments, convexExpenses as any[], today)
+        }
       } else {
         // Build expenses query within date range
         let q = supabaseAdmin
@@ -62,6 +66,8 @@ export const GET = withPermission('expenses.view', async (request, context) =>
         }
 
         expenses = data || []
+        periodExpenses = expenses
+        firstRecord = firstActivityDate([], periodExpenses, today)
 
         const { data: fixedCostRows, error: fcError } = await supabaseAdmin
           .from('fixed_costs')
@@ -76,68 +82,23 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       const totalCents = (expenses || []).reduce((sum, e) => sum + (e.amount_cents || 0), 0)
       const totalCount = expenses.length
 
-      // Group by category
-      const byCategoryMap = new Map<string, { amount: number; count: number }>()
-      for (const e of expenses) {
-        const cat = e.category || 'Otros'
-        const prev = byCategoryMap.get(cat) || { amount: 0, count: 0 }
-        prev.amount += e.amount_cents || 0
-        prev.count += 1
-        byCategoryMap.set(cat, prev)
-      }
-
-      const byCategory: StatsByCategory[] = Array.from(byCategoryMap.entries())
-        .map(([category, v]) => ({
-          category,
-          amount: Math.round(v.amount),
-          count: v.count,
-          percentage: totalCents > 0 ? Math.round((v.amount / totalCents) * 100) : 0
-        }))
-        .sort((a, b) => b.amount - a.amount)
-
-      // Group by month (YYYY-MM)
-      const byMonthMap = new Map<string, { amount: number; count: number }>()
-      for (const e of expenses) {
-        const month = (e.expense_date || '').toString().slice(0, 7) // YYYY-MM
-        const prev = byMonthMap.get(month) || { amount: 0, count: 0 }
-        prev.amount += e.amount_cents || 0
-        prev.count += 1
-        byMonthMap.set(month, prev)
-      }
-      const by_month: StatsByMonth[] = Array.from(byMonthMap.entries())
-        .map(([month, v]) => ({ month, amount: Math.round(v.amount), count: v.count }))
-        .sort((a, b) => a.month.localeCompare(b.month))
-
       const monthlyPlannedCents = (fixedCosts || []).reduce((sum, f) => sum + (f.amount_cents || 0), 0)
-      const plannedCents = startDate && endDate
-        ? prorateMonthlyAmountForRange(monthlyPlannedCents, startDate, endDate)
-        : monthlyPlannedCents
-
-      // CRITICAL: Only compare FIXED expenses against planned fixed costs
-      // Variable expenses are excluded because they are tied to treatments.
-      const fixedExpensesCents = expenses
-        .filter(e => e.is_variable === false || e.is_variable === 0 || e.is_variable === 'false')
-        .reduce((sum, e) => sum + (e.amount_cents || 0), 0)
-
-      const varianceCents = fixedExpensesCents - plannedCents
-      const variancePct = calculatePercentageChange(fixedExpensesCents, plannedCents)
+      // The same months as in the panel, or each screen would say another plan for the same dates
+      const period = plannedCostsPeriod(planned, { today, firstRecord })
+      const comparison = comparePlannedVsActual(plannedCostsOf(fixedCosts, period), periodExpenses)
 
       return NextResponse.json({
         data: {
           total_amount: Math.round(totalCents),
           total_count: totalCount,
-          by_category: byCategory.map(c => ({
-            category: c.category,
-            amount: Math.round(c.amount),
-            count: c.count,
-            percentage: c.percentage,
-          })),
-          by_month,
+          ...expenseTotals(expenses),
           vs_fixed_costs: {
-            planned: Math.round(plannedCents),
-            actual: Math.round(fixedExpensesCents),
-            variance: Math.round(varianceCents),
-            variance_percentage: variancePct,
+            // There can be a budget and no plan, in the dates before the clinic had records
+            configured: monthlyPlannedCents > 0,
+            planned: Math.round(comparison.total_planned_cents),
+            actual: Math.round(comparison.total_actual_cents),
+            variance: Math.round(comparison.total_variance_cents),
+            variance_percentage: comparison.total_variance_pct,
           },
         },
       })

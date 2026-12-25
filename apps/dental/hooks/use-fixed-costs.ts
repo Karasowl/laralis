@@ -1,120 +1,100 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
-import { useCrudOperations } from './use-crud-operations'
-import { useApi } from './use-api'
+import { useMemo } from 'react'
+import { useTranslations } from 'next-intl'
+import type { AssetsSummary } from '@/app/api/assets/asset-record'
+import { reloadOnFailure } from '@/app/assets/use-dialog-save'
+import type { PreviousAmount } from '@/lib/calc/fixed-costs'
+import type { FixedCostFrequency } from '@/lib/types'
+import { useSwrApi } from './use-swr-api'
+import { useSwrCrud } from './use-swr-crud'
 
 export interface FixedCost {
   id: string
   clinic_id: string
   category: string
   concept: string
+  /** What the cost represents in a month, whatever the way it is paid */
   amount_cents: number
+  /** How it is paid, as the person wrote it. What was saved before does not have it */
+  frequency?: FixedCostFrequency | null
+  payment_cents?: number | null
+  /** YYYY-MM since when it costs that. Without it, since always */
+  effective_from?: string | null
+  previous_amounts?: PreviousAmount[] | null
   created_at: string
   updated_at: string
 }
 
-export interface AssetsSummaryData {
-  monthly_depreciation_cents: number
-  total_investment_cents: number
-  asset_count: number
-  average_depreciation_months: number
-  minimal_asset_present: boolean
-}
-
-// API response wrapper
-export interface AssetsSummary {
-  data: AssetsSummaryData
+/** What the window sends. The amount is the one of each payment, and the API works out the month. */
+export interface FixedCostChanges {
+  category: string
+  concept: string
+  amount_cents: number
+  frequency: FixedCostFrequency
+  effective_from: string | null
 }
 
 interface UseFixedCostsOptions {
   clinicId?: string
-  autoLoad?: boolean
+  /** Also reads the monthly depreciation of the assets, which is part of the total */
+  withAssets?: boolean
 }
 
-export function useFixedCosts(options: UseFixedCostsOptions = {}) {
-  const { clinicId, autoLoad = true } = options
-
-  // Use generic CRUD for fixed costs
-  const crud = useCrudOperations<FixedCost>({
+export function useFixedCosts({ clinicId, withAssets = false }: UseFixedCostsOptions = {}) {
+  const t = useTranslations('fixedCosts')
+  const crud = useSwrCrud<FixedCost>({
     endpoint: '/api/fixed-costs',
-    entityName: 'Fixed Cost',
-    includeClinicId: true
+    entityName: t('entity'),
+    includeClinicId: true,
   })
+  const assetsUrl = withAssets && clinicId ? `/api/assets/summary?clinicId=${clinicId}` : null
+  // It is read again whenever the list is, so the total never adds new costs to an old depreciation
+  const assetsApi = useSwrApi<{ data: AssetsSummary }>(assetsUrl, { keepPreviousData: false })
 
-  // Use API hook for assets depreciation - FIXED: Changed from /depreciation to /summary
-  // Auto-fetch depreciation data on mount
-  // CRITICAL: Include clinicId in query params for proper filtering
-  const endpoint = clinicId ? `/api/assets/summary?clinicId=${clinicId}` : null
-  const assetsApi = useApi<AssetsSummary>(endpoint, { autoFetch: true })
+  // After changing clinic the list still holds the previous one until the new one arrives
+  const fixedCosts = useMemo(
+    () => (clinicId ? crud.items.filter((cost) => cost.clinic_id === clinicId) : crud.items),
+    [crud.items, clinicId]
+  )
+  const assets = assetsApi.error ? null : assetsApi.data?.data ?? null
+  // Only the first time. A refresh in the background keeps the list on the screen.
+  const loading = crud.loading && fixedCosts.length === 0
+  const failed = !crud.loading && crud.response === undefined
 
-  // Calculate summary using memoization
   const summary = useMemo(() => {
-    const fixedCosts = crud.items || []
-    // Access the nested data object from API response
-    const assetsDepreciation = assetsApi.data?.data || {
-      monthly_depreciation_cents: 0,
-      total_investment_cents: 0,
-      asset_count: 0,
-      average_depreciation_months: 0,
-      minimal_asset_present: false
-    }
-
-    const totalManualCosts = fixedCosts.reduce((sum, cost) => sum + cost.amount_cents, 0)
-    const totalCosts = totalManualCosts + assetsDepreciation.monthly_depreciation_cents
+    const manualCents = loading || failed
+      ? null
+      : fixedCosts.reduce((sum, cost) => sum + cost.amount_cents, 0)
+    const depreciationCents = assets?.monthly_depreciation_cents ?? null
 
     return {
-      totalManualCosts,
-      totalCosts,
+      manualCents,
       manualCount: fixedCosts.length,
-      assetsCount: assetsDepreciation.asset_count,
-      monthlyDepreciation: assetsDepreciation.monthly_depreciation_cents
+      depreciationCents,
+      assetCount: assets?.asset_count ?? 0,
+      depreciationFailed: Boolean(assetsApi.error),
+      // Without one of the parts the total would be a wrong number, so it stays unknown
+      totalCents: manualCents === null || depreciationCents === null ? null : manualCents + depreciationCents,
     }
-  }, [crud.items, assetsApi.data])
-
-  // Load assets depreciation data
-  const loadAssetsData = useCallback(async () => {
-    await assetsApi.get()
-  }, [assetsApi])
-
-  // Enhanced create with proper data structure
-  const createFixedCost = useCallback(async (data: any): Promise<boolean> => {
-    return await crud.handleCreate({
-      ...data,
-      clinic_id: clinicId
-    })
-  }, [crud, clinicId])
-
-  // Enhanced update
-  const updateFixedCost = useCallback(async (id: string, data: any): Promise<boolean> => {
-    return await crud.handleUpdate(id, data)
-  }, [crud])
+  }, [loading, failed, fixedCosts, assets, assetsApi.error])
 
   return {
-    // From CRUD operations
-    fixedCosts: crud.items,
-    loading: crud.loading || assetsApi.loading,
-    error: null,
-
-    // From API hooks - access nested data object
-    assetsDepreciation: assetsApi.data?.data || {
-      monthly_depreciation_cents: 0,
-      total_investment_cents: 0,
-      asset_count: 0,
-      average_depreciation_months: 0,
-      minimal_asset_present: false
-    },
-
-    // Calculated data
+    fixedCosts,
+    loading,
+    failed,
     summary,
-
-    // Operations
-    fetchFixedCosts: crud.fetchItems,
-    createFixedCost,
-    updateFixedCost,
-    deleteFixedCost: crud.handleDelete,
-
-    // Load additional data
-    loadAssetsData
+    createFixedCost: (changes: Partial<FixedCostChanges>, newId?: string) =>
+      reloadOnFailure(crud.handleCreate({ ...changes, id: newId }), crud.refresh),
+    // The cost says its clinic, because the cookie may be the one of another open tab
+    updateFixedCost: (cost: FixedCost, changes: Partial<FixedCostChanges>) =>
+      reloadOnFailure(crud.handleUpdate(cost.id, { ...changes, clinic_id: cost.clinic_id }), crud.refresh),
+    deleteFixedCost: (cost: FixedCost) =>
+      reloadOnFailure(crud.handleDelete(`${cost.id}?clinicId=${cost.clinic_id}`), crud.refresh),
+    /** Reads again the list, and the depreciation when it could not be read */
+    retry: () => {
+      void crud.refresh()
+      if (assetsApi.error) void assetsApi.refresh()
+    },
   }
 }

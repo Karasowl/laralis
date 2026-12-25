@@ -806,6 +806,24 @@ export default defineConfig({
               );
             }
 
+            // The picture is of the finished page. A grey block, a spinner or half a chart would become the reference.
+            // The charts draw themselves little by little, so they have to look the same twice in a row
+            await page
+              .waitForFunction(
+                () => {
+                  const page = window as unknown as { chartsBefore?: string };
+                  const charts = Array.from(document.querySelectorAll('.recharts-surface'), (chart) => chart.outerHTML).join('');
+                  const drawn = charts === page.chartsBefore;
+                  page.chartsBefore = charts;
+                  return drawn && !document.querySelector('div.animate-pulse, .animate-spin');
+                },
+                undefined,
+                { polling: 500, timeout: 30_000 }
+              )
+              .catch(() => {
+                throw new Error(`${baselineName} was still loading`);
+              });
+
             await page.addStyleTag({
               content: `
                 *, *::before, *::after {
@@ -3017,18 +3035,18 @@ export default defineConfig({
 
           if (usesLocalConvex()) {
             // The cron also processed the recurring expense of the QA dataset. Undo it for the next specs.
-            const { data: generated } = await client
+            const { data: expenses } = await client
               .from('expenses')
               .select('id, parent_expense_id, expense_date')
-              .ilike('notes', '%[Auto-generated from recurring expense]')
               .order('expense_date', { ascending: false });
-            for (const row of generated || []) {
+            const generated = (expenses || []).filter((row) => row.parent_expense_id);
+            for (const row of generated) {
               await client
                 .from('expenses')
                 .update({ next_recurrence_date: row.expense_date })
                 .eq('id', row.parent_expense_id);
             }
-            await deleteByIds('expenses', (generated || []).map((row) => row.id));
+            await deleteByIds('expenses', generated.map((row) => row.id));
           }
 
           if (context?.clinicId) {

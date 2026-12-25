@@ -17,7 +17,7 @@ describe('Stage auth and active workspace shell', () => {
     cy.get('button[type="submit"]').click()
 
     cy.location('pathname', { timeout: 30000 }).should('eq', '/auth/register')
-    cy.contains(/ya existe una cuenta|account with this email already exists/i, { timeout: 30000 })
+    cy.contains(/ya existe una cuenta con este correo|there is already an account with this email/i, { timeout: 30000 })
       .should('be.visible')
   })
 

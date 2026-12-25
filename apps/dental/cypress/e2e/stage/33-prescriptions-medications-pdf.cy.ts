@@ -4,6 +4,10 @@ type CreatedClinicalDocumentIds = {
   prescriptionId?: string
 }
 
+function isoDateInDays(days: number) {
+  return new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
 function expectStatus(response: Cypress.Response<any>, allowed = [200, 201]) {
   expect(allowed, `${response.status} is an allowed status`).to.include(response.status)
 }
@@ -121,7 +125,8 @@ describe('Stage prescriptions, medications, and PDF coverage', () => {
         prescriber_license: 'CED-QA-12345',
         prescriber_specialty: 'Odontologia',
         diagnosis: `Dolor postoperatorio ${stamp}`,
-        valid_until: '2026-06-24',
+        // Past its last day it is shown as expired, and the filter below asks for the active ones
+        valid_until: isoDateInDays(30),
         notes: `qa-prescription ${stamp}`,
         pharmacy_notes: 'No sustituir',
         items: [
@@ -233,7 +238,8 @@ describe('Stage prescriptions, medications, and PDF coverage', () => {
       cy.assertNotInSetupFlow()
       cy.location('pathname', { timeout: 30000 }).should('eq', '/prescriptions')
       cy.get('main', { timeout: 30000 }).should('be.visible')
-      cy.contains(/Recetas Medicas|Recetas Médicas|Prescriptions/i, { timeout: 30000 }).should('be.visible')
+      // The menu, hidden on a phone, has the same words.
+      cy.contains('main h1', /Recetas|Prescriptions/i, { timeout: 30000 }).should('be.visible')
       cy.contains(/Filtros|Filters/i, { timeout: 30000 }).should('be.visible')
       cy.contains(/Application error|Internal Server Error|Unhandled Runtime Error|Something went wrong/i)
         .should('not.exist')

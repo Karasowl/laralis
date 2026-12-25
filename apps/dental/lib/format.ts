@@ -9,16 +9,17 @@ export function formatCurrency(
   cents: number,
   locale: 'en' | 'es' = 'es'
 ): string {
-  const pesos = cents / 100;
+  const wholeCents = Math.round(cents);
   const localeCode = locale === 'es' ? 'es-MX' : 'en-US';
-  
+
   // Format as a decimal number with $ prefix (no currency code)
   const formatted = new Intl.NumberFormat(localeCode, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(pesos);
-  
-  return `$${formatted}`;
+  }).format(Math.abs(wholeCents) / 100);
+
+  // The minus sign goes before the symbol: -$46,800.00
+  return wholeCents < 0 ? `-$${formatted}` : `$${formatted}`;
 }
 
 /**
@@ -75,7 +76,9 @@ export function formatDate(
   locale: 'en' | 'es' = 'es'
 ): string {
   // Parse string dates as local to avoid timezone issues
-  const dateObj = typeof date === 'string' ? parseLocalDate(date) : date;
+  const dateObj = date instanceof Date ? date : parseLocalDate(String(date ?? ''));
+  // Intl throws with a date that cannot be read, and one bad row would take down the whole screen
+  if (Number.isNaN(dateObj.getTime())) return '-';
   const localeCode = locale === 'es' ? 'es-MX' : 'en-US';
 
   return new Intl.DateTimeFormat(localeCode, {
@@ -98,7 +101,11 @@ export function getCategoryDisplayName(category: string, t: (key: string) => str
     'maintenance': t('fixedCosts.categories.maintenance'),
     'education': t('fixedCosts.categories.education'),
     'advertising': t('fixedCosts.categories.advertising'),
+    'marketing': t('fixedCosts.categories.marketing'),
+    'administrative': t('fixedCosts.categories.administrative'),
+    'taxes': t('fixedCosts.categories.taxes'),
     'other': t('fixedCosts.categories.other'),
+    'otros': t('fixedCosts.categories.otros'),
   };
   
   return categoryMap[category] || category;

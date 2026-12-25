@@ -1,18 +1,14 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
-import { toast } from 'sonner'
 import { Loader2, UserPlus } from 'lucide-react'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+import { toast } from 'sonner'
+import type { SameNamePatient } from '@/app/api/patients/errors'
+import { sendToInbox } from '@/app/inbox/use-inbox'
+import { SameNameDialog } from '@/app/patients/components/SameNameDialog'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,13 +16,24 @@ import { Textarea } from '@/components/ui/textarea'
 interface ConvertLeadDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  conversationId: string | null
+  conversationId: string
   defaultName?: string | null
   defaultPhone?: string | null
   defaultEmail?: string | null
-  onConverted?: (patientId: string) => void
+  onConverted: () => Promise<unknown>
 }
 
+const EMPTY = { firstName: '', lastName: '', phone: '', email: '', notes: '' }
+type Field = keyof typeof EMPTY
+
+const INPUTS = [
+  { field: 'firstName', id: 'first-name', type: 'text', maxLength: 120 },
+  { field: 'lastName', id: 'last-name', type: 'text', maxLength: 120 },
+  { field: 'phone', id: 'phone', type: 'tel', maxLength: 40 },
+  { field: 'email', id: 'email', type: 'email', maxLength: 200 },
+] as const
+
+/** Makes a patient of the person who wrote. */
 export function ConvertLeadDialog({
   open,
   onOpenChange,
@@ -37,149 +44,123 @@ export function ConvertLeadDialog({
   onConverted,
 }: ConvertLeadDialogProps) {
   const t = useTranslations('inbox.convert')
-  const tCommon = useTranslations('common')
-
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [phone, setPhone] = useState('')
-  const [email, setEmail] = useState('')
-  const [notes, setNotes] = useState('')
-  const [submitting, setSubmitting] = useState(false)
+  const [values, setValues] = useState(EMPTY)
+  const [errors, setErrors] = useState<Partial<Record<Field, string>>>({})
+  const [saving, setSaving] = useState(false)
+  // The state changes on the next render, and two quick taps arrive before it
+  const busy = useRef(false)
+  /** Who already has that name, until the person says whether it is somebody else */
+  const [sameName, setSameName] = useState<SameNamePatient[] | null>(null)
 
   useEffect(() => {
     if (!open) return
-    const parts = (defaultName || '').trim().split(/\s+/)
-    setFirstName(parts[0] || '')
-    setLastName(parts.slice(1).join(' '))
-    setPhone(defaultPhone?.replace(/^whatsapp:/i, '') || '')
-    setEmail(defaultEmail || '')
-    setNotes('')
-  }, [open, defaultName, defaultPhone, defaultEmail])
+    const [firstName = '', ...rest] = (defaultName ?? '').trim().split(/\s+/)
+    setValues({ ...EMPTY, firstName, lastName: rest.join(' '), phone: defaultPhone ?? '', email: defaultEmail ?? '' })
+    setErrors({})
+    setSameName(null)
+    // Only when it opens: a refresh of the list must not erase what is being written.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
-  const handleSubmit = async () => {
-    if (!conversationId || !firstName.trim()) return
-    setSubmitting(true)
-    try {
-      const response = await fetch('/api/inbox/convert', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          conversationId,
-          firstName: firstName.trim(),
-          lastName: lastName.trim() || undefined,
-          phone: phone.trim() || undefined,
-          email: email.trim() || undefined,
-          notes: notes.trim() || undefined,
-        }),
-      })
+  const findErrors = () => {
+    const found: Partial<Record<Field, string>> = {}
+    if (!values.firstName.trim()) found.firstName = t('errors.firstName')
+    if (values.email.trim() && !/^\S+@\S+\.\S+$/.test(values.email.trim())) found.email = t('errors.email')
+    if (values.phone.trim() && values.phone.replace(/\D/g, '').length < 7) found.phone = t('errors.phone')
+    return found
+  }
 
-      const payload = await response.json().catch(() => ({}))
-      if (!response.ok) {
-        throw new Error(payload?.message || payload?.error || t('errors.generic'))
-      }
-
-      toast.success(payload?.data?.alreadyLinked ? t('alreadyLinked') : t('success'))
+  const send = async (answer?: { allowSameName: true }) => {
+    if (busy.current) return
+    busy.current = true
+    setSaving(true)
+    const person = Object.fromEntries(Object.entries(values).map(([field, value]) => [field, value.trim() || undefined]))
+    const { ok, code, status, data } = await sendToInbox('convert', { conversationId, ...person, ...answer })
+    busy.current = false
+    setSaving(false)
+    // Without an answer it can be tried again from the same window
+    if (status) setSameName(data?.same_name ?? null)
+    if (ok) {
+      toast.success(t(data.alreadyLinked ? 'alreadyLinked' : 'success'))
       onOpenChange(false)
-      if (payload?.data?.patient?.id) {
-        onConverted?.(payload.data.patient.id)
-      }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : t('errors.generic')
-      toast.error(message)
-    } finally {
-      setSubmitting(false)
-    }
+      await onConverted()
+    } else if (code === 'DUPLICATE_PATIENT_EMAIL') setErrors({ email: t(`errors.${code}`) })
+    else if (!data?.same_name) toast.error(t(status === 403 ? 'errors.notAllowed' : 'errors.generic'))
+  }
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    const found = findErrors()
+    setErrors(found)
+    if (Object.keys(found).length === 0) await send()
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px]" data-testid="inbox-convert-dialog">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <UserPlus className="h-4 w-4" />
-            {t('title')}
-          </DialogTitle>
-          <DialogDescription>{t('description')}</DialogDescription>
-        </DialogHeader>
-
-        <div className="space-y-4 py-2">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="convert-first-name">{t('firstName')}</Label>
-              <Input
-                id="convert-first-name"
-                data-testid="inbox-convert-first-name"
-                value={firstName}
-                onChange={(event) => setFirstName(event.target.value)}
-                autoFocus
+    <>
+      <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[480px]" data-testid="inbox-convert-dialog">
+          <DialogHeader>
+            <DialogTitle>{t('title')}</DialogTitle>
+            <DialogDescription>{t('description')}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={submit} noValidate className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              {INPUTS.map(({ field, id, type, maxLength }) => (
+                <div key={field} className="space-y-2">
+                  <Label htmlFor={`convert-${id}`}>{t(field)}</Label>
+                  <Input
+                    id={`convert-${id}`}
+                    data-testid={`inbox-convert-${id}`}
+                    type={type}
+                    maxLength={maxLength}
+                    value={values[field]}
+                    onChange={(event) => setValues((previous) => ({ ...previous, [field]: event.target.value }))}
+                    aria-invalid={Boolean(errors[field])}
+                    aria-describedby={errors[field] ? `convert-${id}-error` : undefined}
+                  />
+                  {errors[field] && (
+                    <p id={`convert-${id}-error`} role="alert" className="text-sm text-destructive">
+                      {errors[field]}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="convert-notes">{t('notes')}</Label>
+              <Textarea
+                id="convert-notes"
+                data-testid="inbox-convert-notes"
+                rows={3}
+                maxLength={2000}
+                value={values.notes}
+                onChange={(event) => setValues((previous) => ({ ...previous, notes: event.target.value }))}
+                placeholder={t('notesPlaceholder')}
               />
             </div>
-            <div>
-              <Label htmlFor="convert-last-name">{t('lastName')}</Label>
-              <Input
-                id="convert-last-name"
-                data-testid="inbox-convert-last-name"
-                value={lastName}
-                onChange={(event) => setLastName(event.target.value)}
-              />
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                data-testid="inbox-convert-cancel"
+                onClick={() => onOpenChange(false)}
+                disabled={saving}
+              >
+                {t('cancel')}
+              </Button>
+              <Button type="submit" data-testid="inbox-convert-submit" disabled={saving}>
+                {saving ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                ) : (
+                  <UserPlus className="mr-2 h-4 w-4" aria-hidden />
+                )}
+                <span>{t('confirm')}</span>
+              </Button>
             </div>
-          </div>
-          <div>
-            <Label htmlFor="convert-phone">{t('phone')}</Label>
-            <Input
-              id="convert-phone"
-              data-testid="inbox-convert-phone"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="+5215555555555"
-            />
-          </div>
-          <div>
-            <Label htmlFor="convert-email">{t('email')}</Label>
-            <Input
-              id="convert-email"
-              type="email"
-              data-testid="inbox-convert-email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </div>
-          <div>
-            <Label htmlFor="convert-notes">{t('notes')}</Label>
-            <Textarea
-              id="convert-notes"
-              data-testid="inbox-convert-notes"
-              rows={3}
-              value={notes}
-              onChange={(event) => setNotes(event.target.value)}
-              placeholder={t('notesPlaceholder')}
-            />
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button
-            variant="outline"
-            data-testid="inbox-convert-cancel"
-            onClick={() => onOpenChange(false)}
-            disabled={submitting}
-          >
-            {tCommon('cancel')}
-          </Button>
-          <Button
-            data-testid="inbox-convert-submit"
-            onClick={handleSubmit}
-            disabled={submitting || !firstName.trim()}
-          >
-            {submitting ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <UserPlus className="mr-2 h-4 w-4" />
-            )}
-            {submitting ? tCommon('saving') : t('confirm')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <SameNameDialog others={sameName} onClose={() => setSameName(null)} onConfirm={() => send({ allowSameName: true })} />
+    </>
   )
 }

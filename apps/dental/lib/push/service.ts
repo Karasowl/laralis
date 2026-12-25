@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import webpush from 'web-push'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import {
@@ -173,6 +174,12 @@ export function buildWebPushPayload(payload: PushNotificationPayload, notificati
     ...payload,
     notificationId,
   })
+}
+
+/** Push servers take at most 32 characters here, and most of our tags carry an id. */
+function topicOf(tag?: string): string | undefined {
+  if (!tag || /^[\w-]{1,32}$/.test(tag)) return tag || undefined
+  return createHash('sha256').update(tag).digest('base64url').slice(0, 32)
 }
 
 export function classifyWebPushError(error: unknown): {
@@ -434,7 +441,7 @@ export class PushNotificationService {
         title: 'Recordatorio de Cita',
         body: `${appointmentDetails.patientName} - ${appointmentDetails.serviceName} a las ${appointmentDetails.dateTime}`,
         icon: '/icons/icon-192x192.png',
-        url: '/appointments',
+        url: '/treatments',
         tag: 'appointment-reminder',
         requireInteraction: true,
       },
@@ -544,7 +551,7 @@ export class PushNotificationService {
         {
           TTL: 60 * 60,
           urgency: payload.requireInteraction ? 'high' : 'normal',
-          topic: payload.tag,
+          topic: topicOf(payload.tag),
         }
       )
 

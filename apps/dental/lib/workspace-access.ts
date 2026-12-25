@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
 
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import { getConvexDocumentByLegacyId, listConvexDocumentsByWorkspace, listConvexTable } from '@/lib/convex/server'
+import { accessibleWorkspaces, membershipWorkspaceIds, rowId } from '@/convex/lib/accessRules'
+import { getUserAccess } from '@/lib/auth/request-access'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { userHasPermission, type Permission } from '@/lib/permissions'
 
 export async function getWorkspaceMembershipIds(userId: string): Promise<string[]> {
   if (shouldReturnConvexData('workspace-access')) {
-    return getConvexWorkspaceMembershipIds(userId)
+    return membershipWorkspaceIds(await getUserAccess(userId))
   }
 
   const ids = new Set<string>()
@@ -38,18 +39,7 @@ export async function getWorkspaceMembershipIds(userId: string): Promise<string[
 
 export async function getAccessibleWorkspaceIds(userId: string): Promise<string[]> {
   if (shouldReturnConvexData('workspace-access')) {
-    const ids = new Set<string>()
-    const workspaces = await listConvexTable('workspaces', 10000) as Array<Record<string, any>>
-
-    for (const workspace of workspaces) {
-      if (workspace.owner_id === userId && workspace.id) ids.add(String(workspace.id))
-    }
-
-    for (const workspaceId of await getConvexWorkspaceMembershipIds(userId)) {
-      ids.add(workspaceId)
-    }
-
-    return Array.from(ids)
+    return accessibleWorkspaces(await getUserAccess(userId)).map(rowId)
   }
 
   const ids = new Set<string>()
@@ -76,11 +66,7 @@ export async function getAccessibleWorkspaceIds(userId: string): Promise<string[
 
 export async function userCanAccessWorkspace(userId: string, workspaceId: string): Promise<boolean> {
   if (shouldReturnConvexData('workspace-access')) {
-    const workspace = await getConvexDocumentByLegacyId('workspaces', workspaceId) as Record<string, any> | null
-    if (workspace?.owner_id === userId) return true
-
-    const membershipIds = await getConvexWorkspaceMembershipIds(userId)
-    return membershipIds.includes(workspaceId)
+    return (await getAccessibleWorkspaceIds(userId)).includes(workspaceId)
   }
 
   const { data: ownedWorkspace } = await supabaseAdmin
@@ -102,7 +88,8 @@ export async function forbiddenIfMissingWorkspacePermission(
   permission: Permission
 ): Promise<NextResponse<any> | null> {
   if (shouldReturnConvexData('workspace-access')) {
-    const workspace = await getConvexDocumentByLegacyId('workspaces', workspaceId) as Record<string, any> | null
+    const access = await getUserAccess(userId)
+    const workspace = accessibleWorkspaces(access).find((row) => rowId(row) === workspaceId)
 
     if (!workspace) {
       return NextResponse.json(
@@ -113,19 +100,11 @@ export async function forbiddenIfMissingWorkspacePermission(
 
     if (workspace.owner_id === userId) return null
 
-    const membershipIds = await getConvexWorkspaceMembershipIds(userId)
-    if (!membershipIds.includes(workspaceId)) {
-      return NextResponse.json(
-        { error: 'Workspace not found or unauthorized' },
-        { status: 404 }
-      )
-    }
-
-    const clinics = await listConvexDocumentsByWorkspace('clinics', workspaceId, 1000) as Array<Record<string, any>>
-    for (const clinic of clinics.filter((row) => row.is_active !== false)) {
-      if (clinic.id && await userHasPermission(userId, clinic.id, permission)) {
-        return null
-      }
+    const clinics = access.clinics.filter(
+      (row) => String(row.workspace_id) === workspaceId && row.is_active !== false
+    )
+    for (const clinic of clinics) {
+      if (await userHasPermission(userId, rowId(clinic), permission)) return null
     }
 
     return NextResponse.json(
@@ -187,20 +166,4 @@ export async function forbiddenIfMissingWorkspacePermission(
     },
     { status: 403 }
   )
-}
-
-async function getConvexWorkspaceMembershipIds(userId: string) {
-  const ids = new Set<string>()
-  const [workspaceUsers, workspaceMembers] = await Promise.all([
-    listConvexTable('workspace_users', 10000) as Promise<Array<Record<string, any>>>,
-    listConvexTable('workspace_members', 10000) as Promise<Array<Record<string, any>>>,
-  ])
-
-  for (const membership of [...workspaceUsers, ...workspaceMembers]) {
-    if (membership.user_id === userId && membership.is_active !== false && membership.workspace_id) {
-      ids.add(String(membership.workspace_id))
-    }
-  }
-
-  return Array.from(ids)
 }

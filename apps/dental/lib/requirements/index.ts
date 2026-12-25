@@ -1,4 +1,5 @@
 import dag from '@/config/requirements-dag.json';
+import type { Answer } from './validators';
 
 export type RequirementId =
   | 'depreciation'
@@ -48,17 +49,20 @@ function topoOrder(reqs: RequirementId[], acc: RequirementId[] = [], seen = new 
   return Array.from(new Set(acc));
 }
 
+/** Missing has everything that is not known to be complete. Unknown has the part that could not be checked. */
 export async function evaluateRequirements(ctx: GuardContext, reqs: RequirementId[]) {
   const ordered = topoOrder(reqs);
-  const missing: RequirementId[] = [];
   const validators = await import('./validators');
 
-  for (const id of ordered) {
+  // All at once: each one waits for the network, and the person is waiting for all of them
+  const complete = await Promise.all(ordered.map((id) => {
     const node = nodes.find(n => n.id === id)!;
-    const ok = await (validators as any)[node.validatorKey](ctx);
-    if (!ok) missing.push(id);
-  }
-  return { missing };
+    return (validators as any)[node.validatorKey](ctx) as Promise<Answer>;
+  }));
+  return {
+    missing: ordered.filter((_, index) => !complete[index]),
+    unknown: ordered.filter((_, index) => complete[index] === null),
+  };
 }
 
 export function getAction(actionId: ActionId): ActionDef {

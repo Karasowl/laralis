@@ -1,6 +1,6 @@
 'use client'
 
-import { useApi } from './use-api'
+import { useAnalyticsQuery } from './use-analytics-query'
 
 export interface ChannelROIData {
   // Old format (patient_sources)
@@ -76,14 +76,12 @@ export function useChannelROI(options: UseChannelROIOptions = {}) {
     ? `/api/analytics/channel-roi?${params.toString()}`
     : null
 
-  const { data, loading, error, get } = useApi<ChannelROIResponse>(endpoint, {
-    autoFetch: true
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<ChannelROIResponse>(endpoint)
 
   return {
     data,
     loading,
     error,
-    refetch: get
+    refetch
   }
 }

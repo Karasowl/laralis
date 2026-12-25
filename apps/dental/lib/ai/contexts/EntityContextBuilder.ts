@@ -1,36 +1,26 @@
 /**
- * Entity Context Builder
- *
- * Automatically builds AI context from Zod schemas
- * Enables dynamic form generation for all entities
+ * The forms of the entry mode: what Lara asks for each record, in which order, and how it is saved.
+ * Used by the browser and by the server, so both read each field the same way.
  */
-
 import { z } from 'zod'
+import type { Permission } from '@/lib/permissions/types'
+import {
+  campaignSchema,
+  categorySchema,
+  clinicFormSchema,
+  expenseFormSchema,
+  patientSchema,
+  patientSourceSchema,
+  platformSchema,
+  serviceSchema,
+  timeSettingsSchema,
+  treatmentFormSchema,
+  workspaceFormSchema,
+} from '@/lib/schemas'
+import { zAssetForm, zFixedCostForm, zSupplyForm } from '@/lib/zod'
 import type { EntryContext } from '../types'
 
-// Import all Zod schemas from both files
-import {
-  patientSchema,
-  serviceSchema,
-  treatmentFormSchema,
-  expenseFormSchema,
-  categorySchema,
-  platformSchema,
-  campaignSchema,
-  patientSourceSchema,
-  workspaceFormSchema,
-  clinicFormSchema,
-  timeSettingsSchema,
-  equilibriumSettingsSchema,
-} from '@/lib/schemas'
-
-import {
-  zSupplyForm,
-  zAssetForm,
-  zFixedCostForm,
-} from '@/lib/zod'
-
-type EntityType =
+export type EntityType =
   | 'patient'
   | 'treatment'
   | 'service'
@@ -46,253 +36,195 @@ type EntityType =
   | 'timeSetting'
   | 'patientSource'
 
-/**
- * Entity schema registry
- * All schemas now properly mapped!
- */
-const ENTITY_SCHEMAS: Record<EntityType, z.ZodObject<any>> = {
-  patient: patientSchema,
-  treatment: treatmentFormSchema,
-  service: serviceSchema,
-  supply: zSupplyForm,
-  asset: zAssetForm,
-  fixedCost: zFixedCostForm,
-  expense: expenseFormSchema,
-  campaign: campaignSchema,
-  platform: platformSchema,
-  category: categorySchema,
-  workspace: workspaceFormSchema,
-  clinic: clinicFormSchema,
-  timeSetting: timeSettingsSchema,
-  patientSource: patientSourceSchema,
+/** Lists of the clinic where the person picks by name */
+export type RecordSource =
+  | 'patients'
+  | 'services'
+  | 'platforms'
+  | 'service_categories'
+  | 'supply_categories'
+  | 'asset_categories'
+  | 'fixed_cost_categories'
+  | 'expense_categories'
+
+type Kind =
+  | { kind: 'text' | 'phone' | 'email' }
+  | { kind: 'date'; past?: true }
+  /** People speak in pesos. The unit is the one the form saves */
+  | { kind: 'money'; unit: 'cents' | 'pesos' }
+  | { kind: 'number'; min: number; max: number; decimals?: true; step?: number }
+  /** Fixed values of the app, each one with its translation */
+  | { kind: 'choice'; options: readonly string[] }
+  | { kind: 'record'; from: RecordSource }
+
+export type EntryField = Kind & { name: string; required?: true }
+
+const text = (name: string): EntryField => ({ name, kind: 'text' })
+const need = (field: EntryField): EntryField => ({ ...field, required: true })
+const date = (name: string, past?: true): EntryField => ({ name, kind: 'date', past })
+const record = (name: string, from: RecordSource): EntryField => ({ name, kind: 'record', from })
+const minutes = (name: string): EntryField => ({ name, kind: 'number', min: 1, max: 1440 })
+
+interface EntryForm {
+  fields: EntryField[]
+  schema: z.ZodObject<z.ZodRawShape>
+  /** What the person needs to save it */
+  permission: Permission
 }
 
-interface FieldMetadata {
-  type: string
-  required: boolean
-  validation?: string
-  options?: Array<{ value: string; label: string }>
+const FORMS: Record<EntityType, EntryForm> = {
+  patient: {
+    permission: 'patients.create',
+    schema: patientSchema,
+    fields: [
+      need(text('first_name')),
+      need(text('last_name')),
+      { name: 'phone', kind: 'phone' },
+      { name: 'email', kind: 'email' },
+      date('birth_date', true),
+      { name: 'gender', kind: 'choice', options: ['female', 'male', 'other'] },
+      text('address'),
+      text('notes'),
+    ],
+  },
+  treatment: {
+    permission: 'treatments.create',
+    schema: treatmentFormSchema,
+    fields: [
+      need(record('patient_id', 'patients')),
+      need(record('service_id', 'services')),
+      need(date('treatment_date')),
+      minutes('minutes'),
+      text('notes'),
+    ],
+  },
+  service: {
+    permission: 'services.create',
+    schema: serviceSchema,
+    fields: [
+      need(text('name')),
+      record('category', 'service_categories'),
+      text('description'),
+      need(minutes('est_minutes')),
+      need({ name: 'base_price_cents', kind: 'money', unit: 'cents' }),
+    ],
+  },
+  supply: {
+    permission: 'supplies.create',
+    schema: zSupplyForm,
+    fields: [
+      need(text('name')),
+      need(record('category', 'supply_categories')),
+      need(text('presentation')),
+      need({ name: 'price_pesos', kind: 'money', unit: 'pesos' }),
+      need({ name: 'portions', kind: 'number', min: 1, max: 1_000_000 }),
+    ],
+  },
+  asset: {
+    permission: 'assets.create',
+    schema: zAssetForm,
+    fields: [
+      need(text('name')),
+      record('category', 'asset_categories'),
+      need({ name: 'purchase_price_pesos', kind: 'money', unit: 'pesos' }),
+      need({ name: 'depreciation_months', kind: 'number', min: 12, max: 1200, step: 12 }),
+      date('purchase_date', true),
+    ],
+  },
+  fixedCost: {
+    permission: 'fixed_costs.create',
+    schema: zFixedCostForm,
+    fields: [
+      need(record('category', 'fixed_cost_categories')),
+      need(text('concept')),
+      need({ name: 'frequency', kind: 'choice', options: ['monthly', 'weekly', 'biweekly', 'quarterly', 'yearly'] }),
+      need({ name: 'amount_pesos', kind: 'money', unit: 'pesos' }),
+    ],
+  },
+  expense: {
+    permission: 'expenses.create',
+    schema: expenseFormSchema,
+    fields: [
+      need(date('expense_date')),
+      need(record('category', 'expense_categories')),
+      need({ name: 'amount_cents', kind: 'money', unit: 'cents' }),
+      text('description'),
+      text('vendor'),
+    ],
+  },
+  campaign: {
+    permission: 'campaigns.create',
+    // Dates and budget are not saved by the app, so they are not asked
+    schema: campaignSchema.pick({ name: true, platform_id: true }),
+    fields: [need(text('name')), need(record('platform_id', 'platforms'))],
+  },
+  platform: { permission: 'campaigns.create', schema: platformSchema, fields: [need(text('name'))] },
+  category: {
+    permission: 'settings.edit',
+    schema: categorySchema,
+    fields: [need(text('name')), need({ name: 'type', kind: 'choice', options: ['service', 'supply', 'expense'] })],
+  },
+  workspace: {
+    permission: 'settings.edit',
+    schema: workspaceFormSchema,
+    fields: [need(text('name')), text('description')],
+  },
+  clinic: {
+    permission: 'settings.edit',
+    schema: clinicFormSchema,
+    fields: [need(text('name')), need(text('address')), { name: 'phone', kind: 'phone' }, { name: 'email', kind: 'email' }],
+  },
+  timeSetting: {
+    permission: 'settings.edit',
+    schema: timeSettingsSchema,
+    fields: [
+      need({ name: 'work_days', kind: 'number', min: 1, max: 31 }),
+      need({ name: 'hours_per_day', kind: 'number', min: 1, max: 24, decimals: true }),
+      need({ name: 'real_pct', kind: 'number', min: 1, max: 100, decimals: true }),
+    ],
+  },
+  patientSource: { permission: 'patients.create', schema: patientSourceSchema, fields: [need(text('name'))] },
 }
 
-/**
- * Parse Zod schema to extract field metadata
- */
-function parseZodSchema(schema: z.ZodObject<any>): Record<string, FieldMetadata> {
-  const shape = schema.shape
-  const fields: Record<string, FieldMetadata> = {}
+export const isEntityType = (value: unknown): value is EntityType => typeof value === 'string' && value in FORMS
 
-  for (const [key, zodType] of Object.entries(shape)) {
-    const field: FieldMetadata = {
-      type: 'text',
-      required: true,
-    }
+export const getEntityFields = (entityType: EntityType): EntryField[] => FORMS[entityType].fields
 
-    // Detect type
-    if (zodType instanceof z.ZodString) {
-      field.type = 'text'
-      field.required = !zodType.isOptional()
+export const getEntityPermission = (entityType: EntityType): Permission => FORMS[entityType].permission
 
-      // Check for email validation
-      const checks = (zodType as any)._def?.checks || []
-      if (checks.some((c: any) => c.kind === 'email')) {
-        field.type = 'email'
-      }
-    } else if (zodType instanceof z.ZodNumber) {
-      field.type = 'number'
-      field.required = !zodType.isOptional()
-    } else if (zodType instanceof z.ZodEnum) {
-      field.type = 'select'
-      field.required = !zodType.isOptional()
-      field.options = zodType._def.values.map((v: string) => ({
-        value: v,
-        label: v,
-      }))
-    } else if (zodType instanceof z.ZodOptional) {
-      field.required = false
-      // Unwrap and recurse
-      const innerType = zodType._def.innerType
-      if (innerType instanceof z.ZodString) {
-        field.type = 'text'
-      } else if (innerType instanceof z.ZodNumber) {
-        field.type = 'number'
-      }
-    }
+/** Fields whose name alone does not tell what goes in them */
+const EXPLAINED = ['presentation', 'portions', 'concept', 'real_pct']
 
-    fields[key] = field
-  }
-
-  return fields
+/** Which text of aiAssistant.entry.hints helps with a field. The model gets it too */
+export function hintOf(field: EntryField): string {
+  if (field.kind === 'choice' || EXPLAINED.includes(field.name)) return field.name
+  if (field.kind === 'record') return field.from === 'patients' || field.from === 'services' ? 'record' : 'category'
+  if (field.kind === 'number' && field.step) return 'months'
+  return field.kind
 }
 
-/**
- * Build AI context for entity entry
- */
+/** Fields in the order they are asked */
+export const getFieldOrder = (entityType: EntityType): string[] => getEntityFields(entityType).map((field) => field.name)
+
+/** What the browser sends to the server with each answer */
 export function buildEntityContext(
   entityType: EntityType,
   currentField?: string,
-  collectedData?: Record<string, any>,
-  locale: string = 'es'
+  collectedData?: Record<string, unknown>,
+  locale = 'es'
 ): EntryContext {
-  const schema = ENTITY_SCHEMAS[entityType]
-  if (!schema) {
-    throw new Error(`Unknown entity type: ${entityType}`)
-  }
-
-  const fields = parseZodSchema(schema)
-
-  return {
-    entityType,
-    schema: fields,
-    currentField,
-    collectedData,
-    locale,
-  }
+  const schema = Object.fromEntries(
+    getEntityFields(entityType).map(({ name, kind, required }) => [name, { type: kind, required: Boolean(required) }])
+  )
+  return { entityType, schema, currentField, collectedData, locale }
 }
 
-/**
- * Get field order for entity (defines conversation flow)
- */
-export function getFieldOrder(entityType: EntityType): string[] {
-  const fieldOrders: Record<EntityType, string[]> = {
-    patient: [
-      'first_name',
-      'last_name',
-      'phone',
-      'email',
-      'birth_date',
-      'gender',
-      'address',
-      'notes',
-    ],
-    treatment: [
-      'patient_id',
-      'service_id',
-      'treatment_date',
-      'minutes',
-      'notes',
-    ],
-    service: [
-      'name',
-      'category',
-      'description',
-      'est_minutes',
-      'base_price_cents',
-    ],
-    supply: [
-      'name',
-      'category',
-      'presentation',
-      'price_pesos',
-      'portions',
-    ],
-    asset: [
-      'name',
-      'category',
-      'purchase_price_pesos',
-      'depreciation_months',
-      'purchase_date',
-    ],
-    fixedCost: [
-      'category',
-      'concept',
-      'frequency',
-      'amount_pesos',
-    ],
-    expense: [
-      'expense_date',
-      'category',
-      'amount_cents',
-      'description',
-      'vendor',
-    ],
-    campaign: [
-      'name',
-      'platform_id',
-      'start_date',
-      'end_date',
-      'budget_cents',
-    ],
-    platform: ['name'],
-    category: ['name', 'type'],
-    workspace: ['name', 'description'],
-    clinic: ['name', 'address', 'phone', 'email'],
-    timeSetting: ['work_days', 'hours_per_day', 'real_pct'],
-    patientSource: ['name'],
-  }
-
-  return fieldOrders[entityType] || []
-}
-
-/**
- * Validate collected data against schema
- */
+/** Last check with the schema of the form. The errors are names of fields */
 export function validateEntityData(
   entityType: EntityType,
-  data: Record<string, any>
+  data: Record<string, unknown>
 ): { valid: boolean; errors: string[] } {
-  const schema = ENTITY_SCHEMAS[entityType]
-  if (!schema) {
-    return { valid: false, errors: [`Unknown entity: ${entityType}`] }
-  }
-
-  try {
-    schema.parse(data)
-    return { valid: true, errors: [] }
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      return {
-        valid: false,
-        errors: error.errors.map((e) => `${e.path.join('.')}: ${e.message}`),
-      }
-    }
-    return { valid: false, errors: ['Validation failed'] }
-  }
-}
-
-/**
- * Get entity display name (for UI)
- */
-export function getEntityDisplayName(entityType: EntityType, locale: string = 'es'): string {
-  const names: Record<EntityType, { es: string; en: string }> = {
-    patient: { es: 'Paciente', en: 'Patient' },
-    treatment: { es: 'Tratamiento', en: 'Treatment' },
-    service: { es: 'Servicio', en: 'Service' },
-    supply: { es: 'Insumo', en: 'Supply' },
-    asset: { es: 'Activo', en: 'Asset' },
-    fixedCost: { es: 'Costo Fijo', en: 'Fixed Cost' },
-    expense: { es: 'Gasto', en: 'Expense' },
-    campaign: { es: 'Campaña', en: 'Campaign' },
-    platform: { es: 'Plataforma', en: 'Platform' },
-    category: { es: 'Categoría', en: 'Category' },
-    workspace: { es: 'Espacio de Trabajo', en: 'Workspace' },
-    clinic: { es: 'Clínica', en: 'Clinic' },
-    timeSetting: { es: 'Configuración de Tiempo', en: 'Time Setting' },
-    patientSource: { es: 'Fuente de Paciente', en: 'Patient Source' },
-  }
-
-  return names[entityType]?.[locale as 'es' | 'en'] || entityType
-}
-
-/**
- * Get API endpoint for entity
- */
-export function getEntityEndpoint(entityType: EntityType): string {
-  const endpoints: Record<EntityType, string> = {
-    patient: '/api/patients',
-    treatment: '/api/treatments',
-    service: '/api/services',
-    supply: '/api/supplies',
-    asset: '/api/assets',
-    fixedCost: '/api/fixed-costs',
-    expense: '/api/expenses',
-    campaign: '/api/marketing/campaigns',
-    platform: '/api/marketing/platforms',
-    category: '/api/categories',
-    workspace: '/api/workspaces',
-    clinic: '/api/clinics',
-    timeSetting: '/api/settings/time',
-    patientSource: '/api/patient-sources',
-  }
-
-  return endpoints[entityType]
+  const result = FORMS[entityType].schema.safeParse(data)
+  if (result.success) return { valid: true, errors: [] }
+  return { valid: false, errors: Array.from(new Set(result.error.errors.map((issue) => String(issue.path[0] ?? '')))) }
 }

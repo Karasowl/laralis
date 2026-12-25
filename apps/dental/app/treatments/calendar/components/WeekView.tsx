@@ -1,244 +1,117 @@
 'use client'
 
-import { useMemo } from 'react'
-import { Plus, AlertTriangle, Clock, ChevronRight, CheckCircle } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { AlertTriangle } from 'lucide-react'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
-import { CalendarViewProps, getStatusColor, getStatusDot, getTreatmentBorderStyle, isAppointment } from './CalendarTypes'
+import { hasOverlaps, type CalendarDay } from '../appointments'
+import { formatDay } from '../calendar-dates'
+import { AddAppointment, FreeSpace, FreeSpaceSign } from './AddAppointment'
+import { AppointmentChip, AppointmentRow, AppointmentSigns } from './CalendarEvent'
+import { useDayCount } from './day-count'
+import { getDayTone } from './day-tone'
 
-interface WeekViewProps extends CalendarViewProps {
-  weekDates: Date[]
+interface WeekViewProps {
+  days: CalendarDay[]
+  weekDays: string[]
 }
 
-export function WeekView({
-  treatmentsByDate,
-  conflictsByDate,
-  weekDays,
-  weekDates,
-  onCreateTreatment,
-  onTreatmentClick,
-  t,
-}: WeekViewProps) {
-  const today = new Date().toDateString()
+const dayNumber = (date: string) => Number(date.slice(8))
 
-  // For mobile: group all treatments by date for vertical list
-  const weekTreatments = useMemo(() => {
-    return weekDates.map(date => {
-      const dateStr = date.toISOString().split('T')[0]
-      const treatments = treatmentsByDate[dateStr] || []
-      const conflicts = conflictsByDate[dateStr]
-      return {
-        date,
-        dateStr,
-        treatments,
-        conflicts,
-        hasConflicts: conflicts && conflicts.size > 0,
-        isToday: date.toDateString() === today,
-      }
-    })
-  }, [weekDates, treatmentsByDate, conflictsByDate, today])
-
+export function WeekView({ days, weekDays }: WeekViewProps) {
   return (
     <>
-      {/* Desktop: Grid view */}
       <div className="hidden md:block">
-        {/* Week day headers with dates */}
-        <div className="grid grid-cols-7 gap-1 mb-1">
-          {weekDates.map((date, i) => (
-            <div key={i} className="text-center">
-              <div className="text-sm font-medium text-muted-foreground">{weekDays[i]}</div>
-              <div className={cn('text-lg font-semibold', date.toDateString() === today && 'text-primary')}>
-                {date.getDate()}
-              </div>
+        <div className="mb-1 grid grid-cols-7 gap-1">
+          {days.map(({ date, isToday }, index) => (
+            <div key={date} aria-current={isToday ? 'date' : undefined} className="text-center">
+              <div className="text-sm font-medium text-muted-foreground">{weekDays[index]}</div>
+              <div className={cn('text-lg font-semibold', isToday && 'text-primary')}>{dayNumber(date)}</div>
             </div>
           ))}
         </div>
-
-        {/* Week grid */}
         <div className="grid grid-cols-7 gap-1">
-          {weekDates.map((date, i) => {
-            const dateStr = date.toISOString().split('T')[0]
-            const dayTreatments = treatmentsByDate[dateStr] || []
-            const dayConflicts = conflictsByDate[dateStr]
-            const hasConflicts = dayConflicts && dayConflicts.size > 0
-            const isToday = date.toDateString() === today
-
-            return (
-              <div
-                key={i}
-                onClick={() => dayTreatments.length === 0 && onCreateTreatment(dateStr)}
-                className={cn(
-                  'min-h-[200px] border rounded-lg p-2 transition-colors group hover:bg-muted/50',
-                  isToday && 'border-primary bg-primary/5',
-                  hasConflicts && 'border-red-300 bg-red-50/50 dark:border-red-800 dark:bg-red-900/20',
-                  dayTreatments.length === 0 && 'cursor-pointer'
-                )}
-              >
-                {/* Actions header */}
-                <div className="flex justify-between items-center mb-1">
-                  {hasConflicts && <AlertTriangle className="h-3 w-3 text-red-500" />}
-                  {dayTreatments.length === 0 && (
-                    <div className="flex justify-center opacity-0 group-hover:opacity-50 transition-opacity">
-                      <Plus className="h-4 w-4" />
-                    </div>
-                  )}
-                </div>
-
-                {/* Treatments list */}
-                <div className="space-y-1">
-                  {dayTreatments.map(treatment => {
-                    const isConflict = dayConflicts?.has(treatment.id)
-                    const isFutureAppointment = isAppointment(treatment)
-                    return (
-                      <div
-                        key={treatment.id}
-                        onClick={(e) => { e.stopPropagation(); onTreatmentClick(treatment.id) }}
-                        className={cn(
-                          'text-xs p-2 rounded cursor-pointer transition-colors hover:opacity-80',
-                          getStatusColor(treatment.status),
-                          getTreatmentBorderStyle(treatment),
-                          isConflict && 'ring-2 ring-red-400 ring-offset-1'
-                        )}
-                      >
-                        <div className="flex items-center gap-1">
-                          {isConflict && <AlertTriangle className="h-3 w-3 text-red-500 flex-shrink-0" />}
-                          {isFutureAppointment ? (
-                            <Clock className="h-3 w-3 flex-shrink-0 opacity-70" />
-                          ) : (
-                            <CheckCircle className="h-3 w-3 flex-shrink-0 opacity-70" />
-                          )}
-                          <span className="font-medium">{treatment?.treatment_time?.slice(0, 5) || '-'}</span>
-                        </div>
-                        <div className="truncate">
-                          {treatment.patient
-                            ? `${treatment.patient.first_name} ${treatment.patient.last_name}`
-                            : t('common.unknown')}
-                        </div>
-                        <div className="truncate text-[10px] opacity-75">
-                          {treatment.service?.name || t('common.unknown')}
-                        </div>
-                      </div>
-                    )
-                  })}
-                </div>
-              </div>
-            )
-          })}
+          {days.map((day) => <WeekColumn key={day.date} day={day} />)}
         </div>
       </div>
 
-      {/* Mobile: Vertical list grouped by day */}
-      <div className="md:hidden space-y-4">
-        {weekTreatments.map(({ date, dateStr, treatments, conflicts, hasConflicts, isToday }) => (
-          <div key={dateStr}>
-            {/* Day header */}
-            <div className={cn(
-              'flex items-center gap-3 mb-2 sticky top-0 bg-background/95 backdrop-blur-sm py-2 -mx-4 px-4',
-              isToday && 'text-primary'
-            )}>
-              <div className={cn(
-                'flex flex-col items-center justify-center min-w-[44px] h-[44px] rounded-xl',
-                isToday
-                  ? 'bg-primary text-primary-foreground'
-                  : 'bg-muted'
-              )}>
-                <span className="text-xs font-medium uppercase">
-                  {weekDays[date.getDay()]}
-                </span>
-                <span className="text-lg font-bold leading-none">
-                  {date.getDate()}
-                </span>
-              </div>
-              <div className="flex-1">
-                <p className={cn(
-                  'text-sm font-medium capitalize',
-                  isToday && 'text-primary'
-                )}>
-                  {date.toLocaleDateString('default', { month: 'long', day: 'numeric' })}
-                </p>
-                {treatments.length > 0 && (
-                  <p className="text-xs text-muted-foreground">
-                    {t('settings.calendar.appointmentsCount', { count: treatments.length })}
-                  </p>
-                )}
-              </div>
-              {hasConflicts && (
-                <AlertTriangle className="h-4 w-4 text-red-500" />
-              )}
-            </div>
-
-            {/* Treatments for this day */}
-            {treatments.length === 0 ? (
-              <button
-                onClick={() => onCreateTreatment(dateStr)}
-                className="w-full flex items-center justify-center gap-2 p-4 rounded-xl border-2 border-dashed text-muted-foreground hover:text-foreground hover:border-foreground/30 transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                <span className="text-sm">{t('settings.calendar.clickToCreate')}</span>
-              </button>
-            ) : (
-              <div className="space-y-2">
-                {treatments.map(treatment => {
-                  const isConflict = conflicts?.has(treatment.id)
-                  const isFutureAppointment = isAppointment(treatment)
-                  return (
-                    <div
-                      key={treatment.id}
-                      onClick={() => onTreatmentClick(treatment.id)}
-                      className={cn(
-                        'flex items-center gap-3 p-3 rounded-xl bg-card',
-                        'active:bg-muted/50 transition-colors cursor-pointer',
-                        isFutureAppointment ? 'border-2 border-dashed' : 'border',
-                        isConflict && 'border-red-300 bg-red-50/50 dark:border-red-800 dark:bg-red-900/20'
-                      )}
-                    >
-                      {/* Status indicator bar */}
-                      <div className={cn(
-                        'w-1 h-10 rounded-full flex-shrink-0',
-                        getStatusDot(treatment.status)
-                      )} />
-
-                      {/* Time */}
-                      <div className="flex flex-col items-center justify-center min-w-[48px]">
-                        <span className="text-sm font-semibold">
-                          {treatment.treatment_time?.slice(0, 5) || '--:--'}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                          {treatment.duration_minutes}m
-                        </span>
-                      </div>
-
-                      {/* Content */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          {isConflict && (
-                            <AlertTriangle className="h-3 w-3 text-red-500 flex-shrink-0" />
-                          )}
-                          {isFutureAppointment ? (
-                            <Clock className="h-3 w-3 text-amber-500 flex-shrink-0" />
-                          ) : (
-                            <CheckCircle className="h-3 w-3 text-emerald-500 flex-shrink-0" />
-                          )}
-                          <span className="font-medium text-sm truncate">
-                            {treatment.patient
-                              ? `${treatment.patient.first_name} ${treatment.patient.last_name}`
-                              : t('common.unknown')}
-                          </span>
-                        </div>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {treatment.service?.name || t('common.unknown')}
-                        </p>
-                      </div>
-
-                      {/* Arrow */}
-                      <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" />
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        ))}
+      <div className="space-y-4 md:hidden">
+        {days.map((day, index) => <WeekDayList key={day.date} day={day} weekDay={weekDays[index]} />)}
       </div>
     </>
+  )
+}
+
+function WeekColumn({ day }: { day: CalendarDay }) {
+  const t = useTranslations()
+
+  return (
+    <div className={cn('group relative min-h-[200px] rounded-lg border p-2', getDayTone(day) ?? 'border-border')}>
+      <FreeSpace date={day.date} className="rounded-lg" />
+
+      <div className="pointer-events-none relative">
+        <div className="mb-1 flex h-5 items-center justify-between">
+          {hasOverlaps(day) && <AlertTriangle aria-hidden className="h-3 w-3 text-red-500" />}
+          <FreeSpaceSign className="ml-auto" />
+        </div>
+
+        <div className="space-y-1.5">
+          {day.appointments?.map((appointment) => (
+            <AppointmentChip key={appointment.id} appointment={appointment} className="px-1 py-2 text-xs xl:px-2">
+              <span className="flex flex-wrap items-center gap-x-0.5 xl:gap-x-1">
+                <AppointmentSigns appointment={appointment} className="h-3 w-3" />
+                <span className="font-medium">{appointment.time || t('treatments.calendar.noTime')}</span>
+              </span>
+              <span className="line-clamp-2 [overflow-wrap:anywhere]">
+                {appointment.patientName || t('common.unknown')}
+              </span>
+              <span className="block truncate text-[10px] opacity-90">
+                {appointment.serviceName || t('common.unknown')}
+              </span>
+            </AppointmentChip>
+          )) ?? [0, 1].map((key) => <Skeleton key={key} className="h-14 w-full" />)}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function WeekDayList({ day, weekDay }: { day: CalendarDay; weekDay: string }) {
+  const locale = useLocale()
+  const countDay = useDayCount()
+  const { date, isToday, appointments } = day
+
+  return (
+    <div>
+      {/* Stays under the header of the app while its appointments go by, or nobody knows whose day they are */}
+      <div className="sticky top-16 z-10 mb-2 flex items-center gap-3 bg-card">
+        <div
+          aria-hidden
+          className={cn(
+            'flex h-[44px] min-w-[44px] flex-col items-center justify-center rounded-lg px-1',
+            isToday ? 'bg-primary text-primary-foreground' : 'bg-muted'
+          )}
+        >
+          <span className="text-xs font-medium uppercase">{weekDay}</span>
+          <span className="text-lg font-bold leading-none">{dayNumber(date)}</span>
+        </div>
+        <div className="flex-1">
+          <h3 aria-current={isToday ? 'date' : undefined} className={cn('text-sm font-medium', isToday && 'text-primary')}>
+            <span className="sr-only">{weekDay} </span>
+            <span>{formatDay(date, locale, { day: 'numeric', month: 'long' })}</span>
+          </h3>
+          {appointments && appointments.length > 0 && (
+            <p className="text-xs text-muted-foreground">{countDay(appointments)}</p>
+          )}
+        </div>
+        {hasOverlaps(day) && <AlertTriangle aria-hidden className="h-4 w-4 text-red-500" />}
+      </div>
+
+      <div className="space-y-2">
+        {appointments?.map((appointment) => <AppointmentRow key={appointment.id} appointment={appointment} />)
+          ?? <Skeleton className="h-16 w-full" />}
+        <AddAppointment date={date} />
+      </div>
+    </div>
   )
 }

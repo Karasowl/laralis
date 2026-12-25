@@ -1,71 +1,31 @@
 'use client'
 
-import React from 'react'
+import { useTranslations } from 'next-intl'
 import { Filter, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-
-export interface PrescriptionFiltersState {
-  status: string
-  patientId: string
-  startDate: string
-  endDate: string
-}
-
-interface PatientOption {
-  value: string
-  label: string
-}
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { hasFilters, NO_FILTERS, PRESCRIPTION_STATUSES, type PrescriptionFilterValues } from '../prescription-list'
+import { PatientPicker, type PatientList } from './PatientPicker'
 
 interface PrescriptionFiltersProps {
-  filters: PrescriptionFiltersState
-  onFiltersChange: (filters: PrescriptionFiltersState) => void
-  patients: PatientOption[]
-  t: ReturnType<typeof import('next-intl').useTranslations>
+  filters: PrescriptionFilterValues
+  onFiltersChange: (filters: PrescriptionFilterValues) => void
+  patients: PatientList
 }
 
-export function PrescriptionFilters({
-  filters,
-  onFiltersChange,
-  patients,
-  t,
-}: PrescriptionFiltersProps) {
-  const handleStatusChange = (value: string) => {
-    onFiltersChange({ ...filters, status: value === 'all' ? '' : value })
-  }
+const ALL = 'all'
 
-  const handlePatientChange = (value: string) => {
-    onFiltersChange({ ...filters, patientId: value === 'all' ? '' : value })
+export function PrescriptionFilters({ filters, onFiltersChange, patients }: PrescriptionFiltersProps) {
+  const t = useTranslations('prescriptions')
+  const change = (changes: Partial<PrescriptionFilterValues>) => onFiltersChange({ ...filters, ...changes })
+  const clear = () => {
+    onFiltersChange(NO_FILTERS)
+    // This button goes away with the filters, and the keyboard would start the page again
+    document.getElementById('prescriptions-status')?.focus({ preventScroll: true })
   }
-
-  const handleStartDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onFiltersChange({ ...filters, startDate: e.target.value })
-  }
-
-  const handleEndDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    onFiltersChange({ ...filters, endDate: e.target.value })
-  }
-
-  const resetFilters = () => {
-    onFiltersChange({
-      status: '',
-      patientId: '',
-      startDate: '',
-      endDate: '',
-    })
-  }
-
-  const hasActiveFilters =
-    filters.status || filters.patientId || filters.startDate || filters.endDate
 
   return (
     <Card>
@@ -73,81 +33,60 @@ export function PrescriptionFilters({
         <CardTitle className="flex items-center justify-between text-base">
           <span className="flex items-center gap-2">
             <Filter className="h-4 w-4" />
-            {t('prescriptions.filters.title')}
+            {t('filters.title')}
           </span>
-          {hasActiveFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={resetFilters}
-              className="h-8 px-2 text-muted-foreground"
-            >
-              <X className="h-4 w-4 mr-1" />
-              {t('prescriptions.filters.reset')}
+          {hasFilters(filters) && (
+            <Button variant="ghost" onClick={clear} className="-my-2.5 px-2 text-muted-foreground">
+              <X className="mr-1 h-4 w-4" />
+              {t('filters.reset')}
             </Button>
           )}
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Status Filter */}
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-2">
-            <Label className="text-sm">{t('prescriptions.filters.status')}</Label>
-            <Select
-              value={filters.status || 'all'}
-              onValueChange={handleStatusChange}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t('prescriptions.filters.all')} />
+            <Label htmlFor="prescriptions-status">{t('filters.status')}</Label>
+            <Select value={filters.status || ALL} onValueChange={(value) => change({ status: value === ALL ? '' : value })}>
+              <SelectTrigger id="prescriptions-status">
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">{t('prescriptions.filters.all')}</SelectItem>
-                <SelectItem value="active">{t('prescriptions.status.active')}</SelectItem>
-                <SelectItem value="dispensed">{t('prescriptions.status.dispensed')}</SelectItem>
-                <SelectItem value="expired">{t('prescriptions.status.expired')}</SelectItem>
-                <SelectItem value="cancelled">{t('prescriptions.status.cancelled')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-
-          {/* Patient Filter */}
-          <div className="space-y-2">
-            <Label className="text-sm">{t('prescriptions.filters.patient')}</Label>
-            <Select
-              value={filters.patientId || 'all'}
-              onValueChange={handlePatientChange}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t('prescriptions.filters.all')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">{t('prescriptions.filters.all')}</SelectItem>
-                {patients.map((patient) => (
-                  <SelectItem key={patient.value} value={patient.value}>
-                    {patient.label}
-                  </SelectItem>
+                {/* Each text in its own element, or on a page translated by the browser touching this takes the whole screen away */}
+                <SelectItem value={ALL}><span>{t('filters.all')}</span></SelectItem>
+                {PRESCRIPTION_STATUSES.map((status) => (
+                  <SelectItem key={status} value={status}><span>{t(`status.${status}`)}</span></SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Start Date Filter */}
+          <PatientPicker
+            id="prescriptions-patient"
+            label={t('filters.patient')}
+            patients={patients}
+            value={filters.patientId || ALL}
+            onChange={(value) => change({ patientId: value === ALL ? '' : value })}
+            firstOption={{ value: ALL, label: t('filters.all') }}
+          />
+
           <div className="space-y-2">
-            <Label className="text-sm">{t('prescriptions.filters.dateFrom')}</Label>
+            <Label htmlFor="prescriptions-from">{t('filters.dateFrom')}</Label>
             <Input
+              id="prescriptions-from"
               type="date"
               value={filters.startDate}
-              onChange={handleStartDateChange}
+              onChange={(event) => change({ startDate: event.target.value })}
             />
           </div>
 
-          {/* End Date Filter */}
           <div className="space-y-2">
-            <Label className="text-sm">{t('prescriptions.filters.dateTo')}</Label>
+            <Label htmlFor="prescriptions-to">{t('filters.dateTo')}</Label>
             <Input
+              id="prescriptions-to"
               type="date"
               value={filters.endDate}
-              onChange={handleEndDateChange}
+              onChange={(event) => change({ endDate: event.target.value })}
             />
           </div>
         </div>

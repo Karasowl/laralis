@@ -1,464 +1,184 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { SimpleCrudPage } from '@/components/ui/crud-page-layout';
-import { FormModal } from '@/components/ui/form-modal';
-import { InputField, SelectField, FormGrid } from '@/components/ui/form-field';
-import { useCrudOperations } from '@/hooks/use-crud-operations';
-import { formatCurrency } from '@/lib/money';
-import { getSupplyCategoryLabel } from '@/lib/format';
-import { Supply, SupplyCategory } from '@/lib/types';
-import { zSupplyForm } from '@/lib/zod';
-import { Package, AlertTriangle } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { z } from 'zod';
-import { useCategories, CategoryRow } from '@/hooks/use-categories';
-import { CategoryModal } from '@/app/services/components/CategoryModal';
+import { Package } from 'lucide-react';
+import { reloadOnFailure } from '@/app/assets/use-dialog-save';
+import { useItemDialog } from '@/app/assets/use-item-dialog';
+import { useSetupStep } from '@/app/assets/use-setup-step';
+import { withExistingOptions } from '@/app/services/components/existing-options';
+import { matchesSearch } from '@/app/services/components/matches-search';
+import { PermissionGate } from '@/components/auth/PermissionGate';
+import { AppLayout } from '@/components/layouts/AppLayout';
+import { LoadFailed } from '@/components/pricing/LoadFailed';
+import { useAccess } from '@/components/pricing/use-access';
+import { CrudPageLayout } from '@/components/ui/crud-page-layout';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters';
 import { useWorkspace } from '@/contexts/workspace-context';
-import { useRouter } from 'next/navigation';
-import { SmartFilters, useSmartFilter, FilterConfig, FilterValues } from '@/components/ui/smart-filters';
-
-type SupplyFormData = z.infer<typeof zSupplyForm>;
+import { useSwrCrud } from '@/hooks/use-swr-crud';
+import type { Supply } from '@/lib/types';
+import { DeleteSupplyDialog } from './components/DeleteSupplyDialog';
+import { SupplyFormModal, type SupplyChanges } from './components/SupplyFormModal';
+import { supplyRow, type SupplyRow } from './components/supply-row';
+import { useSupplyCategories } from './components/use-supply-categories';
+import { useSupplyColumns } from './components/use-supply-columns';
 
 export default function SuppliesPage() {
   const t = useTranslations();
-  const { workspace } = useWorkspace();
-  const router = useRouter();
-  const {
-    categories: catList,
-    createCategory,
-    updateCategory,
-    deleteCategory,
-  } = useCategories('supplies')
-  const [categoryModalOpen, setCategoryModalOpen] = useState(false)
-  const [filterValues, setFilterValues] = useState<FilterValues>({})
-  
-  // Use the centralized CRUD hook
-  const crud = useCrudOperations<Supply>({
+  const { currentClinic } = useWorkspace();
+  const { allowed, loading: permissionsLoading } = useAccess();
+  const canCreate = allowed('supplies.create');
+  const canEdit = allowed('supplies.edit');
+
+  const crud = useSwrCrud<Supply>({
     endpoint: '/api/supplies',
     entityName: t('supplies.entity'),
     includeClinicId: true,
-    searchParam: 'search',
+  });
+  const categories = useSupplyCategories();
+  const formDialog = useItemDialog<Supply>();
+  const openForm = formDialog.show;
+  const deleteDialog = useItemDialog<Supply>();
+  const backToSetup = useSetupStep();
+  const [search, setSearch] = useState('');
+  const [chosenFilters, setChosenFilters] = useState<FilterValues>({});
+
+  // After changing clinic the list still holds the supplies of the previous one for a moment
+  const clinicId = currentClinic?.id;
+  const { nameOf } = categories;
+  const supplies = useMemo<SupplyRow[]>(
+    () =>
+      crud.items
+        .filter((supply) => !clinicId || !supply.clinic_id || supply.clinic_id === clinicId)
+        .map((supply) => supplyRow(supply, nameOf(supply.category ?? ''))),
+    [crud.items, clinicId, nameOf]
+  );
+
+  const filters = useMemo<FilterConfig[]>(() => {
+    const categoryNames = Array.from(new Set(supplies.map((supply) => supply.category_name).filter(Boolean)));
+    return [
+      {
+        key: 'category_name',
+        label: t('filters.category'),
+        type: 'multi-select',
+        options: categoryNames.map((name) => ({ value: name, label: name })),
+      },
+      // The price is already in pesos, and the filter writes the $ sign only when it has a multiplier
+      { key: 'price_pesos', label: t('filters.priceRange'), type: 'number-range', multiplier: 1 },
+      {
+        key: 'stock_status',
+        label: t('supplies.inventory.title'),
+        type: 'multi-select',
+        options: [
+          { value: 'out', label: t('supplies.inventory.outOfStock') },
+          { value: 'low', label: t('supplies.inventory.lowStock') },
+          { value: 'ok', label: t('supplies.inventory.inStock') },
+          { value: 'uncounted', label: t('supplies.inventory.notCounted') },
+        ],
+      },
+    ];
+  }, [supplies, t]);
+  const filterValues = useMemo(() => withExistingOptions(chosenFilters, filters), [chosenFilters, filters]);
+  const filtered = useSmartFilter(supplies, filterValues, filters);
+  const shown = useMemo(() => filtered.filter((supply) => matchesSearch(search, supply.name)), [filtered, search]);
+
+  const failed = !crud.loading && crud.response === undefined;
+  const emptyTexts = supplies.length > 0
+    ? [t('supplies.noSearchResults'), t('supplies.tryDifferentSearch')]
+    : [t('supplies.emptyTitle'), canCreate ? t('supplies.emptyDescription') : ''];
+
+  const { wide, phone } = useSupplyColumns({
+    onEdit: canEdit ? openForm : undefined,
+    onDelete: allowed('supplies.delete') ? deleteDialog.show : undefined,
   });
 
-  // Form handling
-  const {
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { errors }
-  } = useForm<SupplyFormData>({
-    resolver: zodResolver(zSupplyForm),
-    defaultValues: {
-      name: '',
-      category: 'insumo',
-      presentation: '',
-      price_pesos: 0,
-      portions: 1,
-      stock_quantity: 0,
-      min_stock_alert: 10
-    },
-    mode: 'onBlur', // PERFORMANCE: Validate only on blur
-  });
+  // The dashboard links here to see what is running out
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get('filter');
+    if (wanted === 'low-stock') setChosenFilters({ stock_status: ['out', 'low'] });
+  }, []);
 
-  const supplyInitialValues: SupplyFormData = {
-    name: '',
-    category: 'insumo',
-    presentation: '',
-    price_pesos: 0,
-    portions: 1,
-    stock_quantity: 0,
-    min_stock_alert: 10
-  }
-
-  // Live preview calculation
-  const watchedValues = watch();
-  const costPerPortionPreview = watchedValues.price_pesos > 0 && watchedValues.portions > 0
-    ? Math.round((watchedValues.price_pesos * 100) / watchedValues.portions)
-    : 0;
-
-  // Form submission
-  const onSubmit = async (data: SupplyFormData) => {
-    const payload = {
-      name: data.name,
-      category: data.category,
-      presentation: data.presentation,
-      price_pesos: data.price_pesos,
-      portions: data.portions,
-      stock_quantity: data.stock_quantity ?? 0,
-      min_stock_alert: data.min_stock_alert ?? 10
-    };
-
-    const success = crud.editingItem
-      ? await crud.handleUpdate(crud.editingItem.id, payload)
-      : await crud.handleCreate(payload);
-
-    if (success) {
-      crud.closeDialog();
-      reset();
-      if (!crud.editingItem) {
-        try {
-          if (typeof window !== 'undefined') {
-            window.localStorage?.setItem('setup_supplies_done', 'true');
-          }
-        } catch {}
-        // Redirect back to Setup only if we are in onboarding flow.
-        const fromSetup = (typeof window !== 'undefined' && sessionStorage.getItem('return_to_setup') === '1')
-        const inOnboarding = (workspace?.onboarding_completed === false) || (workspace?.onboarding_completed === undefined && fromSetup)
-        if (inOnboarding) {
-          try { if (typeof window !== 'undefined') sessionStorage.removeItem('return_to_setup') } catch {}
-          setTimeout(() => router.push('/setup'), 0);
-        }
-      }
-    }
-  };
-
-  // Handle edit
-  const handleEdit = (supply: Supply) => {
-    crud.handleEdit(supply);
-
-    reset({
-      name: supply.name,
-      category: (supply.category || 'insumo') as SupplyCategory,
-      presentation: supply.presentation || '',
-      price_pesos: supply.price_cents / 100,
-      portions: supply.portions,
-      stock_quantity: supply.stock_quantity ?? 0,
-      min_stock_alert: supply.min_stock_alert ?? 10
-    });
-  };
-
-  // Handle dialog open
-  const handleOpenDialog = () => {
-    reset(supplyInitialValues);
-    crud.openDialog();
-  };
-
-  // Onboarding autofix: open create dialog if flagged by sessionStorage
-  if (typeof window !== 'undefined') {
+  // The setup sends the person here to add the first supply
+  useEffect(() => {
+    if (!canCreate) return;
     try {
-      const flag = sessionStorage.getItem('auto_open_supplies_importer')
-      if (flag) {
-        sessionStorage.removeItem('auto_open_supplies_importer')
-        setTimeout(() => { try { handleOpenDialog() } catch {} }, 0)
-      }
-    } catch {}
+      if (!sessionStorage.getItem('auto_open_supplies_importer')) return;
+      sessionStorage.removeItem('auto_open_supplies_importer');
+    } catch {
+      return;
+    }
+    openForm(null);
+  }, [canCreate, openForm]);
+
+  const save = async (changes: Partial<SupplyChanges>, newId?: string) => {
+    if (formDialog.item) {
+      const { id, clinic_id } = formDialog.item;
+      // The supply says its clinic, because the cookie may be the one of another open tab
+      return reloadOnFailure(crud.handleUpdate(id, { ...changes, clinic_id }), crud.refresh);
+    }
+    const created = await reloadOnFailure(crud.handleCreate({ ...changes, id: newId }), crud.refresh);
+    if (created) backToSetup();
+    return created;
+  };
+
+  // The gate shows nothing while it reads the permissions, so it only comes in when they are missing
+  if (!permissionsLoading && !allowed('supplies.view')) {
+    return (
+      <AppLayout>
+        <div className="p-4 lg:p-8 max-w-[1600px] mx-auto">
+          <PermissionGate permission="supplies.view" fallbackType="message">{null}</PermissionGate>
+        </div>
+      </AppLayout>
+    );
   }
 
-  // Table columns with responsive visibility
-  // Essential columns (visible on tablet+): Name, Price, Portions, Cost/Portion
-  // Optional columns (hidden on tablet, visible on lg+): Category, Presentation
-  const columns = [
-    {
-      key: 'name',
-      label: t('supplies.form.name'),
-      // Always visible
-    },
-    {
-      key: 'category',
-      label: t('supplies.form.category'),
-      className: 'hidden lg:table-cell', // Hidden on tablet (md-lg), visible on desktop (lg+)
-      render: (_value: unknown, supply: Supply) =>
-        getSupplyCategoryLabel(supply.category, t)
-    },
-    {
-      key: 'presentation',
-      label: t('supplies.form.presentation'),
-      className: 'hidden lg:table-cell', // Hidden on tablet (md-lg), visible on desktop (lg+)
-      render: (_value: unknown, supply: Supply) =>
-        supply.presentation || '-'
-    },
-    {
-      key: 'price_cents',
-      label: t('supplies.pricePerPresentation'),
-      render: (_value: unknown, supply: Supply) =>
-        formatCurrency(supply.price_cents ?? 0)
-    },
-    {
-      key: 'portions',
-      label: t('supplies.form.portions')
-    },
-    {
-      key: 'cost_per_portion_cents',
-      label: t('supplies.pricePerPortion'),
-      render: (_value: unknown, supply: Supply) =>
-        <span className="font-medium text-green-600">
-          {formatCurrency(supply.cost_per_portion_cents ?? 0)}
-        </span>
-    },
-    {
-      key: 'stock_quantity',
-      label: t('supplies.inventory.stock'),
-      render: (_value: unknown, supply: Supply) => {
-        const stock = supply.stock_quantity ?? 0;
-        const minAlert = supply.min_stock_alert ?? 10;
-        const isLow = stock > 0 && stock <= minAlert;
-        const isOut = stock === 0;
-
-        return (
-          <div className="flex items-center gap-2">
-            <span className={isOut ? 'text-destructive font-medium' : isLow ? 'text-amber-600 font-medium' : ''}>
-              {stock}
-            </span>
-            {isOut && (
-              <Badge variant="destructive" className="text-[10px] px-1.5 py-0">
-                <AlertTriangle className="h-3 w-3 mr-1" />
-                {t('supplies.inventory.outOfStock')}
-              </Badge>
-            )}
-            {isLow && !isOut && (
-              <Badge variant="outline" className="text-[10px] px-1.5 py-0 border-amber-500 text-amber-600">
-                <AlertTriangle className="h-3 w-3 mr-1" />
-                {t('supplies.inventory.lowStock')}
-              </Badge>
-            )}
-          </div>
-        );
-      }
-    }
-  ];
-
-  // Mobile-optimized columns
-  const mobileColumns = [
-    {
-      key: 'name',
-      label: t('supplies.table.supply'),
-      render: (_value: unknown, supply: Supply) => (
-        <span className="font-medium text-foreground">{supply.name}</span>
-      ),
-    },
-    {
-      key: 'price_cents',
-      label: t('supplies.table.price'),
-      render: (_value: unknown, supply: Supply) => (
-        <span className="text-foreground">{formatCurrency(supply.price_cents ?? 0)}</span>
-      ),
-    },
-    {
-      key: 'portions',
-      label: t('supplies.table.portions'),
-      render: (_value: unknown, supply: Supply) => (
-        <span className="text-muted-foreground">{supply.portions}</span>
-      ),
-    },
-    {
-      key: 'cost_per_portion_cents',
-      label: t('supplies.table.costPerPortion'),
-      render: (_value: unknown, supply: Supply) => (
-        <span className="font-semibold text-green-600">
-          {formatCurrency(supply.cost_per_portion_cents ?? 0)}
-        </span>
-      ),
-    },
-  ];
-
-  // Category options from categories table (system + custom)
-  const categoryOptions = useMemo(() => {
-    const categories: CategoryRow[] = catList || []
-    return categories
-      .map((c) => ({
-        value: c.display_name || c.name || '',
-        label: c.display_name || c.name || '',
-        isSystem: c.is_system || false
-      }))
-      .filter(option => option.value);
-  }, [catList]);
-
-  // Get unique categories from supplies for filter options
-  const filterCategoryOptions = useMemo(() => {
-    const unique = Array.from(new Set(crud.items.map(s => s.category).filter(Boolean)))
-    return unique.map(cat => ({
-      value: cat,
-      label: getSupplyCategoryLabel(cat, t)
-    }))
-  }, [crud.items, t])
-
-  // Filter configurations
-  const filterConfigs: FilterConfig[] = useMemo(() => [
-    {
-      key: 'category',
-      label: t('filters.category'),
-      type: 'multi-select',
-      options: filterCategoryOptions
-    },
-    {
-      key: 'price_cents',
-      label: t('filters.priceRange'),
-      type: 'number-range',
-      multiplier: 100 // User inputs pesos, data is in cents
-    }
-  ], [filterCategoryOptions, t])
-
-  // Apply filters to supplies
-  const filteredSupplies = useSmartFilter(crud.items, filterValues, filterConfigs)
+  if (failed) {
+    return (
+      <AppLayout>
+        <div className="p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6">
+          <PageHeader title={t('supplies.title')} subtitle={t('supplies.subtitle')} />
+          <LoadFailed title={t('supplies.loadFailed')} onRetry={crud.refresh} />
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
-    <>
-    <SimpleCrudPage
+    <CrudPageLayout
       testId="supplies-page"
       title={t('supplies.title')}
       subtitle={t('supplies.subtitle')}
-      entityName={t('supplies.entity')}
-      data={{
-        items: filteredSupplies,
-        loading: crud.loading,
-        searchTerm: crud.searchTerm,
-        onSearchChange: crud.setSearchTerm,
-        onAdd: handleOpenDialog,
-        onEdit: handleEdit,
-        onDelete: crud.handleDeleteClick,
-        deleteConfirmOpen: crud.deleteConfirmOpen,
-        onDeleteConfirmChange: (open) => { if (!open) crud.closeDialog() },
-        deletingItem: crud.deletingItem,
-        onDeleteConfirm: crud.handleDeleteConfirm,
-      }}
-      columns={columns}
-      mobileColumns={mobileColumns}
+      items={shown}
+      loading={crud.loading && supplies.length === 0}
+      columns={wide}
+      mobileColumns={phone}
+      onAdd={canCreate ? () => openForm(null) : undefined}
+      addButtonLabel={t('supplies.addSupply')}
+      searchable
+      searchValue={search}
+      onSearchChange={setSearch}
+      searchPlaceholder={t('supplies.search_supply')}
       emptyIcon={<Package className="h-8 w-8" />}
-      searchable={true}
-      beforeTable={
-        <SmartFilters
-          filters={filterConfigs}
-          values={filterValues}
-          onChange={setFilterValues}
-        />
-      }
+      emptyTitle={emptyTexts[0]}
+      emptyDescription={emptyTexts[1]}
+      beforeTable={<SmartFilters filters={filters} values={filterValues} onChange={setChosenFilters} />}
     >
-      <FormModal
-        open={crud.isDialogOpen}
-        onOpenChange={() => { crud.closeDialog(); reset(supplyInitialValues); }}
-        title={crud.editingItem ? t('supplies.edit') : t('supplies.add')}
-        onSubmit={handleSubmit(onSubmit)}
-        isSubmitting={crud.isSubmitting}
-        cancelLabel={t('supplies.form.cancel')}
-        submitLabel={t('supplies.form.save')}
-      >
-        <div className="space-y-4">
-          <InputField
-            label={t('supplies.form.name')}
-            value={watch('name')}
-            onChange={(v) => {
-              const value = typeof v === 'string' ? v : (typeof v === 'object' && v !== null && 'target' in v ? (v as React.ChangeEvent<HTMLInputElement>).target.value : '')
-              setValue('name', value)
-            }}
-            error={errors.name?.message}
-            required
-          />
-
-          <div className="grid gap-2">
-            <SelectField
-              label={t('supplies.form.category')}
-              value={watch('category')}
-              onChange={(v) => setValue('category', v as SupplyCategory)}
-              options={categoryOptions}
-              error={errors.category?.message}
-            />
-            <button
-              type="button"
-              className="self-start text-xs text-primary hover:underline"
-              onClick={() => setCategoryModalOpen(true)}
-            >
-              {t('services.manage_categories')}
-            </button>
-          </div>
-
-          <InputField
-            label={t('supplies.form.presentation')}
-            value={watch('presentation')}
-            onChange={(v) => {
-              const value = typeof v === 'string' ? v : (typeof v === 'object' && v !== null && 'target' in v ? (v as React.ChangeEvent<HTMLInputElement>).target.value : '')
-              setValue('presentation', value)
-            }}
-            placeholder={t('supplies.presentationPlaceholder')}
-            error={errors.presentation?.message}
-          />
-
-          <FormGrid columns={2}>
-            <InputField
-              label={t('supplies.form.price')}
-              type="number"
-              value={watch('price_pesos')}
-              onChange={(v) => {
-                const value = typeof v === 'number' ? v : parseFloat(String(v)) || 0
-                setValue('price_pesos', value)
-              }}
-              placeholder="0.00"
-              step="0.01"
-              error={errors.price_pesos?.message}
-            />
-
-            <InputField
-              label={t('supplies.form.portions')}
-              type="number"
-              value={watch('portions')}
-              onChange={(v) => {
-                const value = typeof v === 'number' ? v : parseInt(String(v)) || 1
-                setValue('portions', value)
-              }}
-              error={errors.portions?.message}
-            />
-          </FormGrid>
-
-          {/* Inventory section */}
-          <div className="border-t pt-4 mt-4">
-            <h4 className="text-sm font-medium text-muted-foreground mb-3">
-              {t('supplies.inventory.title')}
-            </h4>
-            <FormGrid columns={2}>
-              <InputField
-                label={t('supplies.inventory.stockQuantity')}
-                type="number"
-                value={watch('stock_quantity') ?? 0}
-                onChange={(v) => {
-                  const value = typeof v === 'number' ? v : parseInt(String(v)) || 0
-                  setValue('stock_quantity', value)
-                }}
-                placeholder="0"
-                error={errors.stock_quantity?.message}
-              />
-
-              <InputField
-                label={t('supplies.inventory.minAlert')}
-                type="number"
-                value={watch('min_stock_alert') ?? 10}
-                onChange={(v) => {
-                  const value = typeof v === 'number' ? v : parseInt(String(v)) || 10
-                  setValue('min_stock_alert', value)
-                }}
-                placeholder="10"
-                error={errors.min_stock_alert?.message}
-              />
-            </FormGrid>
-          </div>
-
-          {/* Live preview */}
-          {costPerPortionPreview > 0 && (
-            <div className="p-2.5 sm:p-3 bg-primary/10 dark:bg-primary/20/30 rounded-lg">
-              <p className="text-xs sm:text-sm text-primary/95 dark:text-primary/90">
-                {t('supplies.pricePerPortion')}: {' '}
-                <span className="font-semibold">
-                  {formatCurrency(costPerPortionPreview)}
-                </span>
-              </p>
-            </div>
-          )}
-        </div>
-      </FormModal>
-    </SimpleCrudPage>
-
-      {/* Category Manager */}
-      <CategoryModal
-        open={categoryModalOpen}
-        onOpenChange={setCategoryModalOpen}
-        categories={catList as CategoryRow[]}
-        onCreateCategory={createCategory}
-        onUpdateCategory={updateCategory}
-        onDeleteCategory={deleteCategory}
+      <SupplyFormModal
+        open={formDialog.open}
+        supply={formDialog.item}
+        categories={categories}
+        canManageCategories={canEdit}
+        onClose={formDialog.hide}
+        onSave={save}
+        onCategoriesMoved={crud.refresh}
       />
-    </>
+      <DeleteSupplyDialog
+        open={deleteDialog.open}
+        supply={deleteDialog.item}
+        onClose={deleteDialog.hide}
+        onFinished={crud.refresh}
+      />
+    </CrudPageLayout>
   );
 }

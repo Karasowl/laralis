@@ -1,565 +1,345 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Building2, Pencil, Plus, Trash } from 'lucide-react'
-import { Card } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
-import { FormModal } from '@/components/ui/form-modal'
-import { FormGrid, InputField, SelectField } from '@/components/ui/form-field'
+import { Building2, Loader2, Pencil, Plus, Trash } from 'lucide-react'
 import { toast } from 'sonner'
+import { useOpenClinic } from '@/components/layouts/use-open-clinic'
+import { DangerConfirmDialog } from '@/components/settings/DangerConfirmDialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useWorkspace } from '@/contexts/workspace-context'
-import { SUPPORTED_CURRENCIES, SUPPORTED_LOCALES } from '@/hooks/use-clinic-currency'
+import { usePermissions } from '@/hooks/use-permissions'
+import { cn } from '@/lib/utils'
+import { ClinicFormModal, type Clinic, type ClinicFormValues } from './ClinicFormModal'
 
-type Workspace = {
+interface Workspace {
   id: string
   name: string
   slug: string
-  onboarding_completed?: boolean
+  owner_id?: string
 }
 
-export type Clinic = {
-  id: string
-  name: string
-  address?: string | null
-  phone?: string | null
-  email?: string | null
-  currency?: string | null
-  locale?: string | null
+type Deleting = { kind: 'clinic'; target: Clinic } | { kind: 'workspace'; target: Workspace }
+
+class RequestError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code?: string
+  ) {
+    super(code ?? String(status))
+  }
 }
 
-type ClinicFormState = {
-  name: string
-  address: string
-  phone: string
-  email: string
-  currency: string
-  locale: string
-}
-
-const emptyClinicForm: ClinicFormState = {
-  name: '',
-  address: '',
-  phone: '',
-  email: '',
-  currency: 'MXN',
-  locale: 'es-MX'
+async function request<T>(url: string, method = 'GET', body?: unknown): Promise<T> {
+  const response = await fetch(url, {
+    method,
+    cache: 'no-store',
+    ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}),
+  })
+  const payload = await response.json().catch(() => null)
+  if (!response.ok) throw new RequestError(response.status, payload?.code)
+  return payload as T
 }
 
 export default function WorkspacesClinicsSettingsClient() {
-  const t = useTranslations()
-  const tCommon = useTranslations('common')
-  const tSettings = useTranslations('settings')
-  const { setWorkspace: setGlobalWorkspace, setCurrentClinic } = useWorkspace()
+  const t = useTranslations('settings.places')
+  const { user, workspace: activeWorkspace, currentClinic, setCurrentClinic, refreshClinics } = useWorkspace()
+  const { openClinic, opening, windows } = useOpenClinic()
+  const { can } = usePermissions()
+  const canEdit = can('settings.edit')
 
-  const [workspaces, setWorkspaces] = useState<Workspace[]>([])
-  const [loadingWorkspaces, setLoadingWorkspaces] = useState<boolean>(true)
-  const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string>('')
+  const [workspaces, setWorkspaces] = useState<Workspace[] | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [clinics, setClinics] = useState<Clinic[] | null>(null)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [form, setForm] = useState<{ open: boolean; clinic: Clinic | null }>({ open: false, clinic: null })
+  const [deleting, setDeleting] = useState<Deleting | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
 
-  const [clinics, setClinics] = useState<Clinic[]>([])
-  const [loadingClinics, setLoadingClinics] = useState<boolean>(false)
+  const selected = workspaces?.find((workspace) => workspace.id === selectedId) ?? null
+  const isOwner = (workspace: Workspace | null) => Boolean(user) && workspace?.owner_id === user?.id
 
-  const [clinicModalOpen, setClinicModalOpen] = useState<boolean>(false)
-  const [editingClinic, setEditingClinic] = useState<Clinic | null>(null)
-  const [clinicForm, setClinicForm] = useState<ClinicFormState>(emptyClinicForm)
-  const [savingClinic, setSavingClinic] = useState<boolean>(false)
-
-  const [deleteWorkspaceModal, setDeleteWorkspaceModal] = useState<boolean>(false)
-  const [workspaceToDelete, setWorkspaceToDelete] = useState<Workspace | null>(null)
-  const [deleteConfirmationText, setDeleteConfirmationText] = useState<string>('')
-  const [deletingWorkspace, setDeletingWorkspace] = useState<boolean>(false)
-
-  const selectedWorkspace = useMemo(() =>
-    workspaces.find(ws => ws.id === selectedWorkspaceId) || null,
-    [workspaces, selectedWorkspaceId]
+  const notifyFailure = useCallback(
+    (error: unknown, fallback: string) => {
+      const { status, code } = error instanceof RequestError ? error : { status: 0, code: undefined }
+      if (code === 'LAST_CLINIC' || code === 'LAST_WORKSPACE') toast.error(t(`errors.${code}`))
+      else toast.error(status === 403 ? t('errors.notAllowed') : fallback)
+    },
+    [t]
   )
 
-  useEffect(() => {
-    const loadWorkspaces = async () => {
-      try {
-        setLoadingWorkspaces(true)
-        const res = await fetch('/api/workspaces?list=true')
-        const payload = await res.json().catch(() => []) as any
-        const list: Workspace[] = Array.isArray(payload) ? payload : payload?.data || []
-        setWorkspaces(list)
-        if (list.length > 0) {
-          setSelectedWorkspaceId(list[0].id)
-        } else {
-          setSelectedWorkspaceId('')
-        }
-      } catch (error) {
-        console.error('[Workspaces] load error', error)
-        toast.error(tCommon('loadError', { entity: tSettings('workspaces.entity', { defaultValue: 'Workspace' }) }))
-      } finally {
-        setLoadingWorkspaces(false)
-      }
-    }
-
-    loadWorkspaces()
-  }, [tCommon, tSettings])
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const hash = window.location.hash.replace('#', '')
-    if (!hash) return
-    const el = document.getElementById(hash)
-    if (el) {
-      setTimeout(() => {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }, 0)
-    }
+  const loadClinics = useCallback(async (workspaceId: string) => {
+    const { data } = await request<{ data: Clinic[] }>(`/api/workspaces/${workspaceId}/clinics`)
+    setClinics(data)
+    return data
   }, [])
 
-  useEffect(() => {
-    const loadClinics = async () => {
-      if (!selectedWorkspaceId) {
-        setClinics([])
-        return
-      }
+  const load = useCallback(
+    async (preferredId?: string) => {
+      setLoadFailed(false)
       try {
-        setLoadingClinics(true)
-        const res = await fetch(`/api/workspaces/${selectedWorkspaceId}/clinics`)
-        const payload = await res.json().catch(() => ({} as any))
-        const list: Clinic[] = Array.isArray(payload) ? payload : payload?.data || []
-        setClinics(list)
-      } catch (error) {
-        console.error('[Clinics] load error', error)
-        toast.error(tCommon('loadError', { entity: tSettings('clinics.entity', { defaultValue: 'Clinic' }) }))
-      } finally {
-        setLoadingClinics(false)
+        const list = await request<Workspace[]>('/api/workspaces?list=true')
+        const next = list.find((workspace) => workspace.id === preferredId) ?? list[0]
+        setWorkspaces(list)
+        setSelectedId(next?.id ?? null)
+        if (next) await loadClinics(next.id)
+        else setClinics([])
+      } catch {
+        setLoadFailed(true)
       }
-    }
+    },
+    [loadClinics]
+  )
 
-    loadClinics()
-  }, [selectedWorkspaceId, tCommon, tSettings])
+  // Wait for the workspace that is open, so the screen does not start showing another one.
+  const activeWorkspaceId = activeWorkspace?.id
+  useEffect(() => {
+    if (activeWorkspaceId) void load(activeWorkspaceId)
+  }, [activeWorkspaceId, load])
 
-  const handleClinicFieldChange = (field: keyof ClinicFormState, value: string) => {
-    setClinicForm(prev => ({ ...prev, [field]: value }))
-  }
+  useEffect(() => {
+    const section = window.location.hash.slice(1)
+    if (section) document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [])
 
-  const openCreateClinic = () => {
-    setEditingClinic(null)
-    setClinicForm(emptyClinicForm)
-    setClinicModalOpen(true)
-  }
-
-  const openEditClinic = (clinic: Clinic) => {
-    setEditingClinic(clinic)
-    setClinicForm({
-      name: clinic.name || '',
-      address: clinic.address || '',
-      phone: clinic.phone || '',
-      email: clinic.email || '',
-      currency: clinic.currency || 'MXN',
-      locale: clinic.locale || 'es-MX'
-    })
-    setClinicModalOpen(true)
-  }
-
-  const fetchClinics = async (workspaceId: string) => {
+  const openWorkspace = async (workspace: Workspace) => {
+    if (workspace.id === selectedId || opening) return
+    setSelectedId(workspace.id)
+    setClinics(null)
     try {
-      setLoadingClinics(true)
-      const res = await fetch(`/api/workspaces/${workspaceId}/clinics`)
-      const payload = await res.json().catch(() => ({} as any))
-      const list: Clinic[] = Array.isArray(payload) ? payload : payload?.data || []
-      setClinics(list)
+      // One without clinics is only shown, to be able to add the first one.
+      const [first] = await loadClinics(workspace.id)
+      if (first && workspace.id !== activeWorkspaceId) openClinic(first)
+    } catch {
+      setLoadFailed(true)
+    }
+  }
+
+  const saveClinic = async (values: ClinicFormValues) => {
+    if (!selected) return
+    const { clinic } = form
+    try {
+      if (clinic) await request(`/api/clinics/${clinic.id}`, 'PUT', values)
+      else await request(`/api/workspaces/${selected.id}/clinics`, 'POST', values)
+      toast.success(t(clinic ? 'clinicSaved' : 'clinicCreated'))
+      setForm({ open: false, clinic })
+      await loadClinics(selected.id)
+      if (clinic && clinic.id === currentClinic?.id) setCurrentClinic({ ...currentClinic, ...values })
+      else if (selected.id === activeWorkspaceId) await refreshClinics()
     } catch (error) {
-      console.error('[Clinics] refresh error', error)
-      toast.error(tCommon('loadError', { entity: tSettings('clinics.entity', { defaultValue: 'Clinic' }) }))
-    } finally {
-      setLoadingClinics(false)
+      // The form stays open with what was written.
+      notifyFailure(error, t('errors.saveClinic'))
     }
   }
 
-  const handleClinicSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!selectedWorkspaceId) {
-      toast.error(t('settings.workspaces.selectWorkspaceFirst', { defaultValue: 'Select a workspace first.' }))
-      return
-    }
-    if (!clinicForm.name.trim()) {
-      toast.error(t('settings.clinics.validation.nameRequired', { defaultValue: 'Clinic name is required' }))
-      return
-    }
-
+  const askDeleteWorkspace = async (workspace: Workspace) => {
     try {
-      setSavingClinic(true)
-      if (editingClinic) {
-        const res = await fetch(`/api/clinics/${editingClinic.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(clinicForm)
-        })
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({} as any))
-          throw new Error(err?.message || err?.error || 'Failed to update clinic')
-        }
-        toast.success(tCommon('updateSuccess', { entity: tSettings('clinics.entity', { defaultValue: 'Clinic' }) }))
-      } else {
-        const res = await fetch(`/api/workspaces/${selectedWorkspaceId}/clinics`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(clinicForm)
-        })
-        if (!res.ok) {
-          const err = await res.json().catch(() => ({} as any))
-          throw new Error(err?.message || err?.error || 'Failed to create clinic')
-        }
-        toast.success(tCommon('createSuccess', { entity: tSettings('clinics.entity', { defaultValue: 'Clinic' }) }))
-      }
-
-      setClinicModalOpen(false)
-      setEditingClinic(null)
-      setClinicForm(emptyClinicForm)
-      await fetchClinics(selectedWorkspaceId)
-    } catch (error: any) {
-      console.error('[Clinics] save error', error)
-      toast.error(error?.message || tCommon('error'))
-    } finally {
-      setSavingClinic(false)
-    }
-  }
-
-  const openDeleteWorkspaceModal = async (workspace: Workspace) => {
-    // First check if workspace has clinics
-    try {
-      const res = await fetch(`/api/workspaces/${workspace.id}/clinics`)
-      const payload = await res.json().catch(() => ({} as any))
-      const clinicsList: Clinic[] = Array.isArray(payload) ? payload : payload?.data || []
-
-      if (clinicsList.length > 0) {
-        toast.error(
-          tSettings('workspaces.hasClinicsCantDelete', {
-            defaultValue: 'Cannot delete workspace with clinics. Delete all clinics first.',
-            count: clinicsList.length
-          })
-        )
+      const { data } = await request<{ data: Clinic[] }>(`/api/workspaces/${workspace.id}/clinics`)
+      if (data.length > 0) {
+        toast.error(t('errors.workspaceHasClinics', { count: data.length }))
         return
       }
-
-      // No clinics, open confirmation modal
-      setWorkspaceToDelete(workspace)
-      setDeleteConfirmationText('')
-      setDeleteWorkspaceModal(true)
-    } catch (error: any) {
-      console.error('[Workspaces] check clinics error', error)
-      toast.error(tCommon('error'))
+      setDeleting({ kind: 'workspace', target: workspace })
+      setDeleteOpen(true)
+    } catch (error) {
+      notifyFailure(error, t('errors.load'))
     }
   }
 
-  const confirmDeleteWorkspace = async (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (!workspaceToDelete) return
-
-    if (deleteConfirmationText !== workspaceToDelete.name) {
-      toast.error(tSettings('workspaces.deleteNameMismatch', {
-        defaultValue: 'Workspace name does not match. Please type the exact name to confirm.'
-      }))
+  const confirmDelete = async () => {
+    if (!deleting || !selected) return
+    const { kind, target } = deleting
+    try {
+      await request(kind === 'clinic' ? `/api/clinics/${target.id}` : `/api/workspaces/${target.id}`, 'DELETE')
+    } catch (error) {
+      setDeleteOpen(false)
+      notifyFailure(error, t(kind === 'clinic' ? 'errors.deleteClinic' : 'errors.deleteWorkspace'))
       return
     }
-
-    try {
-      setDeletingWorkspace(true)
-      const res = await fetch(`/api/workspaces/${workspaceToDelete.id}`, { method: 'DELETE' })
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({} as any))
-        throw new Error(err?.message || err?.error || 'Failed to delete workspace')
-      }
-
-      toast.success(tCommon('deleteSuccess', { entity: tSettings('workspaces.entity', { defaultValue: 'Workspace' }) }))
-
-      // Close modal
-      setDeleteWorkspaceModal(false)
-      setWorkspaceToDelete(null)
-      setDeleteConfirmationText('')
-
-      // Reload workspaces
-      const loadWorkspaces = async () => {
-        try {
-          setLoadingWorkspaces(true)
-          const res = await fetch('/api/workspaces?list=true')
-          const payload = await res.json().catch(() => []) as any
-          const list: Workspace[] = Array.isArray(payload) ? payload : payload?.data || []
-          setWorkspaces(list)
-
-          // If deleted workspace was selected, select first remaining workspace
-          if (selectedWorkspaceId === workspaceToDelete.id) {
-            if (list.length > 0) {
-              setSelectedWorkspaceId(list[0].id)
-              setGlobalWorkspace(list[0] as any)
-              setCurrentClinic(null)
-            } else {
-              setSelectedWorkspaceId('')
-            }
-          }
-        } catch (error) {
-          console.error('[Workspaces] load error', error)
-          toast.error(tCommon('loadError', { entity: tSettings('workspaces.entity', { defaultValue: 'Workspace' }) }))
-        } finally {
-          setLoadingWorkspaces(false)
-        }
-      }
-
-      await loadWorkspaces()
-    } catch (error: any) {
-      console.error('[Workspaces] delete error', error)
-      toast.error(error?.message || tCommon('error'))
-    } finally {
-      setDeletingWorkspace(false)
+    if (target.id === currentClinic?.id || target.id === activeWorkspaceId) {
+      // What was open no longer exists: load everything again with what is left.
+      window.location.reload()
+      return
     }
+    setDeleteOpen(false)
+    toast.success(t(kind === 'clinic' ? 'clinicDeleted' : 'workspaceDeleted'))
+    await load(kind === 'clinic' ? selected.id : activeWorkspaceId)
   }
 
-  const handleDeleteClinic = async (clinic: Clinic) => {
-    const confirmed = window.confirm(t('settings.clinics.deleteConfirm', { defaultValue: 'Delete clinic?' }))
-    if (!confirmed) return
-    try {
-      const res = await fetch(`/api/clinics/${clinic.id}`, { method: 'DELETE' })
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({} as any))
-        throw new Error(err?.message || err?.error || 'Failed to delete clinic')
-      }
-      toast.success(tCommon('deleteSuccess', { entity: tSettings('clinics.entity', { defaultValue: 'Clinic' }) }))
-      await fetchClinics(selectedWorkspaceId)
-    } catch (error: any) {
-      console.error('[Clinics] delete error', error)
-      toast.error(error?.message || tCommon('error'))
-    }
+  if (loadFailed) {
+    return (
+      <Card className="space-y-4 p-8 text-center">
+        <p>{t('errors.load')}</p>
+        <Button variant="outline" onClick={() => load(selectedId ?? activeWorkspaceId)}>
+          {t('retry')}
+        </Button>
+      </Card>
+    )
   }
-
-  const workspaceSummary = useMemo(() => {
-    if (!selectedWorkspace) return null
-    return t('settings.workspaces.summary', {
-      name: selectedWorkspace.name,
-      clinicCount: clinics.length
-    })
-  }, [selectedWorkspace, clinics.length, t])
 
   return (
     <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-      <Card id="workspaces-section" className="p-6 space-y-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="flex items-center gap-2">
-              <Building2 className="h-5 w-5 text-primary" />
-              <h2 className="text-lg font-semibold">{t('settings.workspaces.title')}</h2>
-            </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {t('settings.workspaces.subtitle')}
-            </p>
+      <Card id="workspaces-section" className="space-y-4 p-4 sm:p-6">
+        <div>
+          <div className="flex items-center gap-2">
+            <Building2 className="h-5 w-5 shrink-0 text-primary" aria-hidden />
+            <h2 className="text-lg font-semibold">{t('workspaces')}</h2>
           </div>
+          <p className="mt-1 text-xs text-muted-foreground">{t('workspacesHint')}</p>
         </div>
 
-        {loadingWorkspaces ? (
-          <div className="space-y-2">
-            <Skeleton className="h-10" />
-            <Skeleton className="h-10" />
-            <Skeleton className="h-10" />
-          </div>
+        {!workspaces ? (
+          <LoadingRows height="h-14" />
         ) : (
           <div className="space-y-2">
-            {workspaces.map(ws => (
+            {workspaces.map((workspace) => (
               <div
-                key={ws.id}
-                className={`w-full rounded border p-3 transition ${selectedWorkspaceId === ws.id ? 'bg-muted' : ''}`}
+                key={workspace.id}
+                className={cn('flex items-center gap-2 rounded border p-1 transition', workspace.id === selectedId && 'bg-muted')}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <button
-                    onClick={() => {
-                      setSelectedWorkspaceId(ws.id)
-                      setGlobalWorkspace(ws as any) // Change active workspace globally
-                      setCurrentClinic(null) // Reset clinic so context auto-selects first clinic of new workspace
-                      toast.success(tSettings('workspaces.switched', {
-                        name: ws.name
-                      }))
-                    }}
-                    className="flex-1 text-left"
-                  >
-                    <div className="font-medium">{ws.name}</div>
-                    <div className="text-xs text-muted-foreground">{ws.slug}</div>
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => openWorkspace(workspace)}
+                  aria-current={workspace.id === activeWorkspaceId}
+                  className="min-h-11 min-w-0 flex-1 rounded p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <div className="break-words font-medium">{workspace.name}</div>
+                  <div className="break-all text-xs text-muted-foreground">{workspace.slug}</div>
+                </button>
+                {isOwner(workspace) && (
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => openDeleteWorkspaceModal(ws)}
-                    className="h-8 w-8 text-destructive hover:text-destructive"
+                    onClick={() => askDeleteWorkspace(workspace)}
+                    aria-label={t('deleteNamed', { name: workspace.name })}
+                    className="shrink-0 text-destructive hover:text-destructive"
                   >
                     <Trash className="h-4 w-4" />
                   </Button>
-                </div>
+                )}
               </div>
             ))}
-            {workspaces.length === 0 && (
-              <div className="text-sm text-muted-foreground">
-                {t('settings.workspaces.empty', { defaultValue: 'No workspaces available.' })}
-              </div>
-            )}
           </div>
         )}
       </Card>
 
-      <Card id="clinics-section" className="p-6 lg:col-span-2 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-base font-semibold">
-              {t('settings.clinics.title')}
-            </h3>
-            {workspaceSummary && (
-              <p className="text-xs text-muted-foreground">{workspaceSummary}</p>
+      <Card id="clinics-section" className="space-y-4 p-4 sm:p-6 lg:col-span-2">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold">{t('clinics')}</h2>
+            {selected && clinics && (
+              <p className="break-words text-xs text-muted-foreground">
+                {t('clinicsOf', { name: selected.name, count: clinics.length })}
+              </p>
             )}
           </div>
-          <Button size="sm" onClick={openCreateClinic} disabled={!selectedWorkspaceId}>
-            <Plus className="mr-2 h-4 w-4" />
-            {t('settings.clinics.create')}
-          </Button>
+          {canEdit && (
+            <Button onClick={() => setForm({ open: true, clinic: null })} disabled={!selected} className="px-4">
+              <Plus className="mr-2 h-4 w-4" aria-hidden />
+              {t('createClinic')}
+            </Button>
+          )}
         </div>
 
-        {loadingClinics ? (
-          <div className="space-y-2">
-            <Skeleton className="h-14" />
-            <Skeleton className="h-14" />
-            <Skeleton className="h-14" />
-          </div>
+        {!clinics ? (
+          <LoadingRows height="h-20" />
         ) : clinics.length > 0 ? (
-          <div className="divide-y rounded border">
-            {clinics.map(clinic => (
-              <div key={clinic.id} className="flex items-start justify-between gap-4 p-4">
-                <div>
-                  <div className="font-medium">{clinic.name}</div>
-                  <div className="space-y-1 text-xs text-muted-foreground">
-                    <div>{clinic.address || '—'}</div>
-                    <div>{clinic.phone || '—'}</div>
-                    <div>{clinic.email || '—'}</div>
+          <ul className="divide-y rounded border">
+            {clinics.map((clinic) => {
+              const isCurrent = clinic.id === currentClinic?.id
+              const details = [clinic.address, clinic.phone, clinic.email].filter(Boolean)
+              return (
+                <li key={clinic.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-0 break-words font-medium">{clinic.name}</span>
+                      {isCurrent && <Badge variant="secondary">{t('current')}</Badge>}
+                    </div>
+                    <div className="space-y-1 break-words text-xs text-muted-foreground">
+                      {details.length > 0 ? details.map((detail) => <div key={detail}>{detail}</div>) : t('noContact')}
+                    </div>
                   </div>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" size="icon" onClick={() => openEditClinic(clinic)}>
-                    <Pencil className="h-4 w-4" />
-                  </Button>
-                  <Button variant="destructive" size="icon" onClick={() => handleDeleteClinic(clinic)}>
-                    <Trash className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+                  <div className="flex shrink-0 gap-2">
+                    {!isCurrent && (
+                      <Button
+                        variant="outline"
+                        onClick={() => openClinic(clinic)}
+                        disabled={opening !== null}
+                        aria-label={t('useNamed', { name: clinic.name })}
+                        className="px-4"
+                      >
+                        {opening === clinic.id && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
+                        <span>{t('use')}</span>
+                      </Button>
+                    )}
+                    {canEdit && (
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => setForm({ open: true, clinic })}
+                        aria-label={t('editNamed', { name: clinic.name })}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    )}
+                    {isOwner(selected) && (
+                      <Button
+                        variant="destructive"
+                        size="icon"
+                        onClick={() => {
+                          setDeleting({ kind: 'clinic', target: clinic })
+                          setDeleteOpen(true)
+                        }}
+                        aria-label={t('deleteNamed', { name: clinic.name })}
+                      >
+                        <Trash className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
         ) : (
-          <div className="rounded border p-6 text-center text-sm text-muted-foreground">
-            {t('settings.clinics.empty', { defaultValue: 'No clinics registered for this workspace.' })}
-          </div>
+          <div className="rounded border p-6 text-center text-sm text-muted-foreground">{t('noClinics')}</div>
         )}
       </Card>
 
-      <FormModal
-        open={clinicModalOpen}
-        onOpenChange={(open) => {
-          setClinicModalOpen(open)
-          if (!open) {
-            setEditingClinic(null)
-            setClinicForm(emptyClinicForm)
-          }
-        }}
-        title={editingClinic
-          ? t('settings.clinics.editTitle', { defaultValue: 'Edit clinic' })
-          : t('settings.clinics.createTitle', { defaultValue: 'Create clinic' })}
-        submitLabel={editingClinic
-          ? tCommon('save', { defaultValue: 'Save' })
-          : tCommon('create', { defaultValue: 'Create' })}
-        cancelLabel={tCommon('cancel')}
-        isSubmitting={savingClinic}
-        onSubmit={handleClinicSubmit}
-        maxWidth="md"
-      >
-        <div className="space-y-4">
-          <FormGrid columns={1}>
-            <InputField
-              label={t('settings.clinics.fields.name', { defaultValue: 'Name' })}
-              value={clinicForm.name}
-              onChange={(value) => handleClinicFieldChange('name', String(value))}
-              required
-            />
-            <InputField
-              label={t('settings.clinics.fields.address', { defaultValue: 'Address' })}
-              value={clinicForm.address}
-              onChange={(value) => handleClinicFieldChange('address', String(value))}
-            />
-            <InputField
-              label={t('settings.clinics.fields.phone', { defaultValue: 'Phone' })}
-              value={clinicForm.phone}
-              onChange={(value) => handleClinicFieldChange('phone', String(value))}
-            />
-            <InputField
-              label={t('settings.clinics.fields.email', { defaultValue: 'Email' })}
-              value={clinicForm.email}
-              onChange={(value) => handleClinicFieldChange('email', String(value))}
-            />
-          </FormGrid>
+      {windows}
 
-          <FormGrid columns={2}>
-            <SelectField
-              label={t('settings.clinics.fields.currency', { defaultValue: 'Currency' })}
-              value={clinicForm.currency}
-              onChange={(value) => handleClinicFieldChange('currency', String(value))}
-              options={SUPPORTED_CURRENCIES.map(c => ({ value: c.value, label: c.label }))}
-            />
-            <SelectField
-              label={t('settings.clinics.fields.locale', { defaultValue: 'Region/Format' })}
-              value={clinicForm.locale}
-              onChange={(value) => handleClinicFieldChange('locale', String(value))}
-              options={SUPPORTED_LOCALES.map(l => ({ value: l.value, label: l.label }))}
-            />
-          </FormGrid>
-        </div>
-      </FormModal>
+      <ClinicFormModal
+        open={form.open}
+        onOpenChange={(open) => setForm({ ...form, open })}
+        clinic={form.clinic}
+        onSubmit={saveClinic}
+      />
 
-      {/* Delete Workspace Confirmation Modal */}
-      <FormModal
-        open={deleteWorkspaceModal}
-        onOpenChange={(open) => {
-          setDeleteWorkspaceModal(open)
-          if (!open) {
-            setWorkspaceToDelete(null)
-            setDeleteConfirmationText('')
-          }
-        }}
-        title={tSettings('workspaces.deleteTitle', { defaultValue: 'Delete Workspace' })}
-        submitLabel={tCommon('delete', { defaultValue: 'Delete' })}
-        cancelLabel={tCommon('cancel')}
-        isSubmitting={deletingWorkspace}
-        onSubmit={confirmDeleteWorkspace}
-        maxWidth="md"
-        destructive
-      >
-        <div className="space-y-4">
-          <div className="rounded-lg bg-destructive/10 p-4 text-sm text-destructive">
-            <p className="font-semibold">{tSettings('workspaces.deleteWarning', { defaultValue: 'This action cannot be undone!' })}</p>
-            <p className="mt-1">
-              {tSettings('workspaces.deleteWarningText', {
-                defaultValue: 'This will permanently delete the workspace and all its data.'
-              })}
-            </p>
-          </div>
+      {deleting && (
+        <DangerConfirmDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          title={t('deleteTitle', { name: deleting.target.name })}
+          phrase={deleting.target.name}
+          confirmText={t(deleting.kind === 'clinic' ? 'deleteClinic' : 'deleteWorkspace')}
+          onConfirm={confirmDelete}
+        >
+          <p>{t(deleting.kind === 'clinic' ? 'deleteClinicWarning' : 'deleteWorkspaceWarning')}</p>
+          <p className="font-medium text-foreground">{t('deleteIsFinal')}</p>
+        </DangerConfirmDialog>
+      )}
+    </div>
+  )
+}
 
-          <div>
-            <p className="text-sm text-muted-foreground mb-2">
-              {tSettings('workspaces.deleteConfirmInstructions', {
-                defaultValue: 'Please type the workspace name to confirm:',
-                name: workspaceToDelete?.name
-              })}
-            </p>
-            <p className="text-sm font-mono font-semibold mb-3 p-2 bg-muted rounded">
-              {workspaceToDelete?.name}
-            </p>
-            <InputField
-              label={tSettings('workspaces.deleteConfirmLabel', { defaultValue: 'Workspace name' })}
-              value={deleteConfirmationText}
-              onChange={(value) => setDeleteConfirmationText(String(value))}
-              placeholder={workspaceToDelete?.name}
-              required
-            />
-          </div>
-        </div>
-      </FormModal>
+function LoadingRows({ height }: { height: string }) {
+  return (
+    <div className="space-y-2">
+      {[1, 2, 3].map((row) => (
+        <Skeleton key={row} className={height} />
+      ))}
     </div>
   )
 }

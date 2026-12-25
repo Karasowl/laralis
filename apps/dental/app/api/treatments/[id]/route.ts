@@ -3,38 +3,56 @@ import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
 import { syncTreatmentToCalendar, deleteTreatmentFromCalendar, CalendarSyncResult } from '@/lib/google-calendar';
-import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
-import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
-import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
+import { getConvexDocumentByLegacyId, listConvexTable, patchConvexDocumentByLegacyId, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { followFirstVisit } from '@/lib/patients/first-visit';
 import { shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { normalizeTreatmentForList } from '@/convex/treatmentList';
+import { treatmentError } from '../errors';
+import { releaseDeletedTreatment } from '../treatment-links';
+import { withoutConvexFields, type TreatmentRow } from '../treatment-row';
+import { treatmentUpdateSchema, updateTreatment, type TreatmentUpdate } from './update-treatment';
 
 export const dynamic = 'force-dynamic'
 
-const treatmentUpdateSchema = z.object({
-  clinic_id: z.string().uuid().optional(),
-  patient_id: z.string().uuid().optional(),
-  service_id: z.string().uuid().optional(),
-  treatment_date: z.string().min(1).optional(),
-  treatment_time: z.string().optional(),
-  minutes: z.coerce.number().int().positive().optional(),
-  fixed_per_minute_cents: z.coerce.number().int().nonnegative().optional(),
-  variable_cost_cents: z.coerce.number().int().nonnegative().optional(),
-  margin_pct: z.coerce.number().nonnegative().optional(),
-  price_cents: z.coerce.number().int().nonnegative().optional(),
-  amount_paid_cents: z.coerce.number().int().nonnegative().optional(),
-  pending_balance_cents: z.coerce.number().int().nonnegative().optional(),
-  status: z.string().min(1).optional(),
-  notes: z.string().optional(),
-  snapshot_costs: z.unknown().optional(),
-  _allow_service_change: z.boolean().optional(),
-}).refine((data) => Object.keys(data).length > 0, {
-  message: 'No fields to update',
-});
-
 interface RouteParams {
   params: { id: string };
+}
+
+/** One treatment with its names, for the links that open it straight from the calendar */
+export async function GET(request: NextRequest, { params }: RouteParams) {
+  try {
+    const clinicContext = await resolveClinicContext({
+      requestedClinicId: request.nextUrl.searchParams.get('clinicId'),
+      cookieStore: cookies(),
+    });
+    if ('error' in clinicContext) {
+      return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
+    }
+    const { clinicId, userId } = clinicContext;
+    const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.view');
+    if (forbidden) return forbidden;
+
+    const treatment = await getConvexDocumentByLegacyId('treatments', params.id) as TreatmentRow | null;
+    if (!treatment || treatment.clinic_id !== clinicId) {
+      return NextResponse.json({ error: 'Treatment not found' }, { status: 404 });
+    }
+    const [patient, service] = await Promise.all([
+      getConvexDocumentByLegacyId('patients', String(treatment.patient_id)) as Promise<TreatmentRow | null>,
+      getConvexDocumentByLegacyId('services', String(treatment.service_id)) as Promise<TreatmentRow | null>,
+    ]);
+    return NextResponse.json({
+      data: {
+        ...normalizeTreatmentForList(withoutConvexFields(treatment)),
+        patient: patient && { id: patient.id, first_name: patient.first_name, last_name: patient.last_name },
+        service: service && { id: service.id, name: service.name, variable_cost_cents: service.variable_cost_cents },
+      },
+    });
+  } catch (error) {
+    console.error('Unexpected error in GET /api/treatments/[id]:', error);
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+  }
 }
 
 export async function PUT(
@@ -50,7 +68,7 @@ export async function PUT(
     if ('error' in parsed) {
       return parsed.error;
     }
-    const body = parsed.data;
+    const body = parsed.data as TreatmentUpdate;
     const cookieStore = cookies();
     const clinicContext = await resolveClinicContext({ requestedClinicId: body?.clinic_id, cookieStore });
     if ('error' in clinicContext) {
@@ -70,7 +88,7 @@ export async function PUT(
     if (body.patient_id !== undefined) payload.patient_id = body.patient_id;
     if (body.service_id !== undefined) payload.service_id = body.service_id;
     if (body.treatment_date !== undefined) payload.treatment_date = body.treatment_date;
-    if (body.treatment_time !== undefined) payload.treatment_time = body.treatment_time;
+    if (body.treatment_time !== undefined) payload.treatment_time = body.treatment_time || null;
     if (body.minutes !== undefined) {
       payload.duration_minutes = body.minutes;
       payload.minutes = body.minutes; // alias legacy
@@ -88,86 +106,8 @@ export async function PUT(
     if (body.notes !== undefined) payload.notes = body.notes;
     if (body.snapshot_costs !== undefined) payload.snapshot_costs = body.snapshot_costs;
 
-    // (ya incluimos alias arriba si aplica)
-
     if (shouldUseConvexOnlyWritePath('treatments')) {
-      const current = await getConvexDocumentByLegacyId('treatments', params.id) as Record<string, any> | null
-      if (!current || current.clinic_id !== clinicId) {
-        return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
-      }
-
-      // Reproduce trigger 73 (calculate_treatment_is_paid), which also fires on UPDATE:
-      // re-derive is_paid + clamp pending from the effective status/pending when either
-      // changed (Supabase mode gets this from the DB trigger).
-      if (payload.status !== undefined || payload.pending_balance_cents !== undefined) {
-        const effectiveStatus = payload.status !== undefined ? payload.status : current.status
-        const effectivePending = payload.pending_balance_cents !== undefined
-          ? payload.pending_balance_cents
-          : current.pending_balance_cents
-        const { pendingBalanceCents, isPaid } = deriveTreatmentPaymentState({
-          pendingBalanceCents: effectivePending,
-          status: effectiveStatus,
-        })
-        payload.pending_balance_cents = pendingBalanceCents
-        payload.is_paid = isPaid
-      }
-
-      await patchConvexDocumentByLegacyId('treatments', params.id, payload)
-      const updated = {
-        ...current,
-        ...payload,
-      }
-
-      // Reproduce cancel_treatment_reminder (trigger 61): when the status becomes
-      // terminal, cancel this treatment's pending reminders.
-      if (
-        payload.status !== undefined &&
-        ['completed', 'cancelled', 'no_show'].includes(String(payload.status)) &&
-        String(current.status) === 'scheduled'
-      ) {
-        try {
-          const reminders = await listConvexDocumentsByClinic('scheduled_reminders', clinicId) as Array<Record<string, any>>
-          const nowIso = new Date().toISOString()
-          for (const reminder of reminders) {
-            if (String(reminder.treatment_id) === String(params.id) && reminder.status === 'pending') {
-              await patchConvexDocumentByLegacyId('scheduled_reminders', String(reminder.id ?? reminder.legacyId), {
-                status: 'cancelled',
-                processed_at: nowIso,
-                updated_at: nowIso,
-              })
-            }
-          }
-        } catch (e) {
-          console.warn('[treatments PUT] Failed to cancel Convex reminders:', e)
-        }
-      }
-
-      if (updated.patient_id && updated.status === 'completed') {
-        try {
-          const treatments = await listConvexDocumentsByClinic('treatments', clinicId)
-          const completedDates = treatments
-            .filter((row: any) => row.patient_id === updated.patient_id && row.status === 'completed' && row.treatment_date)
-            .map((row: any) => String(row.treatment_date))
-            .sort()
-          const earliest = completedDates[0]
-          if (earliest) {
-            const patient = await getConvexDocumentByLegacyId('patients', updated.patient_id) as Record<string, any> | null
-            if (patient && (!patient.first_visit_date || String(patient.first_visit_date) > earliest)) {
-              await patchConvexDocumentByLegacyId('patients', updated.patient_id, {
-                first_visit_date: earliest,
-                updated_at: new Date().toISOString(),
-              })
-            }
-          }
-        } catch (e) {
-          console.warn('[treatments PUT] Failed to adjust Convex patient first_visit_date:', e)
-        }
-      }
-
-      return NextResponse.json({
-        data: updated,
-        message: 'Treatment updated successfully',
-      })
+      return await updateTreatment({ id: params.id, clinicId, userId, body, changes: payload });
     }
 
     // Attempt update; if a column doesn't exist, remove and retry up to 4 times
@@ -352,7 +292,10 @@ export async function DELETE(
 ) {
   try {
     const cookieStore = cookies();
-    const clinicContext = await resolveClinicContext({ cookieStore });
+    const clinicContext = await resolveClinicContext({
+      requestedClinicId: request.nextUrl.searchParams.get('clinicId'),
+      cookieStore,
+    });
     if ('error' in clinicContext) {
       return NextResponse.json({ error: clinicContext.error.message }, { status: clinicContext.error.status });
     }
@@ -364,6 +307,10 @@ export async function DELETE(
       const treatment = await getConvexDocumentByLegacyId('treatments', params.id) as Record<string, any> | null
       if (!treatment || treatment.clinic_id !== clinicId) {
         return NextResponse.json({ error: 'Treatment not found' }, { status: 404 })
+      }
+      // The patient would lose what they had in favor. Cancelling it first gives it back to them
+      if (treatment.credit_used_cents && !treatment.is_refunded) {
+        return treatmentError(409, 'paid_with_credit', 'It was paid with the credit of the patient. Cancel it first.')
       }
 
       try {
@@ -381,6 +328,16 @@ export async function DELETE(
       }
 
       await deleteConvexDocumentByLegacyId('treatments', params.id)
+      try {
+        await followFirstVisit(clinicId, treatment, null)
+      } catch (e) {
+        console.warn('[treatments DELETE] Failed to adjust Convex patient first_visit_date:', e)
+      }
+      try {
+        await releaseDeletedTreatment(clinicId, params.id)
+      } catch (e) {
+        console.warn('[treatments DELETE] Failed to release the prescription or the booking request:', e)
+      }
 
       return NextResponse.json({ data: null, message: 'Treatment deleted successfully' })
     }

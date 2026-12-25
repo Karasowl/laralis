@@ -112,9 +112,11 @@ Cypress.Commands.add('assertNoHorizontalScroll', () => {
 
 Cypress.Commands.add('switchLanguage', (targetLocale: 'en' | 'es') => {
   const label = targetLocale === 'en' ? /EN\s+English|English/i : /ES\s+Espa.ol|Espa.ol/i
-  const ariaLabel = targetLocale === 'en' ? /Language: English/i : /Language: Espa.ol/i
+  // The name of the button is in the language of the app, and the one of each language is not
+  const switcher = '[data-testid="language-switcher"]:visible'
+  const ariaLabel = targetLocale === 'en' ? /: English$/i : /: Espa.ol$/i
 
-  cy.get('button[aria-label^="Language:"]:visible').first().then(($button) => {
+  cy.get(switcher).first().then(($button) => {
     const currentLabel = $button.attr('aria-label') || ''
     if (ariaLabel.test(currentLabel)) return
 
@@ -124,9 +126,20 @@ Cypress.Commands.add('switchLanguage', (targetLocale: 'en' | 'es') => {
     })
   })
   cy.location('pathname', { timeout: 30000 }).should('not.match', /\/auth\/login/)
-  cy.get('button[aria-label^="Language:"]:visible', { timeout: 30000 })
+  cy.get(switcher, { timeout: 30000 })
     .first()
     .should('have.attr', 'aria-label')
     .and('match', ariaLabel)
   cy.assertNotInSetupFlow()
+})
+
+/** Each tab stays in its own clinic, so a request alone does not change the one on screen. */
+Cypress.Commands.add('openClinic', (name: string) => {
+  const current = '[data-testid="current-clinic-name"]:visible'
+
+  // The name is there before the clinics of the person, and until they arrive it does not open anything
+  cy.get(`button:has(${current})`, { timeout: 30000 }).first().click()
+  cy.contains('[role="menuitemradio"]', name, { timeout: 30000 }).click()
+  // Changing it loads the page again. The wait goes in the last step, because that is the one Cypress repeats
+  cy.get(current).first({ timeout: 30000 }).should('have.text', name)
 })

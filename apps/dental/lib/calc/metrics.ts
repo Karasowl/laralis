@@ -43,20 +43,28 @@ export function calculateWeightedRoi(
   return Math.round((((totals.revenueCents - totals.costCents) / totals.costCents) * 100) * 100) / 100
 }
 
+/** Whole calendar months covered by the range, or 0 when it starts or ends mid month. */
+function wholeMonthsInRange(from: Date, to: Date): number {
+  const lastDayOfEndMonth = new Date(to.getFullYear(), to.getMonth() + 1, 0).getDate()
+  if (from.getDate() !== 1 || to.getDate() !== lastDayOfEndMonth) return 0
+  return Math.max(0, (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth() + 1)
+}
+
+/**
+ * Period right before the given one. A month, a quarter or a year is compared with
+ * the previous whole month, quarter or year, because they do not have the same days.
+ */
 export function getPreviousPeriodRange(
   fromIso: string,
   toIso: string
 ): { from: string; to: string } {
   const from = parseLocalDate(fromIso)
   const to = parseLocalDate(toIso)
-  const isFullCalendarMonth = from.getDate() === 1
-    && to.getFullYear() === from.getFullYear()
-    && to.getMonth() === from.getMonth()
-    && to.getDate() === new Date(from.getFullYear(), from.getMonth() + 1, 0).getDate()
+  const months = wholeMonthsInRange(from, to)
 
-  if (isFullCalendarMonth) {
+  if (months > 0) {
     return {
-      from: formatDateToISO(new Date(from.getFullYear(), from.getMonth() - 1, 1)),
+      from: formatDateToISO(new Date(from.getFullYear(), from.getMonth() - months, 1)),
       to: formatDateToISO(new Date(from.getFullYear(), from.getMonth(), 0)),
     }
   }
@@ -72,12 +80,32 @@ export function getPreviousPeriodRange(
   }
 }
 
+/** Same dates one year before. Whole months stay whole, also around February 29. */
+export function getSamePeriodLastYear(
+  fromIso: string,
+  toIso: string
+): { from: string; to: string } {
+  const from = parseLocalDate(fromIso)
+  const to = parseLocalDate(toIso)
+  const lastDayOf = (year: number, month: number) => new Date(year, month + 1, 0).getDate()
+  const oneYearBefore = (date: Date, wholeMonth: boolean) => {
+    const lastDay = lastDayOf(date.getFullYear() - 1, date.getMonth())
+    const day = wholeMonth ? lastDay : Math.min(date.getDate(), lastDay)
+    return formatDateToISO(new Date(date.getFullYear() - 1, date.getMonth(), day))
+  }
+  return {
+    from: oneYearBefore(from, false),
+    to: oneYearBefore(to, wholeMonthsInRange(from, to) > 0),
+  }
+}
+
+/** Part of some dates in a monthly amount. It can be a different one in each month (YYYY-MM). */
 export function prorateMonthlyAmountForRange(
-  monthlyCents: number,
+  monthlyCents: number | ((month: string) => number),
   fromIso: string,
   toIso: string
 ): number {
-  if (monthlyCents <= 0) return 0
+  const amountOf = typeof monthlyCents === 'number' ? () => monthlyCents : monthlyCents
   const start = parseLocalDate(fromIso)
   const end = parseLocalDate(toIso)
   if (end < start) return 0
@@ -91,7 +119,7 @@ export function prorateMonthlyAmountForRange(
     const overlapEnd = end < monthEnd ? end : monthEnd
     if (overlapStart <= overlapEnd) {
       const coveredDays = Math.round((overlapEnd.getTime() - overlapStart.getTime()) / 86_400_000) + 1
-      total += monthlyCents * (coveredDays / monthEnd.getDate())
+      total += Math.max(0, amountOf(formatDateToISO(monthStart).slice(0, 7))) * (coveredDays / monthEnd.getDate())
     }
     cursor.setMonth(cursor.getMonth() + 1)
   }
@@ -103,10 +131,12 @@ export interface RevenueTreatment {
   price_cents?: number | null
   amount_paid_cents?: number | null
   is_paid?: boolean | null
+  is_refunded?: boolean | null
 }
 
+/** Price of a completed treatment. A refunded one gives nothing: the money went back. */
 export function completedBilledRevenueCents(treatment: RevenueTreatment): number {
-  if (treatment.status !== 'completed') return 0
+  if (treatment.status !== 'completed' || treatment.is_refunded === true) return 0
   return Math.max(0, Number(treatment.price_cents) || 0)
 }
 
@@ -126,14 +156,14 @@ export function normalizeCostCategory(value: string | null | undefined): string 
     .toLowerCase()
 
   const mappings: Array<[RegExp, string]> = [
-    [/salari|sueldo|nomina|personal|honorario/, 'Nómina'],
-    [/renta|alquiler|arrendamiento/, 'Renta'],
-    [/marketing|publicidad|anuncio|promocion/, 'Marketing'],
-    [/agua|electric|\bluz\b|internet|telefono|servicio publico/, 'Servicios'],
-    [/mantenimiento|reparacion/, 'Mantenimiento'],
-    [/aseo|limpieza/, 'Limpieza'],
-    [/insumo|material|laboratorio|proveedor/, 'Insumos'],
-    [/seguro/, 'Seguros'],
+    [/salar|sueldo|nomina|personal|honorario|seguro social|\bimss\b|infonavit/, 'Nómina'],
+    [/renta|\brent\b|alquiler|arrendamiento/, 'Renta'],
+    [/marketing|publicidad|anuncio|promocion|advertising/, 'Marketing'],
+    [/agua|electric|\bluz\b|internet|telefono|servicios? publico|utilities/, 'Servicios'],
+    [/mantenimiento|reparacion|maintenance/, 'Mantenimiento'],
+    [/aseo|limpieza|cleaning/, 'Limpieza'],
+    [/insumo|material|laboratorio|lab_fees|proveedor|supplies/, 'Insumos'],
+    [/seguro|insurance/, 'Seguros'],
     [/software|suscripcion/, 'Software'],
   ]
 

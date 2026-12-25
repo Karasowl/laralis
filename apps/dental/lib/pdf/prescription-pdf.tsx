@@ -1,199 +1,138 @@
 import React from 'react'
-import {
-  Document,
-  Page,
-  Text,
-  View,
-  StyleSheet,
-  renderToBuffer,
-} from '@react-pdf/renderer'
-import type { Prescription, PrescriptionItem, Patient } from '@/lib/types'
+import { Document, Font, Page, Text, View, renderToBuffer } from '@react-pdf/renderer'
+import type { Patient, Prescription, PrescriptionItem } from '@/lib/types'
+import { formatAge, formatDate } from './pdf-dates'
+import { splitIntoPieces, splitLongWord, toPdfText } from './pdf-text'
+import { styles } from './prescription-styles'
 
-// Styles for the prescription PDF
-const styles = StyleSheet.create({
-  page: {
-    padding: 40,
-    fontSize: 10,
-    fontFamily: 'Helvetica',
-  },
-  header: {
-    marginBottom: 20,
-    borderBottom: '1 solid #333',
-    paddingBottom: 15,
-  },
-  clinicName: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 5,
-    textAlign: 'center',
-  },
-  prescriptionTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 10,
-    color: '#444',
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 10,
-  },
-  headerItem: {
-    fontSize: 9,
-  },
-  section: {
-    marginBottom: 15,
-  },
-  sectionTitle: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#333',
-    borderBottom: '1 solid #eee',
-    paddingBottom: 3,
-  },
-  patientInfo: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  patientField: {
-    width: '50%',
-    marginBottom: 5,
-  },
-  label: {
-    fontSize: 8,
-    color: '#666',
-    marginBottom: 2,
-  },
-  value: {
-    fontSize: 10,
-  },
-  diagnosis: {
-    padding: 10,
-    backgroundColor: '#f9f9f9',
-    borderRadius: 4,
-    marginBottom: 15,
-  },
-  diagnosisLabel: {
-    fontSize: 8,
-    color: '#666',
-    marginBottom: 3,
-  },
-  diagnosisText: {
-    fontSize: 10,
-  },
-  medicationList: {
-    marginTop: 10,
-  },
-  medicationItem: {
-    marginBottom: 12,
-    padding: 10,
-    backgroundColor: '#f5f5f5',
-    borderRadius: 4,
-    borderLeft: '3 solid #4a90d9',
-  },
-  medicationName: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    marginBottom: 5,
-  },
-  medicationDetails: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  medicationDetail: {
-    marginRight: 15,
-    marginBottom: 3,
-  },
-  detailLabel: {
-    fontSize: 8,
-    color: '#666',
-  },
-  detailValue: {
-    fontSize: 9,
-  },
-  instructions: {
-    marginTop: 5,
-    padding: 5,
-    backgroundColor: '#fff',
-    borderRadius: 2,
-  },
-  instructionsLabel: {
-    fontSize: 8,
-    color: '#666',
-    marginBottom: 2,
-  },
-  instructionsText: {
-    fontSize: 9,
-    fontStyle: 'italic',
-  },
-  pharmacyNotes: {
-    marginTop: 15,
-    padding: 10,
-    backgroundColor: '#fffbeb',
-    borderRadius: 4,
-    border: '1 solid #fcd34d',
-  },
-  pharmacyNotesTitle: {
-    fontSize: 9,
-    fontWeight: 'bold',
-    color: '#92400e',
-    marginBottom: 5,
-  },
-  pharmacyNotesText: {
-    fontSize: 9,
-    color: '#78350f',
-  },
-  footer: {
-    position: 'absolute',
-    bottom: 40,
-    left: 40,
-    right: 40,
-  },
-  signature: {
-    marginTop: 30,
-    borderTop: '1 solid #333',
-    paddingTop: 10,
-    width: 200,
-    marginLeft: 'auto',
-    marginRight: 'auto',
-    textAlign: 'center',
-  },
-  signatureName: {
-    fontSize: 10,
-    fontWeight: 'bold',
-  },
-  signatureDetails: {
-    fontSize: 8,
-    color: '#666',
-  },
-  validity: {
-    marginTop: 15,
-    textAlign: 'center',
-    fontSize: 8,
-    color: '#666',
-  },
-  watermark: {
-    position: 'absolute',
-    top: 300,
-    left: 100,
-    fontSize: 60,
-    color: '#f0f0f0',
-    transform: 'rotate(-45deg)',
-    opacity: 0.5,
-  },
-})
+Font.registerHyphenationCallback(splitLongWord)
+
+type Printable<T> = { [Field in keyof T]?: T[Field] | null }
+
+/** Anything may be missing: the paper simply does not mention it */
+export type PrintablePrescription = Printable<Omit<Prescription, 'patient' | 'treatment' | 'items'>> & {
+  patient?: Printable<Patient> | null
+  items?: Array<Printable<PrescriptionItem>>
+}
 
 interface PrescriptionPDFProps {
-  prescription: Prescription & {
-    patient: Patient
-    items: PrescriptionItem[]
-  }
+  prescription: PrintablePrescription
   clinicName: string
-  clinicAddress?: string
-  clinicPhone?: string
+  clinicAddress?: string | null
+  clinicPhone?: string | null
+}
+
+/** Goes to the next page unless everything that comes after also fits on this one */
+const WITH_THE_REST = 10000
+
+const join = (separator: string, ...values: unknown[]) => values.map(toPdfText).filter(Boolean).join(separator)
+
+const edges = (index: number, total: number) => [
+  index > 0 ? styles.continued : {},
+  index < total - 1 ? styles.continues : {},
+]
+
+interface FieldProps {
+  label: string
+  value: unknown
+}
+
+function PatientField({ label, value }: FieldProps) {
+  const text = toPdfText(value)
+  return text ? (
+    <View style={styles.patientField}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={styles.value}>{text}</Text>
+    </View>
+  ) : null
+}
+
+function MedicationDetail({ label, value }: FieldProps) {
+  const text = toPdfText(value)
+  return text ? (
+    <View style={styles.medicationDetail}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text style={styles.detailValue}>{text}</Text>
+    </View>
+  ) : null
+}
+
+type BlockStyle = (typeof styles)[keyof typeof styles]
+
+interface TextBoxProps {
+  title: string
+  text: string
+  look: Record<'box' | 'title' | 'text', BlockStyle>
+  style?: BlockStyle
+  goesWithSignature?: boolean
+}
+
+const PLAIN = { box: styles.diagnosis, title: styles.diagnosisLabel, text: styles.diagnosisText }
+const FOR_PHARMACY = { box: styles.pharmacyNotes, title: styles.pharmacyNotesTitle, text: styles.pharmacyNotesText }
+
+function TextBox({ title, text, look, style, goesWithSignature = false }: TextBoxProps) {
+  if (!text) return null
+  return (
+    <>
+      {splitIntoPieces(text).map((piece, index, pieces) => (
+        <View
+          key={index}
+          style={[look.box, style ?? {}, ...edges(index, pieces.length)]}
+          wrap={false}
+          minPresenceAhead={goesWithSignature && index === pieces.length - 1 ? WITH_THE_REST : 0}
+        >
+          {index === 0 ? <Text style={look.title}>{title}</Text> : null}
+          <Text style={look.text}>{piece}</Text>
+        </View>
+      ))}
+    </>
+  )
+}
+
+interface MedicationProps {
+  item: Printable<PrescriptionItem>
+  position: number
+  goesWithSignature: boolean
+}
+
+function Medication({ item, position, goesWithSignature }: MedicationProps) {
+  const name = join(' ', item.medication_name, item.medication_strength)
+  const pieces = splitIntoPieces(toPdfText(item.instructions))
+
+  return (
+    <>
+      {pieces.map((instructions, index) => (
+        <View
+          key={index}
+          wrap={false}
+          minPresenceAhead={goesWithSignature && index === pieces.length - 1 ? WITH_THE_REST : 0}
+        >
+          {position === 1 && index === 0 ? (
+            <Text style={[styles.sectionTitle, styles.medicationsTitle]}>MEDICAMENTOS</Text>
+          ) : null}
+          <View style={[styles.medicationItem, ...edges(index, pieces.length)]}>
+            {index === 0 ? (
+              <>
+                <Text style={styles.medicationName}>{`${position}. ${join(' - ', name, item.medication_form)}`}</Text>
+                <View style={styles.medicationDetails}>
+                  <MedicationDetail label="Dosis" value={item.dosage} />
+                  <MedicationDetail label="Frecuencia" value={item.frequency} />
+                  <MedicationDetail label="Duración" value={item.duration} />
+                  <MedicationDetail label="Cantidad" value={item.quantity} />
+                </View>
+              </>
+            ) : null}
+            {instructions ? (
+              <View style={[styles.instructions, ...edges(index, pieces.length)]}>
+                {index === 0 ? <Text style={styles.instructionsLabel}>Indicaciones</Text> : null}
+                <Text style={styles.instructionsText}>{instructions}</Text>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      ))}
+    </>
+  )
 }
 
 // PDF Document component
@@ -203,175 +142,98 @@ export function PrescriptionPDF({
   clinicAddress,
   clinicPhone,
 }: PrescriptionPDFProps) {
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr)
-    return date.toLocaleDateString('es-MX', {
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
-  }
+  const { patient } = prescription
+  const items = prescription.items ?? []
+  const isCancelled = prescription.status === 'cancelled'
 
-  const calculateAge = (birthDate?: string) => {
-    if (!birthDate) return null
-    const today = new Date()
-    const birth = new Date(birthDate)
-    let age = today.getFullYear() - birth.getFullYear()
-    const monthDiff = today.getMonth() - birth.getMonth()
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--
-    }
-    return age
-  }
-
-  const patient = prescription.patient
-  const patientAge = patient?.birth_date ? calculateAge(patient.birth_date) : null
+  const phone = toPdfText(clinicPhone)
+  const clinicContact = join('  |  ', clinicAddress, phone && `Tel: ${phone}`)
+  const number = toPdfText(prescription.prescription_number)
+  const date = formatDate(prescription.prescription_date)
+  const validUntil = formatDate(prescription.valid_until)
+  const notes = toPdfText(prescription.notes)
+  const pharmacyNotes = toPdfText(prescription.pharmacy_notes)
+  const license = toPdfText(prescription.prescriber_license)
+  const specialty = toPdfText(prescription.prescriber_specialty)
+  const patientName = join(' ', patient?.first_name, patient?.last_name)
 
   return (
     <Document>
       <Page size="LETTER" style={styles.page}>
-        {/* Watermark for cancelled prescriptions */}
-        {prescription.status === 'cancelled' && (
-          <Text style={styles.watermark}>CANCELADA</Text>
-        )}
-
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.clinicName}>{clinicName}</Text>
-          {clinicAddress && (
-            <Text style={{ textAlign: 'center', fontSize: 9, color: '#666' }}>
-              {clinicAddress}
-            </Text>
-          )}
-          {clinicPhone && (
-            <Text style={{ textAlign: 'center', fontSize: 9, color: '#666' }}>
-              Tel: {clinicPhone}
-            </Text>
-          )}
+          <Text style={styles.clinicName}>{toPdfText(clinicName)}</Text>
+          {clinicContact ? <Text style={styles.clinicContact}>{clinicContact}</Text> : null}
           <Text style={styles.prescriptionTitle}>RECETA MÉDICA</Text>
-          <View style={styles.headerRow}>
-            <Text style={styles.headerItem}>
-              No. {prescription.prescription_number}
-            </Text>
-            <Text style={styles.headerItem}>
-              Fecha: {formatDate(prescription.prescription_date)}
-            </Text>
+          {isCancelled ? <Text style={styles.cancelled}>CANCELADA</Text> : null}
+          <View style={[styles.headerRow, clinicContact ? styles.headerRowAfterContact : {}]}>
+            <Text style={styles.headerItem}>{number && `No. ${number}`}</Text>
+            <Text style={styles.headerItem}>{date && `Fecha: ${date}`}</Text>
           </View>
         </View>
 
         {/* Patient Information */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>DATOS DEL PACIENTE</Text>
-          <View style={styles.patientInfo}>
-            <View style={styles.patientField}>
-              <Text style={styles.label}>Nombre</Text>
-              <Text style={styles.value}>
-                {patient?.first_name} {patient?.last_name}
-              </Text>
+        {patient ? (
+          <View style={styles.section} wrap={false}>
+            <Text style={styles.sectionTitle}>DATOS DEL PACIENTE</Text>
+            <View style={styles.patientInfo}>
+              <PatientField label="Nombre" value={patientName} />
+              <PatientField label="Edad" value={formatAge(patient.birth_date, prescription.prescription_date)} />
+              <PatientField label="Dirección" value={patient.address} />
+              <PatientField label="Teléfono" value={patient.phone} />
             </View>
-            {patientAge !== null && (
-              <View style={styles.patientField}>
-                <Text style={styles.label}>Edad</Text>
-                <Text style={styles.value}>{patientAge} años</Text>
-              </View>
-            )}
-            {patient?.address && (
-              <View style={styles.patientField}>
-                <Text style={styles.label}>Dirección</Text>
-                <Text style={styles.value}>{patient.address}</Text>
-              </View>
-            )}
-            {patient?.phone && (
-              <View style={styles.patientField}>
-                <Text style={styles.label}>Teléfono</Text>
-                <Text style={styles.value}>{patient.phone}</Text>
-              </View>
-            )}
           </View>
-        </View>
+        ) : null}
 
-        {/* Diagnosis */}
-        {prescription.diagnosis && (
-          <View style={styles.diagnosis}>
-            <Text style={styles.diagnosisLabel}>DIAGNÓSTICO</Text>
-            <Text style={styles.diagnosisText}>{prescription.diagnosis}</Text>
-          </View>
-        )}
+        <TextBox title="DIAGNÓSTICO" text={toPdfText(prescription.diagnosis)} look={PLAIN} />
 
-        {/* Medications */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>MEDICAMENTOS</Text>
-          <View style={styles.medicationList}>
-            {prescription.items?.map((item, index) => (
-              <View key={item.id || index} style={styles.medicationItem}>
-                <Text style={styles.medicationName}>
-                  {index + 1}. {item.medication_name}
-                  {item.medication_strength && ` ${item.medication_strength}`}
-                  {item.medication_form && ` - ${item.medication_form}`}
-                </Text>
-                <View style={styles.medicationDetails}>
-                  <View style={styles.medicationDetail}>
-                    <Text style={styles.detailLabel}>Dosis</Text>
-                    <Text style={styles.detailValue}>{item.dosage}</Text>
-                  </View>
-                  <View style={styles.medicationDetail}>
-                    <Text style={styles.detailLabel}>Frecuencia</Text>
-                    <Text style={styles.detailValue}>{item.frequency}</Text>
-                  </View>
-                  {item.duration && (
-                    <View style={styles.medicationDetail}>
-                      <Text style={styles.detailLabel}>Duración</Text>
-                      <Text style={styles.detailValue}>{item.duration}</Text>
-                    </View>
-                  )}
-                  {item.quantity && (
-                    <View style={styles.medicationDetail}>
-                      <Text style={styles.detailLabel}>Cantidad</Text>
-                      <Text style={styles.detailValue}>{item.quantity}</Text>
-                    </View>
-                  )}
-                </View>
-                {item.instructions && (
-                  <View style={styles.instructions}>
-                    <Text style={styles.instructionsLabel}>Indicaciones</Text>
-                    <Text style={styles.instructionsText}>{item.instructions}</Text>
-                  </View>
-                )}
-              </View>
-            ))}
-          </View>
-        </View>
+        {/* Medications. The last one shares the page with the signature. When there is only one and
+            there are notes, the notes do, and the medicine stays with the name of the patient */}
+        {items.map((item, index) => (
+          <Medication
+            key={index}
+            item={item}
+            position={index + 1}
+            goesWithSignature={index === items.length - 1 && !(index === 0 && (notes || pharmacyNotes))}
+          />
+        ))}
 
-        {/* Pharmacy Notes */}
-        {prescription.pharmacy_notes && (
-          <View style={styles.pharmacyNotes}>
-            <Text style={styles.pharmacyNotesTitle}>NOTAS PARA LA FARMACIA</Text>
-            <Text style={styles.pharmacyNotesText}>{prescription.pharmacy_notes}</Text>
-          </View>
-        )}
+        <TextBox title="INDICACIONES ADICIONALES" text={notes} look={PLAIN} goesWithSignature={!pharmacyNotes} />
+        <TextBox
+          title="NOTAS PARA LA FARMACIA"
+          text={pharmacyNotes}
+          look={FOR_PHARMACY}
+          style={notes ? styles.afterNotes : undefined}
+          goesWithSignature
+        />
 
         {/* Footer with signature */}
-        <View style={styles.footer}>
+        <View style={styles.footer} wrap={false}>
           <View style={styles.signature}>
-            <Text style={styles.signatureName}>{prescription.prescriber_name}</Text>
-            {prescription.prescriber_license && (
-              <Text style={styles.signatureDetails}>
-                Cédula Prof.: {prescription.prescriber_license}
-              </Text>
-            )}
-            {prescription.prescriber_specialty && (
-              <Text style={styles.signatureDetails}>
-                {prescription.prescriber_specialty}
-              </Text>
-            )}
+            <Text style={styles.signatureName}>{toPdfText(prescription.prescriber_name)}</Text>
+            {license ? <Text style={styles.signatureDetails}>{`Cédula Prof.: ${license}`}</Text> : null}
+            {specialty ? <Text style={styles.signatureDetails}>{specialty}</Text> : null}
           </View>
-
-          {prescription.valid_until && (
-            <Text style={styles.validity}>
-              Esta receta es válida hasta el {formatDate(prescription.valid_until)}
-            </Text>
-          )}
+          {validUntil ? <Text style={styles.validity}>{`Esta receta es válida hasta el ${validUntil}`}</Text> : null}
         </View>
+
+        {/* A loose page still says whose it is. A prescription of one page does not need it */}
+        <Text
+          fixed
+          style={styles.pageLine}
+          render={({ pageNumber, totalPages }) =>
+            totalPages > 1
+              ? join('  |  ', number && `Receta No. ${number}`, patientName, `Página ${pageNumber} de ${totalPages}`)
+              : ''
+          }
+        />
+
+        {/* On top of everything, the boxes would hide it */}
+        {isCancelled ? (
+          <Text fixed style={styles.watermark}>
+            CANCELADA
+          </Text>
+        ) : null}
       </Page>
     </Document>
   )
@@ -379,13 +241,10 @@ export function PrescriptionPDF({
 
 // Function to generate PDF buffer
 export async function generatePrescriptionPDF(
-  prescription: Prescription & {
-    patient: Patient
-    items: PrescriptionItem[]
-  },
+  prescription: PrintablePrescription,
   clinicName: string,
-  clinicAddress?: string,
-  clinicPhone?: string
+  clinicAddress?: string | null,
+  clinicPhone?: string | null
 ): Promise<Buffer> {
   const buffer = await renderToBuffer(
     <PrescriptionPDF

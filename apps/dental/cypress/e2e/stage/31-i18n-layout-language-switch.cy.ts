@@ -8,6 +8,7 @@ type QaClinic = {
 
 type RouteExpectation = {
   path: string
+  landsOn?: string
   en: RegExp
   es: RegExp
 }
@@ -62,9 +63,10 @@ function getVisibleText(doc: Document) {
   return chunks.join('\n')
 }
 
-function assertVisibleText(pattern: RegExp) {
-  cy.document().then((doc) => {
-    expect(getVisibleText(doc), `visible text ${pattern}`).to.match(pattern)
+/** The menu arrives before the page and already names every screen, so the text is looked for in the page itself */
+function assertPageText(pattern: RegExp) {
+  cy.get('[data-testid="app-main-content"]', { timeout: 30000 }).should(($page) => {
+    expect($page[0].innerText, `text of the page ${pattern}`).to.match(pattern)
   })
 }
 
@@ -73,18 +75,19 @@ function assertTranslatedRoute(expectation: RouteExpectation, locale: 'en' | 'es
 
   cy.switchLanguage(locale)
   cy.get('html', { timeout: 30000 }).should('have.attr', 'lang', locale)
-  assertVisibleText(expectedText)
+  assertPageText(expectedText)
   cy.assertNotInSetupFlow()
   cy.assertNoHorizontalScroll()
   assertNoVisibleI18nKeys()
 }
 
 const privateRoutes: RouteExpectation[] = [
-  { path: '/', en: /Dashboard|Overview/i, es: /Dashboard|Resumen/i },
+  { path: '/', en: /Dashboard|Overview/i, es: /Panel|Resumen/i },
   { path: '/patients', en: /Patients/i, es: /Pacientes/i },
   { path: '/treatments', en: /Treatments/i, es: /Tratamientos/i },
   { path: '/services', en: /Services/i, es: /Servicios/i },
-  { path: '/reports', en: /Reports|Profitability|Marketing/i, es: /Reportes|Rentabilidad|Mercadotecnia/i },
+  // The reports live in the tabs of the panel
+  { path: '/reports', landsOn: '/', en: /Profitability|Marketing/i, es: /Rentabilidad|Marketing/i },
   { path: '/settings/notifications', en: /Notifications|SMS|WhatsApp/i, es: /Notificaciones|SMS|WhatsApp/i },
 ]
 
@@ -96,7 +99,7 @@ describe('Stage i18n language and layout coverage', () => {
 
     for (const route of privateRoutes) {
       cy.visit(route.path)
-      cy.location('pathname', { timeout: 30000 }).should('eq', route.path)
+      cy.location('pathname', { timeout: 30000 }).should('eq', route.landsOn ?? route.path)
       cy.assertNotInSetupFlow()
 
       assertTranslatedRoute(route, 'en')

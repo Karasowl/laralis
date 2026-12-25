@@ -4,9 +4,13 @@ import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { readJson, validateSchema } from '@/lib/validation';
 import { getCurrentUser } from '@/lib/auth/current-user';
-import { getConvexDocumentByLegacyId, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { getConvexDocumentByLegacyId, listConvexTable } from '@/lib/convex/server';
 import { seedClinicDefaultsInConvex } from '@/lib/convex/clinic-seed';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend';
+import { resolveClinicContext } from '@/lib/clinic';
+import { isWorkspaceVisible, withFirst } from '@/lib/security/visible-clinics';
+import { applyAllOrNothing, type RowOperation } from '@/lib/snapshots';
+import { ownerMemberships } from '@/lib/workspace-lifecycle';
 import {
   forbiddenIfMissingWorkspacePermission,
   getAccessibleWorkspaceIds,
@@ -98,15 +102,20 @@ function stripConvexMetadata(row: Record<string, any>) {
   return rest;
 }
 
+// The browser reads and changes these cookies when the person switches clinic, so they
+// cannot be httpOnly. They only say what is selected: every route checks the access.
+const CONTEXT_COOKIE = {
+  httpOnly: false,
+  secure: process.env.NODE_ENV === 'production',
+  sameSite: 'lax',
+  maxAge: 60 * 60 * 24 * 30, // 30 días
+  path: '/',
+} as const;
+
 /**
- * Convex-only write path for POST (DATA_WRITE_MODE_WORKSPACES=convex). Replicates the
- * three Supabase inserts the handler performs — workspaces, optional clinics,
- * workspace_members owner — generating uuid legacyIds and ISO-8601 timestamps that
- * mirror exactly what the Postgres path writes (status/onboarding flags, setup_*
- * timestamps). When a clinic is created, seedClinicDefaultsInConvex reproduces the
- * after_clinic_insert trigger (patient_sources / custom_categories / whatsapp_templates),
- * since the runtime mirror never sees those trigger-generated rows. The returned
- * NextResponse matches the Supabase response shape/cookies exactly.
+ * Creates the workspace on Convex with its optional first clinic and the memberships of its
+ * owner. Permissions are read from workspace_users and clinic_users: without them the owner
+ * could not open the workspace. Everything is stored or nothing is.
  */
 async function createWorkspaceInConvex(params: {
   userId: string;
@@ -119,99 +128,49 @@ async function createWorkspaceInConvex(params: {
   onboardingStep: number;
   now: string;
 }) {
-  const {
-    userId,
-    workspaceName,
-    workspaceSlug,
-    description,
-    clinicName,
-    clinicAddress,
-    onboardingCompleted,
-    onboardingStep,
-    now,
-  } = params;
-
+  const { userId, now } = params;
   const workspaceId = crypto.randomUUID();
-  const workspace: Record<string, any> = {
+  const workspace = {
     id: workspaceId,
-    name: workspaceName,
-    slug: workspaceSlug,
-    description: description || `Workspace de ${workspaceName}`,
+    name: params.workspaceName,
+    slug: params.workspaceSlug,
+    description: params.description || `Workspace de ${params.workspaceName}`,
     owner_id: userId,
-    onboarding_completed: onboardingCompleted,
-    onboarding_step: onboardingStep,
-    status: onboardingCompleted ? 'active' : 'draft',
+    onboarding_completed: params.onboardingCompleted,
+    onboarding_step: params.onboardingStep,
+    status: params.onboardingCompleted ? 'active' : 'draft',
     setup_started_at: now,
     setup_last_seen_at: now,
-    setup_completed_at: onboardingCompleted ? now : null,
-    // Postgres column defaults Convex does not fill (the Supabase insert relies on
-    // them). created_at drives readWorkspacesByIds' sort; is_active mirrors the default.
+    setup_completed_at: params.onboardingCompleted ? now : null,
     is_active: true,
     created_at: now,
     updated_at: now,
   };
-  await upsertConvexDocumentByLegacyId('workspaces', workspaceId, workspace);
+  const clinic = params.clinicName
+    ? {
+        id: crypto.randomUUID(),
+        workspace_id: workspaceId,
+        name: params.clinicName,
+        address: params.clinicAddress || null,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      }
+    : null;
+  const operations: RowOperation[] = [
+    { op: 'put', table: 'workspaces', row: workspace },
+    ...(clinic ? [{ op: 'put' as const, table: 'clinics', row: clinic }] : []),
+    ...ownerMemberships({ userId, workspaceId, clinicIds: clinic ? [clinic.id] : [], now }),
+  ];
+  await applyAllOrNothing(operations, () => null);
 
-  let clinic: Record<string, any> | null = null;
-  if (clinicName) {
-    const clinicId = crypto.randomUUID();
-    clinic = {
-      id: clinicId,
-      workspace_id: workspaceId,
-      name: clinicName,
-      address: clinicAddress || null,
-      is_active: true,
-      created_at: now,
-    };
-    await upsertConvexDocumentByLegacyId('clinics', clinicId, clinic);
+  // Port of after_clinic_insert (patient_sources / custom_categories /
+  // whatsapp_templates). Best-effort; never throws.
+  if (clinic) await seedClinicDefaultsInConvex(clinic.id);
 
-    // Port of after_clinic_insert (patient_sources / custom_categories /
-    // whatsapp_templates). Best-effort; never throws.
-    await seedClinicDefaultsInConvex(clinicId);
-  }
-
-  // Owner membership (best-effort in the Supabase path: a failure there is logged but
-  // not fatal because owner_id already grants access). Mirror that leniency here.
-  const memberId = crypto.randomUUID();
-  try {
-    await upsertConvexDocumentByLegacyId('workspace_members', memberId, {
-      id: memberId,
-      workspace_id: workspaceId,
-      user_id: userId,
-      role: 'owner',
-      clinic_ids: clinic?.id ? [clinic.id] : [],
-    });
-  } catch (memberError) {
-    console.error('Error creating workspace member (convex):', memberError);
-  }
-
-  const responseData: any = {
-    workspace,
-    success: true,
-  };
-
-  if (clinic) {
-    responseData.clinic = clinic;
-  }
-
-  const response = NextResponse.json(responseData);
-
-  response.cookies.set('workspaceId', workspaceId, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 60 * 60 * 24 * 30, // 30 días
-  });
-
-  if (clinic) {
-    response.cookies.set('clinicId', clinic.id, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30, // 30 días
-    });
-  }
-
+  const response = NextResponse.json({ workspace, success: true, ...(clinic ? { clinic } : {}) });
+  response.cookies.set('workspaceId', workspaceId, CONTEXT_COOKIE);
+  if (clinic) response.cookies.set('clinicId', clinic.id, CONTEXT_COOKIE);
   return response;
 }
 
@@ -238,8 +197,19 @@ export async function GET(request: NextRequest) {
         return NextResponse.json([]);
       }
 
-      const workspaces = await readWorkspacesByIds(accessibleWorkspaceIds, { ascending: false });
-      return NextResponse.json(workspaces.filter(isVisibleWorkspace));
+      const workspaces = (await readWorkspacesByIds(accessibleWorkspaceIds, { ascending: false }))
+        .filter(isVisibleWorkspace);
+      const visible = await Promise.all(workspaces.map((workspace) => isWorkspaceVisible(user.id, workspace)));
+      const list = workspaces.filter((_, index) => visible[index]);
+      if (list.length < 2 || cookieStore.get('workspaceId')?.value) return NextResponse.json(list);
+
+      // Nothing selected yet: the screens open the first one, so it has to be the workspace of
+      // the clinic that the other routes are already answering for.
+      const context = await resolveClinicContext({ cookieStore });
+      const clinic = 'error' in context
+        ? null
+        : (await getConvexDocumentByLegacyId('clinics', context.clinicId)) as { workspace_id?: string } | null;
+      return NextResponse.json(withFirst(list, clinic?.workspace_id));
     }
 
     // Comportamiento original para obtener workspace actual
@@ -266,13 +236,7 @@ export async function GET(request: NextRequest) {
 
         if (activeWorkspace) {
           const response = NextResponse.json({ workspace: activeWorkspace });
-          response.cookies.set('workspaceId', activeWorkspace.id, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
-            maxAge: 60 * 60 * 24 * 30,
-            path: '/',
-          });
+          response.cookies.set('workspaceId', activeWorkspace.id, CONTEXT_COOKIE);
           return response;
         }
 
@@ -293,12 +257,7 @@ export async function GET(request: NextRequest) {
       const selectedWorkspace = visibleWorkspaces.find(isActiveWorkspace) || visibleWorkspaces[0];
       // Guardar el primer workspace en cookies
       const response = NextResponse.json({ workspace: selectedWorkspace });
-      response.cookies.set('workspaceId', selectedWorkspace.id, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 30 // 30 días
-      });
+      response.cookies.set('workspaceId', selectedWorkspace.id, CONTEXT_COOKIE);
       return response;
     }
 
@@ -484,20 +443,10 @@ export async function POST(request: NextRequest) {
     
     const response = NextResponse.json(responseData);
 
-    response.cookies.set('workspaceId', workspace.id, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30 // 30 días
-    });
+    response.cookies.set('workspaceId', workspace.id, CONTEXT_COOKIE);
 
     if (clinic) {
-      response.cookies.set('clinicId', clinic.id, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 60 * 60 * 24 * 30 // 30 días
-      });
+      response.cookies.set('clinicId', clinic.id, CONTEXT_COOKIE);
     }
 
     return response;

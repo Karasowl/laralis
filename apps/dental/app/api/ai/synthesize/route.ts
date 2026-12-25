@@ -83,7 +83,7 @@ export const POST = withAnyPermission(LARA_ANY_MODE_PERMISSIONS, async (request)
     if ('error' in parsed) {
       return parsed.error
     }
-    const { text, voice } = parsed.data
+    const { text, voice, language } = parsed.data
 
     if (qaFailureRequested) {
       return NextResponse.json(
@@ -108,7 +108,7 @@ export const POST = withAnyPermission(LARA_ANY_MODE_PERMISSIONS, async (request)
     }
 
     // Synthesize using AI service
-    const audioBuffer = await aiService.speakText(text, voice)
+    const audioBuffer = await aiService.speakText(text, { voice, language })
 
     // Return audio as response
     return new NextResponse(audioBuffer, {
@@ -123,11 +123,8 @@ export const POST = withAnyPermission(LARA_ANY_MODE_PERMISSIONS, async (request)
   } catch (error) {
     console.error('[API /ai/synthesize] Error:', error)
     return NextResponse.json(
-      {
-        error: 'Failed to synthesize speech',
-        message: error instanceof Error ? error.message : 'Unknown error',
-      },
-      { status: 500 }
+      { error: 'Failed to synthesize speech' },
+      { status: 503 }
     )
   }
 })

@@ -1,13 +1,18 @@
 import { v } from 'convex/values'
 import { mutation, query } from './_generated/server'
 import { MIRRORED_TABLE_NAMES } from './mirroredTables'
-import { createTreatmentListPage } from './treatmentList'
+import { buildTreatmentPage } from './lib/treatmentPage'
 
 const MIGRATED_TABLES = MIRRORED_TABLE_NAMES
 
 // Every migrated table is declared in schema.ts with the uniform by_legacyId /
 // by_clinic / by_workspace indexes, so any of those may be used on any table.
 const INDEXED_TABLES = new Set<string>(MIRRORED_TABLE_NAMES)
+
+// What one query can read without getting near the 16 MB that Convex allows it.
+const MAX_TREATMENT_ROWS = 7000
+const MAX_TREATMENT_BYTES = 8 * 1024 * 1024
+const MAX_SEARCH_ROWS = 4000
 
 type ImportedDocument = Record<string, unknown>
 
@@ -96,20 +101,27 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(value)
 }
 
+/**
+ * Both lookups go through an index. A row that does not exist yet is the normal case when
+ * something is created, so falling back to a full scan here made every new patient or
+ * treatment read its whole table, and collide with any other save on it.
+ */
 async function findDocumentByLegacyId(ctx: any, table: string, legacyId: string) {
   assertMigratedTable(table)
-  if (INDEXED_TABLES.has(table)) {
-    // Indexed lookup — every mirror row is written with legacyId set, so this hits
-    // the by_legacyId index instead of scanning the whole table.
-    const doc = await ctx.db
-      .query(table as any)
-      .withIndex('by_legacyId', (q: any) => q.eq('legacyId', legacyId))
-      .first()
-    if (doc) return doc as ImportedDocument & { _id: any }
-    // Safety net for any pre-index row that stored the uuid only in `id`.
-  }
-  const docs = (await ctx.db.query(table as any).collect()) as Array<ImportedDocument & { _id: any }>
-  return docs.find((doc) => doc.legacyId === legacyId || doc.id === legacyId) ?? null
+  const lookup = (index: string, field: string) =>
+    ctx.db.query(table as any).withIndex(index, (q: any) => q.eq(field, legacyId)).first()
+  // Rows written before the mirror had legacyId only carry the uuid in `id`.
+  const doc = (await lookup('by_legacyId', 'legacyId')) ?? (await lookup('by_row_id', 'id'))
+  return doc as (ImportedDocument & { _id: any }) | null
+}
+
+/** recordStorageObject is the only writer of this table and always sets this legacyId. */
+async function findStorageDocument(ctx: any, bucket: string, path: string) {
+  const doc = await ctx.db
+    .query('storage_objects' as any)
+    .withIndex('by_legacyId', (q: any) => q.eq('legacyId', `${bucket}/${path}`))
+    .first()
+  return doc as (ImportedDocument & { _id: any }) | null
 }
 
 export const tableCounts = query({
@@ -225,62 +237,33 @@ export const treatmentsPageByClinic = query({
   returns: v.any(),
   handler: async (ctx, args) => {
     assertQueryAuth(args.secret)
-    const maxTreatments = 2000
-    const normalizedSearch = args.search?.trim().toLowerCase()
-    const [rows, patients, services] = await Promise.all([
+    // Newest first: a clinic too big for one query would miss its oldest rows, never today's.
+    // The Next.js server then sees `truncated` and builds the page from every row.
+    const newestOfClinic = (table: string) =>
       (ctx.db as any)
-        .query('treatments')
+        .query(table)
         .withIndex('by_clinic', (q: any) => q.eq('clinic_id', args.clinicId))
-        .take(maxTreatments + 1) as Promise<ImportedDocument[]>,
-      normalizedSearch
-        ? (ctx.db as any)
-            .query('patients')
-            .withIndex('by_clinic', (q: any) => q.eq('clinic_id', args.clinicId))
-            .take(1000) as Promise<ImportedDocument[]>
-        : Promise.resolve([]),
-      normalizedSearch
-        ? (ctx.db as any)
-            .query('services')
-            .withIndex('by_clinic', (q: any) => q.eq('clinic_id', args.clinicId))
-            .take(1000) as Promise<ImportedDocument[]>
-        : Promise.resolve([]),
-    ])
-    const matchingPatientIds = normalizedSearch
-      ? patients
-          .filter((patient) =>
-            `${String(patient.first_name ?? '')} ${String(patient.last_name ?? '')}`
-              .toLowerCase()
-              .includes(normalizedSearch)
-          )
-          .flatMap((patient) => [patient.id, patient.legacyId].filter(Boolean).map(String))
-      : undefined
-    const matchingServiceIds = normalizedSearch
-      ? services
-          .filter((service) => String(service.name ?? '').toLowerCase().includes(normalizedSearch))
-          .flatMap((service) => [service.id, service.legacyId].filter(Boolean).map(String))
-      : undefined
+        .order('desc')
+    const nameRows = (table: string): Promise<ImportedDocument[]> =>
+      args.search?.trim() ? newestOfClinic(table).take(MAX_SEARCH_ROWS + 1) : Promise.resolve([])
 
-    return createTreatmentListPage({
-      rows: rows.slice(0, maxTreatments),
-      page: args.page,
-      pageSize: args.pageSize,
-      truncated: rows.length > maxTreatments,
-      filters: {
-        patientId: args.patientId,
-        dateFrom: args.dateFrom,
-        dateTo: args.dateTo,
-        statuses: args.statuses,
-        serviceIds: args.serviceIds,
-        patientIds: args.patientIds,
-        priceFrom: args.priceFrom,
-        priceTo: args.priceTo,
-        hasBalance: args.hasBalance,
-        typeFilter: args.typeFilter,
-        today: args.today,
-        search: args.search,
-        matchingPatientIds,
-        matchingServiceIds,
-      },
+    const [treatments, patients, services] = await Promise.all([
+      newestOfClinic('treatments').paginate({
+        cursor: null,
+        numItems: MAX_TREATMENT_ROWS,
+        maximumBytesRead: MAX_TREATMENT_BYTES,
+      }),
+      nameRows('patients'),
+      nameRows('services'),
+    ])
+
+    return buildTreatmentPage({
+      request: args,
+      treatments: treatments.page,
+      patients,
+      services,
+      truncated:
+        !treatments.isDone || patients.length > MAX_SEARCH_ROWS || services.length > MAX_SEARCH_ROWS,
     })
   },
 })
@@ -497,8 +480,7 @@ export const findStorageObject = query({
   },
   handler: async (ctx, args) => {
     assertQueryAuth(args.secret)
-    const docs = (await ctx.db.query('storage_objects' as any).collect()) as ImportedDocument[]
-    return docs.find((doc) => doc.bucket === args.bucket && doc.path === args.path) ?? null
+    return findStorageDocument(ctx, args.bucket, args.path)
   },
 })
 
@@ -515,8 +497,7 @@ export const getStorageObjectUrl = query({
   },
   handler: async (ctx, args) => {
     assertQueryAuth(args.secret)
-    const docs = (await ctx.db.query('storage_objects' as any).collect()) as ImportedDocument[]
-    const existing = docs.find((doc) => doc.bucket === args.bucket && doc.path === args.path)
+    const existing = await findStorageDocument(ctx, args.bucket, args.path)
     if (!existing || typeof existing.storageId !== 'string') return null
     const url = await ctx.storage.getUrl(existing.storageId as any)
     if (!url) return null
@@ -618,8 +599,7 @@ export const recordStorageObject = mutation({
     assertMigrationSecret(args.secret)
 
     const now = new Date().toISOString()
-    const docs = (await ctx.db.query('storage_objects' as any).collect()) as Array<ImportedDocument & { _id: any }>
-    const existing = docs.find((doc) => doc.bucket === args.bucket && doc.path === args.path)
+    const existing = await findStorageDocument(ctx, args.bucket, args.path)
     const row = {
       bucket: args.bucket,
       path: args.path,
@@ -655,8 +635,7 @@ export const deleteStorageObject = mutation({
   handler: async (ctx, args) => {
     assertMigrationSecret(args.secret)
 
-    const docs = (await ctx.db.query('storage_objects' as any).collect()) as Array<ImportedDocument & { _id: any }>
-    const existing = docs.find((doc) => doc.bucket === args.bucket && doc.path === args.path)
+    const existing = await findStorageDocument(ctx, args.bucket, args.path)
 
     if (!existing) {
       return { path: args.path, deleted: false, missing: true }

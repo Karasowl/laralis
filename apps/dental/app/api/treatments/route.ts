@@ -16,22 +16,31 @@ import {
 } from '@/lib/sms/service';
 import { readJson } from '@/lib/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
-import { checkScheduleConflicts } from '@/lib/calendar/server-conflicts';
+import { checkScheduleConflicts, findBlockingAppointments, wasSlotTakenFirst } from '@/lib/calendar/server-conflicts';
+import { getClinicToday, isCalendarDate, timeToMinutes } from '@/lib/calendar/clinic-time';
+import { holdsSlot } from '@/lib/calendar/conflict-detection';
 import { getPushNotificationServiceForRequest } from '@/lib/notifications/qa';
-import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, getConvexDocumentByLegacyId, getConvexTreatmentsPage } from '@/lib/convex/server';
+import { listConvexDocumentsByClinic, upsertConvexDocumentByLegacyId, patchConvexDocumentByLegacyId, getConvexDocumentByLegacyId, getConvexTreatmentsPage, deleteConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
-import { deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
-import { createTreatmentListPage, type TreatmentListFilters } from '@/convex/treatmentList';
+import { getStartingMoney, mayLackPrice } from '@/lib/calc/treatment-money';
+import { canRegisterTreatmentPayment, deriveTreatmentPaymentState } from '@/lib/calc/treatment-payment';
+import { createTreatmentListPage, normalizeTreatmentForList, withoutIncome, type TreatmentListFilters } from '@/convex/treatmentList';
+import { followFirstVisit } from '@/lib/patients/first-visit';
+import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
+import { buildCostSnapshot, loadTreatmentCosts } from './costs';
+import { appointmentConflict, priceRequired, treatmentError } from './errors';
+import { centsSchema } from './cents';
 
 export const dynamic = 'force-dynamic'
 
 
 const treatmentSchema = z.object({
   clinic_id: z.string().optional(),
+  request_id: z.string().uuid().optional(), // One for each form the person opens
   patient_id: z.string().min(1, 'Patient is required'),
   service_id: z.string().min(1, 'Service is required'),
-  treatment_date: z.string().optional(),
-  treatment_time: z.string().optional(), // HH:MM format for appointment time
+  treatment_date: z.string().refine((value) => !value || isCalendarDate(value), 'Invalid date').optional(),
+  treatment_time: z.string().refine((value) => !value || timeToMinutes(value) !== null, 'Invalid time').optional(), // HH:MM format for appointment time
   quantity: z.coerce.number().int().min(1).max(100).optional(),
   multiplier: z.coerce.number().int().min(1).max(100).optional(),
   minutes: z.coerce.number().int().positive('Minutes must be positive').optional(),
@@ -40,9 +49,10 @@ const treatmentSchema = z.object({
   fixed_cost_per_minute_cents: z.coerce.number().int().nonnegative().optional(),
   variable_cost_cents: z.coerce.number().int().nonnegative().optional(),
   margin_pct: z.coerce.number().min(0).optional(), // No upper limit - in-house services can have very high margins
-  price_cents: z.coerce.number().int().nonnegative().optional(),
-  amount_paid_cents: z.coerce.number().int().nonnegative().optional(), // Partial payments
-  pending_balance_cents: z.coerce.number().int().nonnegative().nullable().optional(), // Explicit pending balance (user-marked)
+  price_cents: centsSchema.optional(),
+  amount_paid_cents: centsSchema.optional(), // Partial payments
+  pending_balance_cents: centsSchema.nullable().optional(), // Explicit pending balance (user-marked)
+  is_courtesy: z.boolean().optional(), // Somebody said that nobody pays for it. It is not stored: its price already says it
   status: z.enum(['pending', 'completed', 'cancelled', 'scheduled', 'in_progress']).optional(),
   notes: z.string().optional(),
   snapshot_costs: z.record(z.any()).optional(),
@@ -77,23 +87,31 @@ function csvValues(value: string | null) {
   return values.length > 0 ? values : undefined;
 }
 
-function calculateFixedCostPerMinute(
-  timeSettings: ImportedRecord | null | undefined,
-  fixedCosts: ImportedRecord[],
-  assets: ImportedRecord[]
-) {
-  const fixedSum = fixedCosts.reduce((sum, row) => sum + (Number(row.amount_cents) || 0), 0);
-  const depreciation = assets.reduce((sum, asset) => {
-    const months = Number(asset.depreciation_months) || 1;
-    return sum + Math.round((Number(asset.purchase_price_cents) || 0) / months);
-  }, 0);
-  const workDays = Number(timeSettings?.work_days || 0);
-  const hoursPerDay = Number(timeSettings?.hours_per_day || 0);
-  const rawRealPct = Number(timeSettings?.real_pct || 0);
-  const realPct = rawRealPct > 1 ? rawRealPct / 100 : rawRealPct;
-  const effectiveMinutes = Math.round(workDays * hoursPerDay * 60 * Math.max(0, Math.min(1, realPct)));
-  const totalFixed = fixedSum + depreciation;
-  return effectiveMinutes > 0 && totalFixed > 0 ? Math.round(totalFixed / effectiveMinutes) : 0;
+/** Adds the patient and service names the screens show next to each treatment */
+function withNames(rows: ImportedRecord[], patients: ImportedRecord[], services: ImportedRecord[]) {
+  const patientsById = byId(patients);
+  const servicesById = byId(services);
+
+  return rows.map((row): ImportedRecord => {
+    const patient = patientsById.get(String(row.patient_id));
+    const service = servicesById.get(String(row.service_id));
+    return {
+      ...normalizeConvexRecord(row),
+      patient: patient
+        ? { id: patient.id, first_name: patient.first_name, last_name: patient.last_name }
+        : null,
+      service: service
+        ? { id: service.id, name: service.name, variable_cost_cents: service.variable_cost_cents }
+        : null,
+    };
+  });
+}
+
+function listNames(clinicId: string) {
+  return Promise.all([
+    listConvexDocumentsByClinic('patients', clinicId) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('services', clinicId) as Promise<ImportedRecord[]>,
+  ]);
 }
 
 async function getTreatmentsFromConvex(
@@ -105,49 +123,44 @@ async function getTreatmentsFromConvex(
     dateTo?: string | null
   }
 ) {
-  const [treatments, patients, services] = await Promise.all([
-    listConvexDocumentsByClinic('treatments', clinicId, 2000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('patients', clinicId, 1000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('services', clinicId, 1000) as Promise<ImportedRecord[]>,
+  const [treatments, [patients, services]] = await Promise.all([
+    listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>,
+    listNames(clinicId),
   ]);
-  const patientsById = byId(patients);
-  const servicesById = byId(services);
 
-  return treatments
+  const rows = treatments
     .filter((row) => {
       if (filters.patientId && row.patient_id !== filters.patientId) return false;
-      if (filters.hasBalance && Number(row.pending_balance_cents || 0) <= 0) return false;
+      if (filters.hasBalance && !canRegisterTreatmentPayment(row)) return false;
       if (filters.dateFrom && String(row.treatment_date || '') < filters.dateFrom) return false;
       if (filters.dateTo && String(row.treatment_date || '') > filters.dateTo) return false;
       return true;
     })
-    .sort((a, b) => String(b.treatment_date || '').localeCompare(String(a.treatment_date || '')))
-    .map((row) => {
-      const patient = row.patient_id ? patientsById.get(String(row.patient_id)) : null;
-      const service = row.service_id ? servicesById.get(String(row.service_id)) : null;
-      return {
-        ...normalizeConvexRecord(row),
-        patient: patient
-          ? {
-              id: patient.id,
-              first_name: patient.first_name,
-              last_name: patient.last_name,
-            }
-          : null,
-        service: service
-          ? {
-              id: service.id,
-              name: service.name,
-              variable_cost_cents: service.variable_cost_cents,
-            }
-          : null,
-        minutes: (row.duration_minutes ?? row.minutes) ?? 0,
-        fixed_per_minute_cents: (row.fixed_cost_per_minute_cents ?? row.fixed_per_minute_cents) ?? 0,
-        amount_paid_cents: row.amount_paid_cents ?? 0,
-        is_paid: row.is_paid ?? false,
-        status: (row.status === 'scheduled' || row.status === 'in_progress') ? 'pending' : (row.status || 'pending'),
-      };
-    });
+    .sort((a, b) => String(b.treatment_date || '').localeCompare(String(a.treatment_date || '')));
+
+  return withNames(rows, patients, services).map(normalizeTreatmentForList);
+}
+
+async function getTreatmentPageFromConvex(
+  clinicId: string,
+  filters: TreatmentListFilters,
+  page: number,
+  pageSize: number
+) {
+  const readAll = () => listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]>;
+  // The query in Convex compares names letter by letter, so "maria" would not find "María"
+  const [answer, searched, [patients, services]] = await Promise.all([
+    filters.search ? null : getConvexTreatmentsPage({ clinicId, page, pageSize, ...filters }),
+    filters.search ? readAll() : null,
+    listNames(clinicId),
+  ]);
+  if (answer && !answer.pagination?.truncated) {
+    return { ...answer, data: withNames(answer.data || [], patients, services) };
+  }
+
+  // It also stops at 2,000 treatments, and the ones it leaves out are the newest
+  const rows = withNames(searched ?? await readAll(), patients, services);
+  return createTreatmentListPage({ rows, filters, page, pageSize });
 }
 
 /**
@@ -218,70 +231,60 @@ async function createTreatmentsInConvex(
   pendingBalanceVal: number,
   marginVal: number
 ) {
-  const [
-    timeRows,
-    fixedCosts,
-    assets,
-    serviceSupplies,
-    existingTreatments,
-    patients,
-    services,
-  ] = await Promise.all([
-    listConvexDocumentsByClinic('settings_time', clinicId, 10) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('fixed_costs', clinicId, 1000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('assets', clinicId, 1000) as Promise<ImportedRecord[]>,
-    listConvexTable('service_supplies', 5000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('treatments', clinicId, 2000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('patients', clinicId, 1000) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('services', clinicId, 1000) as Promise<ImportedRecord[]>,
+  const treatmentDate = payloadBody.treatment_date || getClinicToday();
+  const treatmentTime = payloadBody.treatment_time || null;
+  const takesTime = treatmentTime !== null && holdsSlot(
+    { treatment_date: treatmentDate, treatment_time: treatmentTime, status: normalizedStatus },
+    getClinicToday()
+  );
+
+  const ids = Array.from({ length: treatmentCount }, (_, index) => idFromRequest(clinicId, payloadBody.request_id, index));
+  const read = (table: string, id: string) => getConvexDocumentByLegacyId(table, id) as Promise<ImportedRecord | null>;
+
+  const [costs, patient, service, savedBefore] = await Promise.all([
+    loadTreatmentCosts(clinicId, payloadBody.service_id),
+    read('patients', payloadBody.patient_id),
+    read('services', payloadBody.service_id),
+    payloadBody.request_id ? read('treatments', ids[0]) : null,
   ]);
 
-  const calculatedCostPerMinute = calculateFixedCostPerMinute(timeRows[0], fixedCosts, assets);
-  if (calculatedCostPerMinute <= 0) {
-    return NextResponse.json({ error: 'precondition_failed', message: 'Cost per minute is not configured. Complete time and fixed costs.' }, { status: 412 });
+  // Convex has no foreign keys: an id from another clinic would be saved without complaint
+  if (!patient || patient.clinic_id !== clinicId) {
+    return treatmentError(404, 'patient_not_found', 'Patient not found in this clinic.');
+  }
+  if (!service || service.clinic_id !== clinicId) {
+    return treatmentError(404, 'service_not_found', 'Service not found in this clinic.');
+  }
+  if (costs.fixedPerMinuteCents <= 0) {
+    return treatmentError(412, 'cost_per_minute_missing', 'Cost per minute is not configured. Complete time and fixed costs.');
+  }
+  if (!payloadBody.is_courtesy && mayLackPrice({ status: normalizedStatus, priceCents: priceVal, catalogCents: service.price_cents })) {
+    return priceRequired();
   }
 
-  const serviceRecipeCount = serviceSupplies.filter((row) => row.service_id === payloadBody.service_id).length;
-  if (serviceRecipeCount <= 0) {
-    return NextResponse.json({ error: 'precondition_failed', message: 'Service has no recipe. Define supplies for the service.' }, { status: 412 });
+  if (savedBefore) {
+    const oneMore = idFromRequest(clinicId, payloadBody.request_id, treatmentCount);
+    const [savedMore, ...rows] = await Promise.all([oneMore, ...ids].map((id) => read('treatments', id)));
+    if (savedMore || rows.some(wasChangedSinceSaved)) {
+      return treatmentError(409, 'already_saved', 'This form saved more than it asks for now, or it was changed since.');
+    }
   }
 
-  if (
-    payloadBody.treatment_time &&
-    ['scheduled', 'in_progress'].includes(normalizedStatus)
-  ) {
+  if (takesTime) {
     if (treatmentCount > 1) {
-      return NextResponse.json(
-        {
-          error: 'appointment_conflict',
-          message: 'Multiple scheduled appointments cannot share the same time slot.',
-          conflicts: [],
-        },
-        { status: 409 }
-      );
+      return treatmentError(409, 'same_slot_batch', 'Multiple scheduled appointments cannot share the same time slot.');
     }
-
-    const conflict = existingTreatments.find((row) => {
-      return (
-        row.treatment_date === (payloadBody.treatment_date || new Date().toISOString().split('T')[0]) &&
-        row.treatment_time === payloadBody.treatment_time &&
-        ['scheduled', 'in_progress'].includes(row.status)
-      );
+    const conflicts = await findBlockingAppointments({
+      clinicId,
+      date: treatmentDate,
+      time: treatmentTime,
+      durationMinutes: minutesVal,
+      excludeId: ids[0],
     });
-    if (conflict) {
-      return NextResponse.json(
-        {
-          error: 'appointment_conflict',
-          message: 'The selected appointment time conflicts with an existing appointment or public booking request.',
-          conflicts: [normalizeConvexRecord(conflict)],
-        },
-        { status: 409 }
-      );
-    }
+    if (conflicts.length > 0) return appointmentConflict(conflicts);
   }
 
   const now = new Date().toISOString();
-  const treatmentDate = payloadBody.treatment_date || new Date().toISOString().split('T')[0];
   // Reproduce the calculate_treatment_is_paid trigger (migration 73): clamp pending >= 0,
   // is_paid = pending==0 OR status=='cancelled'. In Supabase mode the DB trigger fills
   // is_paid; in convex-only mode we must stamp it or completed+paid treatments read unpaid.
@@ -294,63 +297,84 @@ async function createTreatmentsInConvex(
     patient_id: payloadBody.patient_id,
     service_id: payloadBody.service_id,
     treatment_date: treatmentDate,
-    treatment_time: payloadBody.treatment_time || null,
-    duration_minutes: minutesVal || 30,
-    fixed_cost_per_minute_cents: calculatedCostPerMinute,
-    variable_cost_cents: payloadBody.variable_cost_cents ?? 0,
-    margin_pct: marginVal || 60,
+    treatment_time: treatmentTime,
+    duration_minutes: minutesVal,
+    // Both costs are read by the server. The browser may hold old ones, or none at all
+    fixed_cost_per_minute_cents: costs.fixedPerMinuteCents,
+    variable_cost_cents: costs.variableCostCents,
+    margin_pct: marginVal,
     price_cents: priceVal || 0,
     amount_paid_cents: amountPaidVal,
     pending_balance_cents: clampedPending,
     is_paid: isPaid,
     status: normalizedStatus,
     notes: payloadBody.notes?.trim() ? payloadBody.notes.trim() : null,
-    snapshot_costs: payloadBody.snapshot_costs || {},
-    minutes: minutesVal || 30,
-    fixed_per_minute_cents: calculatedCostPerMinute,
-    created_at: now,
-    updated_at: now,
+    snapshot_costs: buildCostSnapshot({
+      costs,
+      minutes: minutesVal,
+      marginPct: marginVal,
+      priceCents: priceVal || 0,
+    }),
+    minutes: minutesVal,
+    fixed_per_minute_cents: costs.fixedPerMinuteCents,
+    // Of the first try, to know below what that one moved. Both are the same until somebody changes it
+    created_at: savedBefore?.created_at ?? now,
+    updated_at: savedBefore?.created_at ?? now,
   };
 
   const createdRows = [];
-  for (let index = 0; index < treatmentCount; index++) {
-    const id = crypto.randomUUID();
+  let sentBefore = false;
+  for (const id of ids) {
     const row = {
       ...basePayload,
       id,
     };
-    await upsertConvexDocumentByLegacyId('treatments', id, row);
+    const { updated } = await upsertConvexDocumentByLegacyId('treatments', id, row);
+    if (updated) sentBefore = true;
     createdRows.push(row);
+  }
+
+  // Someone else may have saved the same time between the check above and this one
+  if (takesTime && await wasSlotTakenFirst({ clinicId, date: treatmentDate, ownId: createdRows[0].id })) {
+    await deleteConvexDocumentByLegacyId('treatments', createdRows[0].id);
+    return appointmentConflict(await findBlockingAppointments({
+      clinicId,
+      date: treatmentDate,
+      time: treatmentTime,
+      durationMinutes: minutesVal,
+    }));
   }
 
   // Reproduce create_treatment_reminder() (trigger, migration 61): schedule a
   // reminder row for each future scheduled treatment per the clinic's notification
   // settings. In Supabase mode the DB trigger does this; the inline confirmation
   // email/SMS/push is separate.
-  await scheduleConvexTreatmentReminders(createdRows, clinicId, now);
+  if (!sentBefore) await scheduleConvexTreatmentReminders(createdRows, clinicId, now);
 
-  if (normalizedStatus === 'completed') {
-    const patient = patients.find((row) => row.id === payloadBody.patient_id || row.legacyId === payloadBody.patient_id);
-    const current = patient?.first_visit_date as string | null | undefined;
-    if (patient && (!current || current > treatmentDate)) {
+  // The treatment is already saved: failing here would make the person save it twice
+  try {
+    const current = patient.first_visit_date as string | null | undefined;
+    if (normalizedStatus === 'completed' && (!current || current > treatmentDate)) {
       await patchConvexDocumentByLegacyId('patients', String(patient.id || patient.legacyId), {
         first_visit_date: treatmentDate,
         updated_at: now,
       });
     }
+    // The first try of this form may have left it in a day, or in a patient, that was wrong. If that
+    // patient has not been saved since, the first visit was there from before and it stays
+    const owner = savedBefore && await read('patients', savedBefore.patient_id);
+    if (savedBefore && owner && owner.updated_at >= savedBefore.created_at) {
+      await followFirstVisit(clinicId, savedBefore, createdRows[0]);
+    }
+  } catch (error) {
+    console.warn('[treatments POST] Failed to adjust Convex patient first_visit_date:', error);
   }
 
-  const patientsById = byId(patients);
-  const servicesById = byId(services);
-  const mappedRows = createdRows.map((row) => {
-    const patient = patientsById.get(row.patient_id);
-    const service = servicesById.get(row.service_id);
-    return {
-      ...row,
-      patient: patient ? { id: patient.id, first_name: patient.first_name, last_name: patient.last_name } : null,
-      service: service ? { id: service.id, name: service.name, variable_cost_cents: service.variable_cost_cents } : null,
-    };
-  });
+  const mappedRows = createdRows.map((row) => ({
+    ...row,
+    patient: { id: patient.id, first_name: patient.first_name, last_name: patient.last_name },
+    service: { id: service.id, name: service.name, variable_cost_cents: costs.variableCostCents },
+  }));
 
   return NextResponse.json({
     data: mappedRows.length === 1 ? mappedRows[0] : mappedRows,
@@ -397,22 +421,19 @@ export async function GET(request: NextRequest) {
       priceTo: optionalNumber(searchParams.get('price_to')),
       hasBalance,
       typeFilter,
-      today: searchParams.get('today') || new Date().toISOString().slice(0, 10),
+      today: searchParams.get('today') || getClinicToday(),
       search: searchParams.get('search') || undefined,
     };
 
+    const seesReports = async () => !await forbiddenIfMissingPermission(userId, clinicId, 'financial_reports.view');
+
     if (shouldReturnConvexData('treatments')) {
       if (paginated) {
-        const result = await getConvexTreatmentsPage({
-          clinicId,
-          page,
-          pageSize,
-          ...listFilters,
-        }) as any;
-        return NextResponse.json({
-          ...result,
-          data: (result?.data || []).map(normalizeConvexRecord),
-        });
+        const [listPage, isWhole] = await Promise.all([
+          getTreatmentPageFromConvex(clinicId, listFilters, page, pageSize),
+          seesReports(),
+        ]);
+        return NextResponse.json(isWhole ? listPage : withoutIncome(listPage));
       }
 
       const data = await getTreatmentsFromConvex(clinicId, {
@@ -474,12 +495,13 @@ export async function GET(request: NextRequest) {
     }));
 
     if (paginated) {
-      return NextResponse.json(createTreatmentListPage({
+      const listPage = createTreatmentListPage({
         rows: mapped,
         filters: listFilters,
         page,
         pageSize,
-      }));
+      });
+      return NextResponse.json(await seesReports() ? listPage : withoutIncome(listPage));
     }
 
     return NextResponse.json({ data: mapped });
@@ -538,8 +560,7 @@ export async function POST(request: NextRequest) {
       if (!status) return 'scheduled';
       return status === 'pending' ? 'scheduled' : status;
     })();
-    const amountPaidVal = Number(payloadBody.amount_paid_cents ?? 0);
-    const pendingBalanceVal = payloadBody.pending_balance_cents ?? Math.max(0, (priceVal || 0) - amountPaidVal);
+    const { amount_paid_cents: paidCents, pending_balance_cents: balanceCents } = payloadBody;
     const quantityRaw = payloadBody.quantity ?? payloadBody.multiplier ?? 1;
     const quantity = Number(quantityRaw);
     if (!Number.isFinite(quantity) || quantity < 1 || quantity > 100) {
@@ -548,17 +569,25 @@ export async function POST(request: NextRequest) {
     const treatmentCount = Math.floor(quantity);
 
     if (!minutesVal || minutesVal <= 0) {
-      return NextResponse.json({ error: 'precondition_failed', message: 'Minutes must be greater than zero.' }, { status: 412 });
+      return treatmentError(412, 'minutes_required', 'Minutes must be greater than zero.');
     }
     if (marginVal < 0) {
       return NextResponse.json({ error: 'precondition_failed', message: 'Margin percentage must be non-negative.' }, { status: 412 });
     }
-    if (normalizedStatus === 'completed' && (!priceVal || priceVal <= 0)) {
-      return NextResponse.json({ error: 'precondition_failed', message: 'Tariff/price is required to complete a treatment.' }, { status: 412 });
+    if ((paidCents ?? 0) + (balanceCents ?? 0) > priceVal) {
+      return treatmentError(400, 'balance_exceeds_price', 'What was paid and what is owed can not add up to more than the price.');
     }
+    // Whoever may not charge leaves it owed, whatever its state and whatever they send
+    const cannotCharge = await forbiddenIfMissingPermission(userId, clinicId, 'treatments.mark_paid') !== null;
+    const { paidCents: amountPaidVal, balanceCents: pendingBalanceVal } = getStartingMoney({
+      status: normalizedStatus,
+      priceCents: priceVal,
+      ...(cannotCharge ? { balanceCents: priceVal } : { paidCents, balanceCents }),
+    });
 
     if (shouldUseConvexOnlyWritePath('treatments')) {
-      return createTreatmentsInConvex(
+      // With the await, a failure halfway reaches the catch below instead of leaving without an answer
+      return await createTreatmentsInConvex(
         clinicId,
         payloadBody,
         treatmentCount,
@@ -570,6 +599,7 @@ export async function POST(request: NextRequest) {
         marginVal
       );
     }
+    if (mayLackPrice({ status: normalizedStatus, priceCents: priceVal })) return priceRequired();
 
     // Server-side preconditions: block creation if financial base not ready
     let calculatedCostPerMinute = 0;
@@ -631,7 +661,7 @@ export async function POST(request: NextRequest) {
       // ALWAYS use server-calculated value, ignore frontend (which may send 0)
       fixed_cost_per_minute_cents: calculatedCostPerMinute,
       variable_cost_cents: payloadBody.variable_cost_cents ?? 0,
-      margin_pct: marginVal || 60,
+      margin_pct: marginVal,
       price_cents: priceVal || 0,
       amount_paid_cents: amountPaidVal, // Partial payments support
       pending_balance_cents: pendingBalanceVal,

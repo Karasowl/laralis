@@ -2,42 +2,22 @@
 
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { formatCurrency } from '@/lib/format'
-import { Users, Repeat, UserPlus } from 'lucide-react'
+import { DollarSign, Lightbulb, Repeat, UserPlus, Users } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-
-interface PatientInsights {
-  lifetime_value: number
-  retention_rate: number
-  acquisition_rate: number
-}
+import type { PatientInsights } from '@/lib/analytics'
+import { usePanelCurrency } from '../panel/PanelCurrency'
 
 interface PatientAnalysisProps {
   insights: PatientInsights
-  loading?: boolean
+  /** Without a completed treatment there is no average nor repetition to show. */
+  hasTreatments: boolean
 }
 
-export function PatientAnalysis({ insights, loading }: PatientAnalysisProps) {
+export function PatientAnalysis({ insights, hasTreatments }: PatientAnalysisProps) {
   const t = useTranslations('dashboard.advanced')
-
-  if (loading) {
-    return (
-      <Card>
-        <CardHeader>
-          <div className="h-6 bg-muted rounded w-48 animate-pulse" />
-          <div className="h-4 bg-muted rounded w-64 animate-pulse mt-2" />
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-20 bg-muted rounded animate-pulse" />
-            ))}
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
+  const tCommon = useTranslations('common')
+  const { format } = usePanelCurrency()
 
   const retentionPercentage = insights.retention_rate * 100
   const churnRate = (1 - insights.retention_rate) * 100
@@ -45,10 +25,10 @@ export function PatientAnalysis({ insights, loading }: PatientAnalysisProps) {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <Users className="h-5 w-5" />
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <CardTitle className="flex items-center gap-2 text-lg sm:text-2xl">
+              <Users className="h-5 w-5 shrink-0" aria-hidden="true" />
               {t('patient_analysis')}
             </CardTitle>
             <CardDescription>{t('patient_analysis_description')}</CardDescription>
@@ -71,13 +51,17 @@ export function PatientAnalysis({ insights, loading }: PatientAnalysisProps) {
                 <p className="text-xs text-muted-foreground">{t('average_per_patient')}</p>
               </div>
             </div>
-            <p className="text-xl sm:text-2xl font-bold">{formatCurrency(insights.lifetime_value)}</p>
-          </div>
-          <div className="pl-10">
-            <p className="text-xs text-muted-foreground">
-              {t('ltv_insight', { value: formatCurrency(insights.lifetime_value) })}
+            <p className="text-xl sm:text-2xl font-bold tabular-nums">
+              {hasTreatments ? format(insights.lifetime_value) : tCommon('notAvailable')}
             </p>
           </div>
+          {hasTreatments && (
+            <div className="pl-10">
+              <p className="text-xs text-muted-foreground">
+                {t('ltv_insight', { value: format(insights.lifetime_value) })}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Retention Rate */}
@@ -93,12 +77,16 @@ export function PatientAnalysis({ insights, loading }: PatientAnalysisProps) {
               </div>
             </div>
             <div className="text-left sm:text-right">
-              <p className="text-xl sm:text-2xl font-bold">{retentionPercentage.toFixed(0)}%</p>
-              <p className="text-xs text-muted-foreground">{t('churn_rate')}: {churnRate.toFixed(0)}%</p>
+              <p className="text-xl sm:text-2xl font-bold tabular-nums">
+                {hasTreatments ? `${retentionPercentage.toFixed(0)}%` : tCommon('notAvailable')}
+              </p>
+              {hasTreatments && (
+                <p className="text-xs text-muted-foreground">{t('churn_rate')}: {churnRate.toFixed(0)}%</p>
+              )}
             </div>
           </div>
           <div className="pl-10 space-y-2">
-            <Progress value={retentionPercentage} className="h-2" />
+            {hasTreatments && <Progress value={retentionPercentage} className="h-2" aria-hidden="true" />}
             <div className="p-3 rounded-lg bg-muted/50">
               <p className="text-sm">{t('repeat_rate_explanation')}</p>
             </div>
@@ -136,6 +124,3 @@ export function PatientAnalysis({ insights, loading }: PatientAnalysisProps) {
     </Card>
   )
 }
-
-// Missing import
-import { DollarSign, Lightbulb } from 'lucide-react'

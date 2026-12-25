@@ -5,7 +5,7 @@ import { resolveClinicContext } from '@/lib/clinic'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     // If explicit dates are provided, use them as custom range (overrides period)
     const period = (dateFrom && dateTo) ? 'custom' : rawPeriod
 
-    const now = new Date()
+    const now = clinicToday()
     let start: Date
     let end: Date
     if (dateFrom && dateTo) {

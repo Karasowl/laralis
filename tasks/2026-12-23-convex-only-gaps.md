@@ -1,63 +1,86 @@
 ---
 id: TASK-20261223-convex-only-gaps
 title: Arreglar lo que sigue dependiendo de Supabase y destapó Cypress
-status: backlog
+status: blocked
 priority: P1
-estimate: L
+estimate: M
 area: data
 parent: null
-links: [TASK-20260731-supabase-dependency-sweep, TASK-20260728-supabase-raw-clients, TASK-20261223-cloud-environment]
+links: [TASK-20260731-supabase-dependency-sweep, TASK-20260728-supabase-raw-clients, TASK-20261223-cloud-environment, TASK-20261223-debug-general]
 ---
 
 ## Descripción
 
 El 2026-12-23 se corrieron los 43 archivos de `cypress/e2e/stage` contra un Convex local, sin Supabase, que es como corre
-producción. Pasan completos 20. Los otros 23 ya fallaban antes. Aquí está la causa de cada uno.
+producción. En `main` pasaban completos 20.
 
-Las causas salen de las pruebas y del código. No se comprobaron en producción, salvo la de los recordatorios: en la copia
-de los datos reales del 2026-12-23 hay 3 y los 3 están cancelados, así que hoy no se está repitiendo ninguno. Las 4 clínicas
-tienen los recordatorios activados, por lo que puede pasar con la próxima cita que genere uno.
+El 2026-12-24 se corrieron con el paquete completo de la 0.9.0. Pasan completos 38. Los otros 5 no esperan un arreglo suelto:
+son de avisos a pacientes o al equipo, que están en espera por orden de Ismael. El detalle está en "Corrida final" de
+`docs/devlog/2026-12-24-cypress-union.md`.
 
-## Fallos de la app
-
-Los primeros cinco se revisaron además leyendo el código.
+## Sigue abierto
 
 | Prueba | Qué pasa | Dónde |
 | --- | --- | --- |
 | 17 | El recordatorio de cita se envía, pero se marca como enviado en Supabase y en Convex queda pendiente. El cron corre cada 15 minutos, así que lo repetiría hasta la hora de la cita | `app/api/cron/send-reminders/route.ts` |
-| 34 | La bandeja de WhatsApp solo lee y escribe en Supabase. Sale vacía | `app/api/inbox/*`, `app/inbox/InboxClient.tsx` |
-| 28 | Se acepta una cita encimada. Solo detecta choque si la hora es idéntica | `app/api/treatments/route.ts` |
-| 25 | No se puede borrar la cuenta. La sesión y el código dependen de Supabase Auth | `app/api/auth/delete-account/route.ts` |
-| 04 | No se puede borrar una clínica, contesta 404 | `app/api/clinics/[id]/route.ts` |
-| 32 | Exportar da 500 si un activo no tiene `disposal_value_cents`. Desactivar la verificación en dos pasos da 500 | `lib/export/checksum.ts`, `/api/settings/security/mfa` |
-| 17 | El cron que completa citas da 500 | `/api/cron/complete-appointments` |
+| 35 | No se guarda el estado "entregado" de WhatsApp | `lib/whatsapp/service.ts` |
+| 37 | Sin aviso push de tratamiento nuevo | `app/api/treatments/route.ts` |
+| 39 | El aviso de correo rebotado contesta 403 | `lib/email/webhooks.ts`, `app/api/webhooks/resend/route.ts` |
 | 40 | La cola de reintentos no procesa ninguno | `lib/notifications/retry-queue.ts` |
-| 39 | El aviso de correo rebotado contesta 403 | `lib/email/webhooks.ts` |
-| 35, 38 | No se guardan el estado "entregado" de WhatsApp ni el mensaje de prueba | `lib/whatsapp/service.ts`, `/api/settings/notifications/test-whatsapp` |
-| 37 | Sin aviso push de inventario bajo ni de tratamiento nuevo | `/api/supplies`, `/api/treatments` |
-| 41 | La conversación anterior de Lara no abre, contesta 404 | `/api/ai/sessions/[id]` |
-| 18, 21 | El modo de prueba de Lara cuenta tablas en Supabase y da 500 | `app/api/ai/query/route.ts` |
-| 16 | La configuración inicial no reconoce los costos fijos ni los activos, porque no se guarda `is_active` | `/api/setup/status`, `/api/fixed-costs`, `/api/assets` |
-| 20 | Tras un 403 de una clínica ajena, esa clínica queda como activa y el usuario deja de ver la suya | Cookie de clínica activa |
-| 05 | Se niega el acceso, pero con 503 y 404 en vez de 403 | `app/api/ai/query`, `/api/workspaces/[id]` |
-| 13 | El gasto nuevo no trae `auto_processed` | `/api/expenses` |
-| 00 | Al registrar un correo que ya existe, el mensaje no lo dice | `hooks/use-auth.ts` |
 
-## Decisión de Ismael
+La 17 es la primera que hay que cerrar cuando se retomen los avisos. En la copia de los datos reales del 2026-12-23 hay 3
+recordatorios y los 3 están cancelados, así que ese día no se estaba repitiendo ninguno. Las 4 clínicas tienen los
+recordatorios activados, por lo que puede pasar con la próxima cita que genere uno.
 
-- 19 y 21: si un pago parcial cuenta en los ingresos del mes. La app lo suma y la prueba no. También si el promedio de
-  pacientes por día se divide entre todos los días del mes.
+## Pregunta sobre los pagos parciales, ya contestada
 
-## Pruebas desactualizadas
+19 y 21: la app suma a los ingresos del mes lo que ya se pagó de un tratamiento a medias, y las dos pruebas esperaban que no.
+Ismael decidió el 2026-12-24 que **sí cuenta**, porque es el dinero que entró. En la clínica ficticia son $77,750.00. Las dos
+pruebas, `docs/qa/oracles.md` y `docs/qa/numeric-oracles.md` ya esperan esa cantidad.
 
-- 07: fijar el idioma en español antes de la captura.
-- 23: abrir mayo de 2026, donde están los datos. El caso de ingresos además es inestable.
-- 24: regenerar 4 imágenes de referencia.
-- 33: buscar el título dentro del contenido y no en el menú oculto.
-- 35: los avisos sin firma solo se rechazan con `NODE_ENV=production`, y `dev:cloud` corre en desarrollo.
+La otra pregunta que había aquí ya tiene respuesta en el código: los promedios por día se dividen entre los días
+trabajados, y la prueba 19 lo comprueba así.
+
+## Resuelto
+
+Lo que fallaba en `main` y arreglaron las zonas:
+
+| Prueba | Qué pasaba |
+| --- | --- |
+| 00 | Al registrar un correo que ya existe, el mensaje no lo decía |
+| 04 | No se podía borrar una clínica |
+| 05 | Se negaba el acceso con 503 y 404 en vez de 403 |
+| 13 | El gasto nuevo no traía `auto_processed` |
+| 16 | La configuración inicial no reconocía los costos fijos ni los activos |
+| 17 | La tarea que completa las citas daba 500 |
+| 18, 21 | El modo de prueba de Lara daba 500 |
+| 20 | Tras un rechazo, la clínica ajena quedaba como activa y la persona dejaba de ver la suya |
+| 25 | No se podía borrar la cuenta |
+| 28 | Se aceptaba una cita encimada |
+| 32 | Exportar y desactivar la verificación en dos pasos daban 500 |
+| 34 | La bandeja de WhatsApp salía vacía |
+| 37 | Sin aviso push de inventario bajo |
+| 38 | El mensaje de prueba de WhatsApp no se guardaba |
+| 41 | La conversación anterior de Lara no abría |
+
+Lo que se rompió o se notó al juntarlas, arreglado el 2026-12-24:
+
+| Prueba | Qué pasaba |
+| --- | --- |
+| 00 | Una acción de Lara pedida sin sesión contestaba 400 en vez de 401 |
+| 42 | Sin internet, la entrada culpaba al correo y a la contraseña |
+| Ninguna | Al cerrar sesión sin internet, la sesión seguía abierta y no se avisaba |
+| 24 | En los formularios de paciente y de servicio, las cajas de una misma fila no empezaban a la misma altura |
+| 32 | En la app local no se podía activar la verificación en dos pasos |
+
+## Pruebas que se pusieron al día
+
+- 07, 23, 24, 33 y 35, que estaban en esta lista. La 35 tiene un caso que solo se puede probar en una versión de producción y
+  en desarrollo sale como pendiente.
+- 00, 05, 16, 31 y 42, porque la app cambió a propósito. El motivo de cada una está en la bitácora.
 
 ## Criterios de Aceptación
 
 - [ ] Un recordatorio enviado queda como enviado en Convex y no sale dos veces
-- [ ] Cada fallo de la app tiene arreglo o una decisión escrita de no hacerlo
-- [ ] Los 43 archivos pasan con `npm run dev:cloud -- --cypress`
+- [x] Cada fallo de la app tiene arreglo o una decisión escrita de no hacerlo
+- [ ] Los 43 archivos pasan con `npm run dev:cloud -- --cypress`. Pasan 38

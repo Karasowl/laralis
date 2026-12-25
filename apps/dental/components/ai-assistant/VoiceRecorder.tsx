@@ -1,153 +1,164 @@
-/**
- * Voice Recorder Component
- *
- * Records audio from microphone and sends to transcription API
- */
-
 'use client'
 
-import { useState, useRef, useCallback } from 'react'
-import { Mic, Square } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+/** Records what the person says and turns it into text */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useLocale, useTranslations } from 'next-intl'
+import { Loader2, Mic, Square } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface VoiceRecorderProps {
   onTranscript: (text: string) => void
-  onError?: (error: string) => void
+  /** Gets the message to show, or null when the person tries again */
+  onError: (message: string | null) => void
   disabled?: boolean
-  language?: string
+  /** Small, for the same line where the person writes */
+  compact?: boolean
 }
 
-type RecordingState = 'idle' | 'recording' | 'transcribing'
+type State = 'idle' | 'starting' | 'recording' | 'transcribing'
 
-export function VoiceRecorder({
-  onTranscript,
-  onError,
-  disabled = false,
-  language = 'es',
-}: VoiceRecorderProps) {
+/** A forgotten recording ends by itself */
+const MAX_RECORDING_MS = 120_000
+/** Less than this is a tap by mistake */
+const MIN_RECORDING_MS = 400
+
+const EXTENSIONS: Array<[format: string, extension: string]> = [
+  ['mp4', 'm4a'],
+  ['ogg', 'ogg'],
+  ['webm', 'webm'],
+]
+
+const MICROPHONE_ERRORS: Record<string, string> = {
+  NotAllowedError: 'microphonePermission',
+  SecurityError: 'microphonePermission',
+  NotFoundError: 'noMicrophone',
+  NotReadableError: 'microphoneBusy',
+  AbortError: 'microphoneBusy',
+}
+
+async function transcribe(audio: Blob, language: string, signal: AbortSignal): Promise<string> {
+  const extension = EXTENSIONS.find(([format]) => audio.type.includes(format))?.[1] ?? 'webm'
+  const form = new FormData()
+  form.append('audio', audio, `recording.${extension}`)
+  form.append('language', language)
+  const response = await fetch('/api/ai/transcribe', { method: 'POST', body: form, signal })
+  if (!response.ok) throw new Error(`The transcription answered ${response.status}`)
+  return String((await response.json()).transcript ?? '').trim()
+}
+
+export function VoiceRecorder({ onTranscript, onError, disabled = false, compact = false }: VoiceRecorderProps) {
   const t = useTranslations('aiAssistant.entry')
-  const [state, setState] = useState<RecordingState>('idle')
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
-  const chunksRef = useRef<Blob[]>([])
+  const language = useLocale()
+  const [state, setState] = useState<State>('idle')
+  const recorder = useRef<MediaRecorder | null>(null)
+  const session = useRef<AbortController | null>(null)
+  const callbacks = useRef({ onTranscript, onError })
+  callbacks.current = { onTranscript, onError }
 
-  const startRecording = useCallback(async () => {
+  // Closing the window turns the microphone off and forgets what was recorded
+  useEffect(
+    () => () => {
+      session.current?.abort()
+    },
+    []
+  )
+
+  const start = useCallback(async () => {
+    if (session.current && !session.current.signal.aborted) return
+    const controller = new AbortController()
+    session.current = controller
+    const { signal } = controller
+    const end = (problem?: string) => {
+      if (signal.aborted) return
+      controller.abort()
+      setState('idle')
+      if (problem) callbacks.current.onError(t(`errors.${problem}`))
+    }
+
+    callbacks.current.onError(null)
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') return end('voiceUnsupported')
+
+    setState('starting')
+    let stream: MediaStream
     try {
-      // Request microphone permission
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } catch (error) {
+      console.error('[Lara] The microphone did not open:', error)
+      return end(MICROPHONE_ERRORS[(error as Error).name] ?? 'noMicrophone')
+    }
+    const release = () => stream.getTracks().forEach((track) => track.stop())
+    if (signal.aborted) return release()
 
-      // Create MediaRecorder
-      const mediaRecorder = new MediaRecorder(stream)
-      mediaRecorderRef.current = mediaRecorder
-      chunksRef.current = []
-
-      // Collect audio chunks
-      mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          chunksRef.current.push(event.data)
+    try {
+      const active = new MediaRecorder(stream)
+      const chunks: Blob[] = []
+      const startedAt = Date.now()
+      const limit = setTimeout(() => active.state === 'recording' && active.stop(), MAX_RECORDING_MS)
+      signal.addEventListener('abort', () => {
+        clearTimeout(limit)
+        if (active.state !== 'inactive') active.stop()
+        release()
+      })
+      active.ondataavailable = ({ data }) => data.size > 0 && chunks.push(data)
+      active.onstop = async () => {
+        clearTimeout(limit)
+        release()
+        if (signal.aborted) return
+        if (chunks.length === 0 || Date.now() - startedAt < MIN_RECORDING_MS) return end('noAudioRecorded')
+        setState('transcribing')
+        try {
+          const text = await transcribe(new Blob(chunks, { type: active.mimeType || 'audio/webm' }), language, signal)
+          if (signal.aborted) return
+          end(text ? undefined : 'noSpeech')
+          if (text) callbacks.current.onTranscript(text)
+        } catch (error) {
+          if (signal.aborted) return
+          console.error('[Lara] Could not transcribe:', error)
+          end('transcriptionFailed')
         }
       }
-
-      // Handle recording stop
-      mediaRecorder.onstop = async () => {
-        // Stop all tracks
-        stream.getTracks().forEach((track) => track.stop())
-
-        // Create blob from chunks
-        const audioBlob = new Blob(chunksRef.current, { type: 'audio/webm' })
-
-        // Transcribe
-        await transcribeAudio(audioBlob)
-      }
-
-      // Start recording
-      mediaRecorder.start()
+      active.start()
+      recorder.current = active
       setState('recording')
     } catch (error) {
-      console.error('[VoiceRecorder] Error starting recording:', error)
-      onError?.(
-        error instanceof Error && error.name === 'NotAllowedError'
-          ? t('errors.microphonePermission')
-          : t('errors.noAudioRecorded')
-      )
+      console.error('[Lara] Could not record:', error)
+      release()
+      end('voiceUnsupported')
     }
-  }, [language, onError, t])
+  }, [language, t])
 
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && mediaRecorderRef.current.state === 'recording') {
-      mediaRecorderRef.current.stop()
-      setState('transcribing')
-    }
-  }, [])
-
-  const transcribeAudio = async (audioBlob: Blob) => {
-    try {
-      setState('transcribing')
-
-      // Send to transcription API
-      const formData = new FormData()
-      formData.append('audio', audioBlob, 'recording.webm')
-      formData.append('language', language)
-
-      const response = await fetch('/api/ai/transcribe', {
-        method: 'POST',
-        body: formData,
-      })
-
-      if (!response.ok) {
-        throw new Error('Transcription failed')
-      }
-
-      const data = await response.json()
-
-      if (data.transcript) {
-        onTranscript(data.transcript)
-      } else {
-        throw new Error('No transcript returned')
-      }
-    } catch (error) {
-      console.error('[VoiceRecorder] Transcription error:', error)
-      onError?.(t('errors.transcriptionFailed'))
-    } finally {
-      setState('idle')
-    }
-  }
-
-  const isRecording = state === 'recording'
-  const isTranscribing = state === 'transcribing'
-  const isIdle = state === 'idle'
+  const recording = state === 'recording'
+  const working = state === 'starting' || state === 'transcribing'
+  const icon = compact ? 'h-5 w-5' : 'h-6 w-6'
 
   return (
     <div className="flex flex-col items-center gap-2">
-      {/* Record Button */}
       <button
-        onClick={isRecording ? stopRecording : startRecording}
-        disabled={disabled || isTranscribing}
-        className={`relative flex items-center justify-center w-16 h-16 rounded-full transition-all shadow-lg ${
-          isRecording
-            ? 'bg-destructive hover:bg-destructive/90 animate-pulse'
-            : isTranscribing
-              ? 'bg-muted cursor-not-allowed'
-              : 'bg-primary hover:bg-primary/90 hover:scale-110'
-        } disabled:opacity-50 disabled:cursor-not-allowed`}
-        aria-label={isRecording ? t('stopRecording') : t('speak')}
-      >
-        {isRecording ? (
-          <Square className="h-6 w-6 text-destructive-foreground" />
-        ) : (
-          <Mic className="h-7 w-7 text-primary-foreground" />
+        type="button"
+        onClick={() => (recording ? recorder.current?.stop() : void start())}
+        disabled={working || (disabled && !recording)}
+        className={cn(
+          'relative flex shrink-0 items-center justify-center shadow-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+          compact ? 'h-11 w-11 rounded-lg' : 'h-16 w-16 rounded-full',
+          recording ? 'animate-pulse bg-destructive hover:bg-destructive/90' : 'bg-primary hover:bg-primary/90',
+          !compact && !recording && 'hover:scale-110'
         )}
-
-        {/* Recording indicator ring */}
-        {isRecording && (
-          <span className="absolute inset-0 rounded-full border-4 border-destructive/30 animate-ping" />
+        aria-label={recording ? t('stopRecording') : t('speak')}
+      >
+        {recording ? (
+          <Square className={cn(icon, 'text-destructive-foreground')} />
+        ) : working ? (
+          <Loader2 className={cn(icon, 'animate-spin text-primary-foreground')} />
+        ) : (
+          <Mic className={cn(icon, 'text-primary-foreground')} />
+        )}
+        {recording && !compact && (
+          <span className="absolute inset-0 animate-ping rounded-full border-4 border-destructive/30" />
         )}
       </button>
 
-      {/* Status Text */}
-      <p className="text-sm font-medium text-muted-foreground">
-        {isRecording && t('recording')}
-        {isTranscribing && t('transcribing')}
-        {isIdle && t('tapToSpeak')}
+      <p role="status" className={cn('text-sm font-medium text-muted-foreground', compact && 'sr-only')}>
+        {recording ? t('recording') : state === 'transcribing' ? t('transcribing') : t('tapToSpeak')}
       </p>
     </div>
   )

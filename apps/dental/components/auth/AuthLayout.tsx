@@ -4,6 +4,7 @@ import { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { CONTACT_EMAIL } from '@/lib/contact'
 
 interface AuthLayoutProps {
   children: ReactNode
@@ -60,7 +61,7 @@ export function AuthLayout({ children, showLogo = true }: AuthLayoutProps) {
       </div>
 
       {/* Main content - centered and clean */}
-      <div className="relative z-10 flex min-h-[100dvh] items-center justify-center p-4 py-6 sm:py-4">
+      <main className="relative z-10 flex min-h-[100dvh] items-center justify-center p-4 py-6 sm:py-4">
         <div className="w-full max-w-md">
           {/* Logo and branding - refined */}
           {showLogo && (
@@ -68,8 +69,8 @@ export function AuthLayout({ children, showLogo = true }: AuthLayoutProps) {
               {/* Refined logo with subtle animation */}
               <div className="inline-flex items-center justify-center mb-4 sm:mb-6">
                 <div className="relative group">
-                  <div className="absolute inset-0 bg-gradient-to-r from-primary to-secondary rounded-xl sm:rounded-2xl blur-lg opacity-50 group-hover:opacity-75 transition-opacity" />
-                  <div className="relative bg-gradient-to-r from-primary to-secondary text-white rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 shadow-xl transform transition-transform group-hover:scale-105">
+                  <div className="absolute inset-0 bg-gradient-to-r from-primary to-blue-700 rounded-xl sm:rounded-2xl blur-lg opacity-50 group-hover:opacity-75 transition-opacity" />
+                  <div className="relative bg-gradient-to-r from-primary to-blue-700 text-white rounded-xl sm:rounded-2xl p-2.5 sm:p-3.5 shadow-xl transform transition-transform group-hover:scale-105">
                     <svg
                       className="w-6 h-6 sm:w-8 sm:h-8"
                       fill="currentColor"
@@ -110,13 +111,20 @@ export function AuthLayout({ children, showLogo = true }: AuthLayoutProps) {
 
           {/* Footer - refined */}
           <div className="mt-4 sm:mt-6 text-center">
+            {CONTACT_EMAIL && (
+              <p className="mb-3 text-sm text-muted-foreground [overflow-wrap:anywhere]">
+                {t('needHelp')}{' '}
+                <a href={`mailto:${CONTACT_EMAIL}`} className="font-medium text-primary hover:underline">
+                  {CONTACT_EMAIL}
+                </a>
+              </p>
+            )}
             <p className="text-[10px] sm:text-xs text-muted-foreground font-medium">
               © {new Date().getFullYear()} Laralis. {t('allRightsReserved')}
             </p>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }
-

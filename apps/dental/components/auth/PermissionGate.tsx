@@ -3,7 +3,10 @@
 import { ReactNode } from 'react';
 import { usePermissions } from '@/hooks/use-permissions';
 import type { Permission } from '@/lib/permissions/types';
-import { AlertTriangle, Lock } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { PageSkeleton } from '@/components/ui/page-skeleton';
+import { AlertTriangle, Lock, WifiOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 interface PermissionGateProps {
@@ -76,10 +79,12 @@ export function PermissionGate({
   message,
 }: PermissionGateProps) {
   const t = useTranslations('permissions');
-  const { canAll, canAny, loading } = usePermissions();
+  const tCommon = useTranslations('common');
+  const { canAll, canAny, loading, error } = usePermissions();
 
   if (loading) {
-    return null;
+    // The gate of a whole screen. An empty page looked broken on a slow connection
+    return fallbackType === 'message' ? <PageSkeleton /> : null;
   }
 
   const permissions = Array.isArray(permission) ? permission : [permission];
@@ -88,6 +93,19 @@ export function PermissionGate({
 
   if (hasPermission) {
     return <>{children}</>;
+  }
+
+  // The list of permissions did not arrive. Saying "denied" left the owner out of their own clinic
+  if (error && fallbackType !== 'hidden' && fallbackType !== 'custom') {
+    return (
+      <EmptyState
+        icon={<WifiOff className="h-8 w-8" />}
+        title={t('unknown.title')}
+        description={t('unknown.description')}
+        // The menu and the data of the page asked for the same list, so everything is read again
+        action={<Button variant="outline" onClick={() => window.location.reload()}>{tCommon('retry')}</Button>}
+      />
+    );
   }
 
   // Render appropriate fallback

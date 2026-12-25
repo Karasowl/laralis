@@ -8,43 +8,16 @@
  */
 
 import type { TTSProvider, TTSOptions, VoiceInfo } from '../../types'
-import { getAIConfig, PROVIDER_ENDPOINTS } from '../../config'
+import { DEFAULT_MODELS, getAIConfig, PROVIDER_ENDPOINTS } from '../../config'
 
-/**
- * Deepgram Aura voices available in Spanish (June 2025)
- *
- * Accents: Mexican, Peninsular, Colombian, Latin American
- */
-const SPANISH_VOICES: Record<string, VoiceInfo> = {
-  'aura-celeste-es': {
-    id: 'aura-celeste-es',
-    name: 'Celeste',
-    language: 'es',
-    gender: 'female',
-    description: 'Colombian accent, energetic and friendly',
-  },
-  'aura-nestor-es': {
-    id: 'aura-nestor-es',
-    name: 'Nestor',
-    language: 'es',
-    gender: 'male',
-    description: 'Peninsular Spanish, calm and professional',
-  },
-  'aura-luna-es': {
-    id: 'aura-luna-es',
-    name: 'Luna',
-    language: 'es',
-    gender: 'female',
-    description: 'Mexican accent, warm and conversational',
-  },
-  'aura-andres-es': {
-    id: 'aura-andres-es',
-    name: 'Andres',
-    language: 'es',
-    gender: 'male',
-    description: 'Latin American, clear and professional',
-  },
+/** Aura 2 voices. The names of the first version no longer exist and the service refuses them */
+const VOICES: Record<string, VoiceInfo> = {
+  'aura-2-celeste-es': { id: 'aura-2-celeste-es', name: 'Celeste', language: 'es', gender: 'female' },
+  'aura-2-thalia-en': { id: 'aura-2-thalia-en', name: 'Thalia', language: 'en', gender: 'female' },
 }
+
+const defaultVoice = (language = 'es') =>
+  Object.values(VOICES).find((voice) => voice.language === language)?.id ?? DEFAULT_MODELS.tts.deepgram
 
 export class DeepgramTTS implements TTSProvider {
   readonly name = 'deepgram'
@@ -55,8 +28,7 @@ export class DeepgramTTS implements TTSProvider {
    */
   async synthesize(text: string, options?: TTSOptions): Promise<ArrayBuffer> {
     const config = getAIConfig()
-    // Select voice (default to Celeste - Mexican female)
-    const voice = options?.voice || 'aura-celeste-es'
+    const voice = options?.voice || defaultVoice(options?.language)
     const encoding = options?.format || 'mp3'
 
     // Build request URL with query params
@@ -79,10 +51,7 @@ export class DeepgramTTS implements TTSProvider {
       )
 
       if (!response.ok) {
-        const error = await response.json().catch(() => ({}))
-        throw new Error(
-          `Deepgram TTS error: ${response.status} - ${error.error?.message || 'Unknown error'}`
-        )
+        throw new Error(`Deepgram TTS error: ${response.status} - ${await response.text()}`)
       }
 
       // Return audio buffer
@@ -95,17 +64,14 @@ export class DeepgramTTS implements TTSProvider {
     }
   }
 
-  /**
-   * Get list of supported Spanish voices
-   */
   async getSupportedVoices(): Promise<VoiceInfo[]> {
-    return Object.values(SPANISH_VOICES)
+    return Object.values(VOICES)
   }
 
   /**
    * Get specific voice info
    */
   getVoiceInfo(voiceId: string): VoiceInfo | undefined {
-    return SPANISH_VOICES[voiceId]
+    return VOICES[voiceId]
   }
 }

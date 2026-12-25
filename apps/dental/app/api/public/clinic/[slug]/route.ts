@@ -41,7 +41,8 @@ async function getPublicClinicFromConvex(
   slug: string
 ): Promise<PublicClinicResponse | { error: string; status: number }> {
   const clinics = await listConvexTable('clinics', 10000) as ImportedRecord[]
-  const clinicRaw = clinics.find((row) => String(row.slug ?? '') === slug)
+  // Links are saved in small letters, and a phone may start them with a capital one
+  const clinicRaw = clinics.find((row) => String(row.slug ?? '') === slug.toLowerCase() && row.is_active !== false)
 
   if (!clinicRaw) {
     return { error: 'Clinic not found', status: 404 }
@@ -76,7 +77,8 @@ async function getPublicClinicFromConvex(
       // Inner join semantics: Supabase join drops rows whose service is missing.
       .map((ws) => {
         const service = servicesByFk.get(String(ws.service_id))
-        if (!service) return null
+        // A retired service stays published until someone unpublishes it, and booking it fails
+        if (!service || service.is_active === false) return null
         return {
           id: service.id,
           name: service.name,
@@ -216,7 +218,8 @@ export async function GET(
           description,
           price_cents,
           est_minutes,
-          category
+          category,
+          is_active
         )
       `)
       .eq('clinic_id', clinic.id)
@@ -227,7 +230,7 @@ export async function GET(
 
     if (whitelistedServices && whitelistedServices.length > 0) {
       // Use whitelist
-      services = whitelistedServices.map((ws: any) => ({
+      services = whitelistedServices.filter((ws: any) => ws.services.is_active !== false).map((ws: any) => ({
         id: ws.services.id,
         name: ws.services.name,
         description: ws.services.description,

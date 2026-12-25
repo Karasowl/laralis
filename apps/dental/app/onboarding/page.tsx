@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
+import { useWorkspace } from '@/contexts/workspace-context'
 import { useOnboarding } from '@/hooks/use-onboarding'
 import { OnboardingModal } from '@/components/onboarding/OnboardingModal'
 import { WelcomeStep } from '@/components/onboarding/WelcomeStep'
@@ -10,17 +11,14 @@ import { ClinicStep } from '@/components/onboarding/ClinicStep'
 import { CompleteStep } from '@/components/onboarding/CompleteStep'
 import { ChecklistStep } from '@/components/onboarding/ChecklistStep'
 
-const clearOnboardingStorage = () => {
+const PROGRESS_KEY = 'onboarding_progress'
+
+/** What was typed stays in this device, one entry for each account. */
+const forgetProgress = (isGone: (key: string) => boolean = () => true) => {
   try {
-    const removable: string[] = []
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i)
-      if (!key) continue
-      if (key === 'onboarding_progress' || key.startsWith('onboarding_progress:')) {
-        removable.push(key)
-      }
-    }
-    removable.forEach(key => localStorage.removeItem(key))
+    Object.keys(localStorage)
+      .filter((key) => (key === PROGRESS_KEY || key.startsWith(`${PROGRESS_KEY}:`)) && isGone(key))
+      .forEach((key) => localStorage.removeItem(key))
     // Nota: NO borramos las cookies/workspaceId/clinicId aquí para evitar
     // carreras justo después de crear la clínica. Esa limpieza completa se
     // hace únicamente en /setup/cancel.
@@ -31,15 +29,13 @@ const clearOnboardingStorage = () => {
 
 export default function OnboardingPage() {
   const router = useRouter()
-  const clearedRef = useRef(false)
-  if (typeof window !== 'undefined' && !clearedRef.current) {
-    clearOnboardingStorage()
-    clearedRef.current = true
-  }
+  const { user, workspace } = useWorkspace()
+  const userId = user?.id
 
+  // It goes before useOnboarding, which reads the progress: the one of another account is never shown
   useEffect(() => {
-    clearOnboardingStorage()
-  }, [])
+    forgetProgress((key) => (userId ? key !== `${PROGRESS_KEY}:${userId}` : key === `${PROGRESS_KEY}:anon`))
+  }, [userId])
 
   // Client guard: if the user already has an accessible workspace, leave the
   // first-run flow. Use the server route so member/admin accounts are handled
@@ -82,6 +78,7 @@ export default function OnboardingPage() {
     steps,
     currentStep,
     data,
+    errors,
     loading,
     updateData,
     nextStep,
@@ -92,6 +89,14 @@ export default function OnboardingPage() {
     progress
   } = useOnboarding()
 
+  // It goes after useOnboarding, which has just saved what is on screen. There is nothing to keep once the
+  // workspace exists, or when another account signed in from another tab and somebody else typed it.
+  const typedBy = useRef(userId)
+  useEffect(() => {
+    typedBy.current ??= userId
+    if (workspace || (userId && userId !== typedBy.current)) forgetProgress()
+  }, [userId, workspace, data])
+
   const currentStepData = steps[currentStep]
 
   const renderStep = () => {
@@ -99,9 +104,9 @@ export default function OnboardingPage() {
       case 0:
         return <WelcomeStep />
       case 1:
-        return <WorkspaceStep data={data} onChange={updateData} />
+        return <WorkspaceStep data={data} errors={errors} onChange={updateData} />
       case 2:
-        return <ClinicStep data={data} onChange={updateData} />
+        return <ClinicStep data={data} errors={errors} onChange={updateData} />
       case 3:
         return (
           <ChecklistStep

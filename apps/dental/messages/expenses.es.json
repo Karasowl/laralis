@@ -9,7 +9,7 @@
     },
     "summary": {
       "totalSpentTitle": "Total gastado",
-      "totalSpentSubtitle": "{count, plural, one {# movimiento} other {# movimientos}} registrados",
+      "totalSpentSubtitle": "{count, plural, one {# movimiento registrado} other {# movimientos registrados}}",
       "varianceTitle": "Variación vs. plan (solo fijos)",
       "varianceSubtitle": "{percentage}% de diferencia",
       "varianceNoReference": "Sin presupuesto comparable para este período",
@@ -19,7 +19,7 @@
       "recurringTitle": "Recurrentes",
       "recurringSubtitle": "Marcados como recurrentes",
       "expenseGuidanceTitle": "¿Cómo se relaciona con Costos fijos?",
-      "expenseGuidanceDescription": "Los gastos registran movimientos del día a día. Los costos fijos son tus compromisos mensuales planeados. La comparación 'Planeado vs Real' solo incluye gastos FIJOS (excluyendo materiales, laboratorio, y pagos a especialistas ligados a tratamientos específicos)."
+      "expenseGuidanceDescription": "Los gastos registran movimientos del día a día. Los costos fijos son tus compromisos mensuales planeados. La variación compara los gastos fijos con el plan de todo el mes, aunque el mes vaya a la mitad. Deja fuera los que dependen de tratamientos, como materiales, laboratorio o pagos a especialistas, y el equipo que compraste como activo, que cuenta cada mes con su desgaste."
     },
     "filters": {
       "title": "Filtros",
@@ -53,11 +53,17 @@
       "recurring": "Recurrente",
       "recurringYes": "Recurrente",
       "recurringNo": "No",
-      "searchPlaceholder": "Buscar descripciones",
+      "arrivalPending": "Aún no suma al inventario: falta confirmar que llegó",
+      "confirmArrival": "Confirmar que llegó",
+      "searchPlaceholder": "Buscar por concepto, proveedor o categoría",
       "emptyTitle": "Aún no hay gastos",
-      "emptyDescription": "Registra tu primer gasto para verlo aquí."
+      "emptyDescription": "Registra tu primer gasto para verlo aquí.",
+      "countLabel": "{count, plural, one {gasto} other {gastos}}",
+      "noMatchTitle": "Ningún gasto coincide",
+      "noMatchDescription": "Cambia la búsqueda o los filtros para ver más gastos."
     },
     "form": {
+      "boughtAsset": "Con este gasto se agregó «{name}» a Activos. Lo que cambies aquí no cambia el equipo: si hace falta, corrígelo también allá.",
       "createTitle": "Registrar gasto",
       "editTitle": "Editar gasto",
       "sections": {
@@ -86,24 +92,36 @@
         "recurrenceIntervalMonthly": "Mensual",
         "recurrenceIntervalYearly": "Anual",
         "recurrenceDay": "Día de repetición",
-        "recurrenceDayHelp": "Día del mes (1-31) o semana (1-7) para generar el gasto",
+        "recurrenceDayHelp": "Del 1 al 31. En los meses más cortos se registra el último día.",
+        "repeatedAmountNotice": "El monto nuevo también corrige el gasto del {date}. Los que ya se crearon después se quedan igual y los que vienen llegarán con este monto.",
         "relatedSupply": "Actualizar inventario de",
         "relatedSupplyNone": "No actualizar inventario",
         "relatedFixedCost": "Vincular a costo fijo",
-        "relatedFixedCostNone": "Sin vinculación a presupuesto",
-        "relatedFixedCostHelp": "Vincula este gasto a un costo fijo planificado para comparar presupuesto vs real",
-        "quantity": "Cantidad adquirida",
+        "relatedFixedCostNone": "Sin costo fijo",
+        "relatedFixedCostHelp": "Anota a qué costo fijo corresponde este pago.",
+        "quantity": "Cajas o paquetes comprados",
         "createAsset": "Crear un activo con esta compra",
         "assetName": "Nombre del activo",
         "assetLife": "Vida útil (años)",
         "isVariable": "Es un gasto variable (ligado a tratamientos)",
         "expenseCategory": "Tipo de gasto",
-        "expenseCategoryHelp": "Marca como variable los gastos que dependen de tratamientos (materiales, laboratorio, especialistas). Los fijos se comparan contra el presupuesto."
+        "expenseCategoryHelp": "Marca como variable los gastos que dependen de tratamientos (materiales, laboratorio, especialistas). Los fijos se comparan contra el presupuesto.",
+        "weeklyHelp": "Se registra cada 7 días a partir de la fecha del gasto.",
+        "yearlyHelp": "Se registra cada año en la misma fecha.",
+        "generatedHelp": "Este gasto se registró solo porque viene de un gasto recurrente. Para cambiar o detener la repetición, edita el gasto marcado como recurrente.",
+        "quantityHelp": "El inventario aumenta con todas las porciones de cada uno.",
+        "quantityHelpRepeated": "El inventario aumenta con todas las porciones de cada uno. Las compras que se repitan lo aumentan cuando confirmes que llegaron.",
+        "quantityHelpArrival": "El inventario aumenta cuando confirmes que llegó, desde el menú de este gasto en la lista.",
+        "categoryPlaceholder": "Elige una categoría",
+        "subcategoryNone": "Sin subcategoría",
+        "keptLink": "Se conserva como estaba"
       },
       "submit": {
         "create": "Guardar gasto",
         "update": "Actualizar gasto"
-      }
+      },
+      "createDescription": "Registra una compra o un pago de la clínica.",
+      "editDescription": "Cambia los datos de este gasto."
     },
     "alerts": {
       "title": "Alertas",
@@ -115,14 +133,16 @@
       "lowStockTitle": "Insumos con stock bajo",
       "lowStockIndicator": "{current} en inventario · mínimo {minimum}",
       "priceChangesTitle": "Cambios importantes de precio",
-      "priceChangeUp": "+{value}% vs compra anterior",
-      "priceChangeDown": "-{value}% vs compra anterior",
-      "summaryTitle": "{total} alertas · {high} altas · {medium} medias · {low} bajas",
+      "priceChangeUp": "+{value}% contra el precio registrado en Insumos",
+      "priceChangeDown": "-{value}% contra el precio registrado en Insumos",
+      "summaryTitle": "{total, plural, one {# alerta} other {# alertas}} · {high, plural, one {# alta} other {# altas}} · {medium, plural, one {# media} other {# medias}} · {low, plural, one {# baja} other {# bajas}}",
       "severity": {
         "high": "Alta",
         "medium": "Media",
         "low": "Baja"
-      }
+      },
+      "budgetOver": "Este mes vas {percentage}% por encima del presupuesto",
+      "more": "y {count} más en Insumos"
     },
     "charts": {
       "byCategory": {
@@ -139,7 +159,10 @@
     "modals": {
       "delete": {
         "title": "Eliminar gasto",
-        "description": "Se eliminará permanentemente \"{description}\"."
+        "description": "Se eliminará permanentemente \"{description}\".",
+        "recurringNote": "Ya no se repetirá. Los gastos que ya creó se quedan.",
+        "stockNote": "También se restará del inventario lo que sumó.",
+        "assetNote": "El equipo «{name}» seguirá en Activos y en tus costos. Si ya no lo tienes, elimínalo también allá."
       }
     },
     "messages": {
@@ -149,7 +172,14 @@
       "updateSuccess": "Gasto actualizado correctamente.",
       "updateError": "No se pudo actualizar el gasto.",
       "deleteSuccess": "Gasto eliminado.",
-      "deleteError": "No se pudo eliminar el gasto."
+      "deleteError": "No se pudo eliminar el gasto.",
+      "arrived": "{portions, plural, one {Se sumó # porción} other {Se sumaron # porciones}} de {supply} al inventario.",
+      "hiddenByFilters": "No aparece en la lista porque los filtros que tienes puestos lo dejan fuera.",
+      "loadError": "No se pudieron cargar los gastos",
+      "chartsLoadError": "No se pudieron cargar las gráficas y las alertas",
+      "campaignsLoadError": "No se pudieron cargar las campañas",
+      "outdated": "No se pudieron leer los últimos cambios. Lo que ves puede estar atrasado.",
+      "noConnection": "No hay conexión. Revisa tu internet e inténtalo de nuevo."
     },
     "categories": {
       "equipos": "Equipos",
@@ -205,8 +235,31 @@
     },
     "fields": {
       "expense_category": "Tipo de gasto financiero",
-      "expense_category_help": "Clasifica este gasto para análisis financiero preciso",
+      "expense_category_help": "Separa lo que depende de los tratamientos de lo que pagas cada mes.",
       "is_variable": "Gasto variable (ligado a tratamientos)"
+    },
+    "validation": {
+      "supplyNotFound": "Ese insumo ya no está en esta clínica. Elige otro o quita el vínculo.",
+      "fixedCostNotFound": "Ese costo fijo ya no está en esta clínica. Elige otro o quita el vínculo.",
+      "campaignNotFound": "Esa campaña ya no está en esta clínica. Elige otra o quita el vínculo.",
+      "expenseNotFound": "Ese gasto ya no está en esta clínica.",
+      "categoryNotFound": "Esa categoría ya no existe. Elige otra.",
+      "dateRequired": "Elige la fecha del gasto.",
+      "dateInvalid": "Revisa la fecha, sobre todo el año.",
+      "categoryRequired": "Elige una categoría.",
+      "amountInvalid": "Escribe el monto con números.",
+      "amountPositive": "El monto debe ser mayor a 0.",
+      "amountTooLarge": "El monto es demasiado grande.",
+      "quantityRequired": "Escribe cuántas cajas o paquetes compraste.",
+      "wholeNumber": "Escribe un número entero mayor a 0.",
+      "assetNameRequired": "Escribe el nombre del activo.",
+      "assetLifeRequired": "Escribe cuántos años va a durar.",
+      "recurrenceDayInvalid": "Escribe un día entre 1 y 31.",
+      "invalidData": "Revisa los datos del gasto.",
+      "textTooLong": "Ese texto puede tener hasta 500 letras.",
+      "notesTooLong": "Las notas pueden tener hasta 5,000 letras.",
+      "quantityTooLarge": "La cantidad es demasiado grande.",
+      "recurrenceRequired": "Elige cada cuánto se repite."
     }
   }
 }

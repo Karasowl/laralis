@@ -141,8 +141,9 @@ function getCostPerMinute(): Cypress.Chainable<CostPerMinuteSnapshot> {
   })
 }
 
+/** The day of the clinic: at night UTC is already on the next one, and a first visit can not be in the future */
 function todayIsoDate() {
-  return new Date().toISOString().slice(0, 10)
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Mexico_City' }).format(new Date())
 }
 
 function expectedEffectiveMinutes(settings: TimeSettings) {

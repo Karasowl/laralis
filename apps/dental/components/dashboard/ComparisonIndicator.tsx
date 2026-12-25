@@ -2,11 +2,17 @@
 
 import { useTranslations } from 'next-intl'
 import { TrendingUp, TrendingDown } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { usePanelCurrency } from './panel/PanelCurrency'
 
 interface ComparisonIndicatorProps {
+  /** Null when the other period has nothing to compare with. */
   change: number | null
   trend: 'up' | 'down' | 'flat' | null
-  comparisonType: 'previous' | 'last-year'
+  /** Days of the other period, already written in the language of the screen. */
+  dates: string
+  /** The period goes by, so the change is not of the whole number next to it. */
+  untilToday?: boolean
   lowerIsBetter?: boolean
   className?: string
 }
@@ -14,39 +20,40 @@ interface ComparisonIndicatorProps {
 export function ComparisonIndicator({
   change,
   trend,
-  comparisonType,
+  dates,
+  untilToday = false,
   lowerIsBetter = false,
-  className = ''
+  className
 }: ComparisonIndicatorProps) {
-  const t = useTranslations('dashboard')
+  const t = useTranslations('dashboardComponents.periodMetrics')
+  const { formatPercent } = usePanelCurrency()
 
-  if (change === null || trend === null) return null
+  if (change === null || trend === null) {
+    return (
+      <p className={cn('text-xs text-muted-foreground', className)}>
+        {t('nothingToCompare', { dates })}
+      </p>
+    )
+  }
 
   const isFlat = trend === 'flat'
   const isPositive = lowerIsBetter ? trend === 'down' : trend === 'up'
-  const colorClass = isPositive
-    ? 'text-emerald-600 dark:text-emerald-500'
-    : isFlat
-      ? 'text-muted-foreground'
-      : 'text-red-600 dark:text-red-500'
-
-  const comparisonLabel = comparisonType === 'last-year'
-    ? t('vs_previous_year')
-    : t('vs_previous_period')
+  const colorClass = isFlat
+    ? 'text-muted-foreground'
+    : isPositive
+      ? 'text-emerald-700 dark:text-emerald-400'
+      : 'text-red-700 dark:text-red-400'
 
   return (
-    <div className={`flex items-center gap-1 text-sm ${colorClass} ${className}`}>
-      {trend === 'up' ? (
-        <TrendingUp className="h-4 w-4" />
-      ) : trend === 'down' ? (
-        <TrendingDown className="h-4 w-4" />
-      ) : null}
-      <span className="font-medium">
-        {change >= 0 ? '+' : ''}{change.toFixed(1)}%
+    <p className={cn('flex flex-wrap items-center gap-x-1 text-sm', colorClass, className)}>
+      {trend === 'up' && <TrendingUp className="h-4 w-4 shrink-0" aria-hidden="true" />}
+      {trend === 'down' && <TrendingDown className="h-4 w-4 shrink-0" aria-hidden="true" />}
+      <span className="font-medium tabular-nums">
+        {change > 0 ? '+' : ''}{formatPercent(change, 1)}
       </span>
-      <span className="text-muted-foreground text-xs">
-        {comparisonLabel}
+      <span className="text-xs text-muted-foreground">
+        {t(untilToday ? 'comparedUntilToday' : 'comparedWith', { dates })}
       </span>
-    </div>
+    </p>
   )
 }

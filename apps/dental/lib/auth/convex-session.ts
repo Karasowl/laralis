@@ -6,6 +6,8 @@ export type ConvexSessionPayload = {
   userMetadata?: Record<string, unknown>
   workspaceId?: string | null
   clinicId?: string | null
+  /** Nobody asked to be remembered. A session opened before that worked does not say it, and keeps its date. */
+  endsWithBrowser?: boolean
   iat: number
   exp: number
 }

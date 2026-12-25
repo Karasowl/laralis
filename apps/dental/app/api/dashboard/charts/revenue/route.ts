@@ -2,58 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { resolveClinicContext } from '@/lib/clinic'
-import { startOfWeek, format, addDays } from 'date-fns'
-import { es } from 'date-fns/locale'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { getLocale } from 'next-intl/server'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { buildChartPeriods, findBucketKey, type ChartGranularity } from '@/lib/calc/buckets'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
+import { firstActivityDate, resolveAllTimeStart } from '@/lib/calc/period'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 
 export const dynamic = 'force-dynamic'
 
-function monthKey(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-}
-
-function weekKey(d: Date) {
-  const weekStart = startOfWeek(d, { weekStartsOn: 1 }) // Monday
-  return format(weekStart, 'yyyy-MM-dd')
-}
-
-function dayKey(d: Date) {
-  return format(d, 'yyyy-MM-dd')
-}
-
-function biweekKey(d: Date) {
-  const day = d.getDate()
-  const period = day <= 15 ? '01-15' : '16-31'
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${period}`
-}
-
-function monthLabelEs(monthIndex: number) {
-  const labels = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic']
-  return labels[monthIndex]
-}
-
-function formatLabel(key: string, granularity: string): string {
-  if (granularity === 'day') {
-    const date = parseLocalDate(key)
-    return format(date, 'd MMM', { locale: es })
-  } else if (granularity === 'week') {
-    const date = parseLocalDate(key)
-    const endDate = addDays(date, 6)
-    return `${format(date, 'd MMM', { locale: es })}`
-  } else if (granularity === 'biweek') {
-    const [year, month, period] = key.split('-')
-    const monthName = monthLabelEs(parseInt(month) - 1)
-    return period === '01' ? `${monthName} 1-15` : `${monthName} 16-31`
-  } else {
-    // month
-    const [y, m] = key.split('-').map(Number)
-    return monthLabelEs(m - 1)
-  }
-}
+const GRANULARITIES: ChartGranularity[] = ['day', 'week', 'biweek', 'month']
 
 export async function GET(request: NextRequest) {
   try {
@@ -77,13 +37,13 @@ export async function GET(request: NextRequest) {
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'financial_reports.view')
     if (forbidden) return forbidden
 
-    const period = sp.get('period') || 'month'
-    const granularity = sp.get('granularity') || 'month' // day, week, biweek, month
+    const requestedGranularity = sp.get('granularity') as ChartGranularity
+    const granularity = GRANULARITIES.includes(requestedGranularity) ? requestedGranularity : 'month'
     const dateFrom = sp.get('date_from')
     const dateTo = sp.get('date_to')
 
     // Range: last 6 months or custom period
-    const now = new Date()
+    const now = clinicToday()
     let start: Date
     let end: Date
     if (dateFrom && dateTo) {
@@ -118,12 +78,14 @@ export async function GET(request: NextRequest) {
 
     let treatments: any[] = []
     let expenses: any[] = []
+    let firstRecord: string | null = null
 
     if (shouldReturnConvexData('dashboard')) {
       const [convexTreatments, convexExpenses] = await Promise.all([
         listConvexDocumentsByClinic('treatments', clinicId),
         listConvexDocumentsByClinic('expenses', clinicId),
       ])
+      firstRecord = firstActivityDate(convexTreatments, convexExpenses, formatDateToISO(now))
       treatments = convexTreatments.filter((row: any) => {
         const treatmentDate = String(row.treatment_date || '')
         return row.status === 'completed' && treatmentDate >= startISO && treatmentDate <= endISO
@@ -135,7 +97,7 @@ export async function GET(request: NextRequest) {
     } else {
       const { data: treatmentRows, error: tErr } = await supabaseAdmin
         .from('treatments')
-        .select('price_cents, amount_paid_cents, is_paid, treatment_date, status')
+        .select('price_cents, amount_paid_cents, is_paid, is_refunded, treatment_date, status')
         .eq('clinic_id', clinicId)
         .eq('status', 'completed')
         .gte('treatment_date', startISO)
@@ -155,73 +117,22 @@ export async function GET(request: NextRequest) {
       expenses = expenseRows || []
     }
 
-    // Build periods map based on granularity
-    const getKeyForDate = (d: Date): string => {
-      if (granularity === 'day') return dayKey(d)
-      if (granularity === 'week') return weekKey(d)
-      if (granularity === 'biweek') return biweekKey(d)
-      return monthKey(d)
+    const locale = (await getLocale()) === 'en' ? 'en' : 'es'
+    const chartStart = parseLocalDate(resolveAllTimeStart(startISO, { today: formatDateToISO(now), firstRecord }))
+    const periods = buildChartPeriods(chartStart, end, granularity, locale)
+    const totals = new Map(periods.map(period => [period.key, { revenue: 0, expenses: 0 }]))
+
+    for (const treatment of treatments) {
+      const key = findBucketKey(periods, String(treatment.treatment_date || '').slice(0, 10))
+      if (key) totals.get(key)!.revenue += collectedRevenueCents(treatment)
+    }
+    for (const expense of expenses) {
+      const key = findBucketKey(periods, String(expense.expense_date || '').slice(0, 10))
+      if (key) totals.get(key)!.expenses += expense.amount_cents || 0
     }
 
-    const periods: string[] = []
-    const cursor = new Date(start)
-
-    // Generate all periods in range
-    if (granularity === 'day') {
-      while (cursor <= end) {
-        periods.push(dayKey(cursor))
-        cursor.setDate(cursor.getDate() + 1)
-      }
-    } else if (granularity === 'week') {
-      const weekStart = startOfWeek(cursor, { weekStartsOn: 1 })
-      cursor.setTime(weekStart.getTime())
-      while (cursor <= end) {
-        periods.push(weekKey(cursor))
-        cursor.setDate(cursor.getDate() + 7)
-      }
-    } else if (granularity === 'biweek') {
-      // Generate biweekly periods
-      cursor.setDate(1) // Start at beginning of month
-      while (cursor <= end) {
-        periods.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-01-15`)
-        periods.push(`${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}-16-31`)
-        cursor.setMonth(cursor.getMonth() + 1)
-      }
-    } else {
-      // Monthly
-      cursor.setDate(1)
-      while (cursor <= end) {
-        periods.push(monthKey(cursor))
-        cursor.setMonth(cursor.getMonth() + 1)
-      }
-    }
-
-    const revenueByPeriod: Record<string, number> = Object.fromEntries(periods.map(k => [k, 0]))
-    const expensesByPeriod: Record<string, number> = Object.fromEntries(periods.map(k => [k, 0]))
-
-    for (const t of treatments) {
-      if (!t.treatment_date) continue
-      const d = parseLocalDate(t.treatment_date as string)
-      if (Number.isNaN(d.getTime())) continue
-      const k = getKeyForDate(d)
-      if (k in revenueByPeriod) revenueByPeriod[k] += collectedRevenueCents(t)
-    }
-
-    for (const ex of expenses) {
-      if (!ex.expense_date) continue
-      const d = parseLocalDate(ex.expense_date as string)
-      if (Number.isNaN(d.getTime())) continue
-      const k = getKeyForDate(d)
-      if (k in expensesByPeriod) expensesByPeriod[k] += (ex.amount_cents || 0)
-    }
-
-    const result = periods.map(k => {
-      return {
-        month: formatLabel(k, granularity),
-        revenue: revenueByPeriod[k] || 0,
-        expenses: expensesByPeriod[k] || 0,
-      }
-    })
+    // `month` is the label of the period, the name that the chart expects
+    const result = periods.map(period => ({ month: period.label, ...totals.get(period.key)! }))
 
     return NextResponse.json({ revenue: result })
   } catch (err: any) {

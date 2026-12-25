@@ -1,6 +1,6 @@
 import { v } from 'convex/values'
 import { mutation } from './_generated/server'
-import { advanceNextDue } from './lib/recurringDates'
+import { addDays, addMonthsPgStyle, daysInMonth } from './lib/recurringDates'
 
 /**
  * Convex port of the Postgres RPC `process_recurring_expenses`
@@ -8,12 +8,32 @@ import { advanceNextDue } from './lib/recurringDates'
  *
  * Generates ONE expense per due recurring template per invocation and advances
  * the template's next_recurrence_date by exactly ONE period (no catch-up loop),
- * matching the SQL behavior 1:1. Only reached on the Convex-only write path
+ * like the SQL did. Only reached on the Convex-only write path
  * (DATA_WRITE_MODE_EXPENSES=convex); in 'dual' the Supabase RPC + runtime mirror
  * already generate the rows, so the cron route must NOT also call this.
  */
 
 type Doc = Record<string, any>
+
+/**
+ * Due date that follows `from`. The day is taken from the template every time, so an
+ * expense of day 31 falls on February 28 and goes back to March 31. The SQL version
+ * kept the 28 for ever.
+ */
+export function nextDueDate(
+  from: string,
+  interval: string | null | undefined,
+  recurrenceDay: number | null | undefined,
+  expenseDate: string
+): string {
+  if (interval === 'weekly') return addDays(from, 7)
+
+  const target = addMonthsPgStyle(from, interval === 'yearly' ? 12 : 1)
+  const [year, month] = target.split('-').map(Number)
+  const chosenDay = interval === 'monthly' && recurrenceDay ? recurrenceDay : Number(expenseDate.slice(8, 10))
+  const day = Math.min(chosenDay, daysInMonth(year, month))
+  return `${target.slice(0, 8)}${String(day).padStart(2, '0')}`
+}
 
 function assertSecret(secret: string) {
   const expected = process.env.CONVEX_AUTH_BRIDGE_SECRET
@@ -78,21 +98,24 @@ export const processDue = mutation({
         description: tpl.description ?? null,
         amount_cents: tpl.amount_cents,
         vendor: tpl.vendor ?? null,
-        invoice_number: tpl.invoice_number ?? null,
+        // Each payment has its own invoice
+        invoice_number: null,
         is_recurring: false,
         is_variable: tpl.is_variable ?? false,
         expense_category: tpl.expense_category ?? null,
         campaign_id: tpl.campaign_id ?? null,
         related_supply_id: tpl.related_supply_id ?? null,
         quantity: tpl.quantity ?? null,
-        notes: `${tpl.notes ?? ''} [Auto-generated from recurring expense]`,
+        notes: tpl.notes ?? null,
         parent_expense_id: tpl.id ?? tpl.legacyId,
         // DB-default columns set explicitly to keep the Supabase row shape 1:1.
         is_paid: true,
         payment_method: null,
         related_asset_id: null,
-        related_fixed_cost_id: null,
+        related_fixed_cost_id: tpl.related_fixed_cost_id ?? null,
         auto_processed: false,
+        // Its boxes enter the stock when somebody says that they arrived
+        arrival_pending: Boolean(tpl.related_supply_id && tpl.quantity),
         recurrence_interval: null,
         recurrence_day: null,
         next_recurrence_date: null,
@@ -106,11 +129,11 @@ export const processDue = mutation({
       expenseIds.push(childLegacyId)
       count++
 
-      // Advance the template exactly ONE period (replicates the SQL CASE).
-      const nextDue = advanceNextDue(
+      // Advance the template exactly ONE period.
+      const nextDue = nextDueDate(
         periodDate,
         tpl.recurrence_interval,
-        tpl.recurrence_day ?? null,
+        tpl.recurrence_day,
         String(tpl.expense_date ?? periodDate).slice(0, 10)
       )
       await ctx.db.patch(tpl._id, {

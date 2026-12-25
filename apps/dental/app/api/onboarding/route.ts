@@ -14,14 +14,14 @@ export const dynamic = 'force-dynamic'
 
 const onboardingSchema = z.object({
   workspace: z.object({
-    name: z.string().min(1),
-    description: z.string().optional(),
+    name: z.string().trim().min(1),
+    description: z.string().trim().optional(),
   }),
   clinic: z.object({
-    name: z.string().min(1),
-    address: z.string().optional(),
-    phone: z.string().optional(),
-    email: z.string().email().or(z.literal('')).optional(),
+    name: z.string().trim().min(1),
+    address: z.string().trim().optional(),
+    phone: z.string().trim().optional(),
+    email: z.string().trim().email().or(z.literal('')).optional(),
   }),
 });
 
@@ -54,17 +54,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.info('[onboarding] User authenticated:', {
-      userId: user.id,
-      email: user.email,
-      workspaceName: workspace.name,
-      clinicName: clinic.name
-    });
-
     // Generate slug from workspace name
     const generateSlug = (name: string) => {
       return name
         .toLowerCase()
+        // "Clínica Ñandú" is clinica-nandu, not cl-nica-and
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .substring(0, 50);

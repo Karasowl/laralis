@@ -109,11 +109,13 @@
       },
       "services": {
         "mostProfitable": "Servicios más rentables",
-        "growthOpportunities": "Oportunidades de crecimiento",
+        "growthOpportunities": "Servicios que más dejan por tratamiento",
         "highPotential": "Alto potencial",
         "treatments": "tratamientos",
-        "potential": "potencial",
-        "serviceId": "Servicio {id}"
+        "potential": "ganancia promedio por tratamiento",
+        "serviceId": "Servicio {id}",
+        "treatmentCount": "{count, plural, one {# tratamiento} other {# tratamientos}}",
+        "empty": "No hay servicios que mostrar en este período"
       },
       "patients": {
         "title": "Pacientes",

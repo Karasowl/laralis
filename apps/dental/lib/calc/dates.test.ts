@@ -92,6 +92,18 @@ describe('dates.ts - Working Days Calculations', () => {
       expect(result.workingDays).toBe(20) // 28 - 8 weekend days
     })
 
+    it('should count a past month as fully elapsed and a future one as not started', () => {
+      const pattern = getDefaultWorkingDaysConfig().manual
+      const now = new Date()
+      const past = calculateWorkingDaysInMonth(now.getFullYear() - 1, now.getMonth() + 1, pattern)
+      const future = calculateWorkingDaysInMonth(now.getFullYear() + 1, now.getMonth() + 1, pattern)
+
+      expect(past.elapsedDays).toBe(past.totalDays)
+      expect(past.remainingWorkingDays).toBe(0)
+      expect(future.elapsedDays).toBe(0)
+      expect(future.remainingWorkingDays).toBe(future.workingDays)
+    })
+
     it('should calculate elapsed days correctly', () => {
       const pattern = getDefaultWorkingDaysConfig().manual
       const today = new Date()
@@ -293,6 +305,78 @@ describe('dates.ts - Working Days Calculations', () => {
       expect(result!.confidence).toBeLessThanOrEqual(100)
     })
 
+    it('should count worked days, not treatments', () => {
+      // 1 November 2025 is a Saturday. The clinic opened one Saturday in two months
+      // and saw six patients that day.
+      const mondays = ['2025-09-08', '2025-09-15', '2025-09-22', '2025-09-29', '2025-10-06', '2025-10-13', '2025-10-20', '2025-10-27']
+      const treatments: TreatmentRecord[] = [
+        ...mondays.map(treatment_date => ({ treatment_date })),
+        ...Array.from({ length: 6 }, () => ({ treatment_date: '2025-10-11' })),
+      ]
+
+      const result = detectWorkingDayPattern(treatments, 60, referenceDate)
+
+      expect(result!.sampleSize).toBe(14)
+      expect(result!.pattern.monday).toBe(1)
+      // Saturdays since the first treatment, from September 13 to November 1
+      expect(result!.pattern.saturday).toBeCloseTo(1 / 8, 5)
+      expect(patternToBoolean(result!.pattern)).toMatchObject({ monday: true, saturday: false })
+    })
+
+    it('should not count the weeks before a new clinic opened as closed days', () => {
+      // Open from Monday 13 October 2025, Monday to Friday
+      const days = [13, 14, 15, 16, 17, 20, 21, 22, 23, 24, 27, 28, 29, 30, 31]
+      const treatments: TreatmentRecord[] = days.map(day => ({ treatment_date: `2025-10-${day}` }))
+
+      const result = detectWorkingDayPattern(treatments, 60, referenceDate)
+
+      expect(patternToBoolean(result!.pattern)).toEqual({
+        monday: true, tuesday: true, wednesday: true, thursday: true, friday: true, saturday: false, sunday: false,
+      })
+    })
+
+    it('should not count the weeks of vacation as closed days', () => {
+      // Every Monday and Tuesday, closed from September 22 to October 17
+      const treatments: TreatmentRecord[] = [
+        '2025-09-08', '2025-09-09', '2025-09-15', '2025-09-16', '2025-10-20', '2025-10-21', '2025-10-27', '2025-10-28',
+      ].map(treatment_date => ({ treatment_date }))
+
+      expect(detectWorkingDayPattern(treatments, 60, referenceDate)!.pattern).toMatchObject({ monday: 1, tuesday: 1, friday: 0 })
+    })
+
+    it('should count every week when the clinic only opens one week a month', () => {
+      const treatments: TreatmentRecord[] = ['2025-09-08', '2025-09-09', '2025-09-10', '2025-10-06', '2025-10-07', '2025-10-08']
+        .map(treatment_date => ({ treatment_date }))
+
+      // Two Mondays with patients of eight
+      expect(detectWorkingDayPattern(treatments, 60, referenceDate)!.pattern.monday).toBe(0.25)
+    })
+
+    it('should wait two weeks before saying which days a new clinic opens', () => {
+      // Opened on Thursday 30: Monday to Wednesday have not come yet, they are not closed days
+      const treatments: TreatmentRecord[] = Array.from({ length: 10 }, (_, index) => ({
+        treatment_date: index % 2 === 0 ? '2025-10-30' : '2025-10-31',
+      }))
+      expect(detectWorkingDayPattern(treatments, 60, referenceDate)).toBeNull()
+    })
+
+    it('should never report more than 100% frequency or confidence', () => {
+      const treatments: TreatmentRecord[] = Array.from({ length: 40 }, (_, index) => ({
+        treatment_date: index % 2 === 0 ? '2025-10-13' : '2025-10-27',
+      }))
+
+      const result = detectWorkingDayPattern(treatments, 60, referenceDate)
+
+      expect(Math.max(...Object.values(result!.pattern))).toBeLessThanOrEqual(1)
+      expect(result!.confidence).toBeLessThanOrEqual(100)
+    })
+
+    it('should ignore treatments dated after the reference day', () => {
+      const treatments: TreatmentRecord[] = Array.from({ length: 6 }, () => ({ treatment_date: '2025-11-09' }))
+
+      expect(detectWorkingDayPattern(treatments, 60, referenceDate)).toBeNull()
+    })
+
     it('should filter old treatments outside lookback window', () => {
       const oldTreatments: TreatmentRecord[] = [
         { treatment_date: '2024-01-01' },
@@ -378,6 +462,23 @@ describe('dates.ts - Working Days Calculations', () => {
       expect(result.monday).toBe(true)
       expect(result.friday).toBe(true)
       expect(result.sunday).toBe(false)
+    })
+
+    it('should use manual when no weekday reaches half of its dates', () => {
+      const { manual } = getDefaultWorkingDaysConfig()
+      const result = getEffectivePattern({
+        manual,
+        detected: {
+          pattern: { monday: 0.33, tuesday: 0.44, wednesday: 0.33, thursday: 0.375, friday: 0.375, saturday: 0, sunday: 0 },
+          confidence: 78,
+          sampleSize: 32,
+          lastUpdated: new Date().toISOString()
+        },
+        useHistorical: true
+      })
+
+      // A clinic with patients is never a clinic without working days
+      expect(result).toEqual(manual)
     })
 
     it('should use manual when confidence < 60%', () => {

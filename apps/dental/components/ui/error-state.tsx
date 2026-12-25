@@ -183,7 +183,7 @@ export function ErrorState({
                   {content.showRetry && <RefreshCw className="h-4 w-4 mr-2" />}
                   {content.goHome && <Home className="h-4 w-4 mr-2" />}
                   {content.goBack && <ArrowLeft className="h-4 w-4 mr-2" />}
-                  {content.actionLabel}
+                  <span>{content.actionLabel}</span>
                 </Button>
               )}
             </div>

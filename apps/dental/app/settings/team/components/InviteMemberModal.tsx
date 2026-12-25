@@ -1,330 +1,167 @@
-'use client';
+'use client'
 
-import { useEffect, useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Loader2, Send } from 'lucide-react';
-import { toast } from 'sonner';
-import { useInvitations } from '@/hooks/use-invitations';
-import { useCustomRoles } from '@/hooks/use-custom-roles';
-import { useWorkspace } from '@/contexts/workspace-context';
-import { useCurrentClinic } from '@/hooks/use-current-clinic';
-import { WORKSPACE_ROLES, CLINIC_ROLES } from '@/lib/permissions/types';
-import type { Role, PermissionMap, RoleScope } from '@/lib/permissions/types';
-import { PermissionMatrix } from './PermissionMatrix';
-
-const inviteSchema = z.object({
-  email: z.string().email(),
-  role: z.string().min(1),
-  message: z.string().max(500).optional(),
-});
-
-type InviteFormData = z.infer<typeof inviteSchema>;
+import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Loader2, UserPlus } from 'lucide-react'
+import { toast } from 'sonner'
+import { z } from 'zod'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import { useInvitations } from '@/hooks/use-invitations'
+import type { RoleScope } from '@/lib/permissions/types'
+import { AccessFields, type Access } from './AccessFields'
+import { ClinicPicker } from './ClinicPicker'
+import { InviteLink } from './InviteLink'
 
 interface InviteMemberModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  scope: 'workspace' | 'clinic';
-  onSuccess?: () => void;
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  scope: RoleScope
+  /** The clinic of the invitation when it is for a clinic. */
+  clinicId?: string
+  /** The invitation exists. The dialog stays open to share its link. */
+  onCreated: () => void
 }
 
-export function InviteMemberModal({
-  open,
-  onOpenChange,
-  scope,
-  onSuccess,
-}: InviteMemberModalProps) {
-  const t = useTranslations('team');
-  const { createInvitation } = useInvitations();
-  const { roles: customRoles } = useCustomRoles(scope);
-  const { clinics } = useWorkspace();
-  const { currentClinic } = useCurrentClinic();
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [customRoleId, setCustomRoleId] = useState<string | null>(null);
-  const [customPermissions, setCustomPermissions] = useState<PermissionMap | null>(null);
-  const [clinicIds, setClinicIds] = useState<string[]>([]);
+const emailSchema = z.string().trim().email()
+const newAccess = (scope: RoleScope): Access => ({
+  role: scope === 'workspace' ? 'editor' : 'assistant',
+  customRoleId: null,
+  permissions: null,
+})
 
-  const {
-    register,
-    handleSubmit,
-    reset,
-    setValue,
-    watch,
-    formState: { errors },
-  } = useForm<InviteFormData>({
-    resolver: zodResolver(inviteSchema),
-    defaultValues: {
-      email: '',
-      role: scope === 'workspace' ? 'editor' : 'doctor',
-      message: '',
-    },
-  });
-
-  const selectedRole = watch('role');
-  const selectedCustomRole = useMemo(
-    () => customRoles.find((roleItem) => roleItem.id === customRoleId) || null,
-    [customRoles, customRoleId]
-  );
-
-  const allClinicsSelected = scope === 'workspace' && clinicIds.length === 0;
+export function InviteMemberModal({ open, onOpenChange, scope, clinicId, onCreated }: InviteMemberModalProps) {
+  const t = useTranslations('team')
+  const { createInvitation } = useInvitations({ load: false })
+  const [email, setEmail] = useState('')
+  const [emailError, setEmailError] = useState(false)
+  const [message, setMessage] = useState('')
+  const [access, setAccess] = useState<Access>(() => newAccess(scope))
+  const [clinicIds, setClinicIds] = useState<string[]>([])
+  const [saving, setSaving] = useState(false)
+  const [link, setLink] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!open) return;
-    if (scope === 'clinic' && currentClinic?.id) {
-      setClinicIds([currentClinic.id]);
-    } else if (scope === 'workspace') {
-      setClinicIds([]);
+    if (!open) return
+    setEmail('')
+    setEmailError(false)
+    setMessage('')
+    setAccess(newAccess(scope))
+    setClinicIds(scope === 'clinic' && clinicId ? [clinicId] : [])
+    setLink(null)
+  }, [open, scope, clinicId])
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!emailSchema.safeParse(email).success) {
+      setEmailError(true)
+      document.getElementById('invite-email')?.focus()
+      return
     }
-  }, [open, scope, currentClinic?.id]);
-
-  useEffect(() => {
-    if (selectedCustomRole?.base_role) {
-      setValue('role', selectedCustomRole.base_role as Role);
-    }
-  }, [selectedCustomRole, setValue]);
-
-  const roles = scope === 'workspace'
-    ? Object.entries(WORKSPACE_ROLES).filter(
-        ([key]) => key !== 'owner' && key !== 'super_admin'
-      )
-    : Object.entries(CLINIC_ROLES);
-
-  const toggleAllClinics = (checked: boolean) => {
-    if (checked) {
-      setClinicIds([]);
-    } else {
-      setClinicIds(clinics.map((clinic) => clinic.id));
-    }
-  };
-
-  const toggleClinic = (clinicId: string, checked: boolean) => {
-    setClinicIds((prev) => {
-      const next = checked ? [...prev, clinicId] : prev.filter((id) => id !== clinicId);
-      if (scope === 'clinic' && next.length === 0 && currentClinic?.id) {
-        return [currentClinic.id];
-      }
-      return next.length === 0 ? prev : next;
-    });
-  };
-
-  const onSubmit = async (data: InviteFormData) => {
-    setIsSubmitting(true);
-
+    setSaving(true)
     const result = await createInvitation({
-      email: data.email,
-      role: data.role as Role,
-      scope: scope as RoleScope,
+      email,
+      role: access.role,
+      scope,
       clinic_ids: clinicIds,
-      custom_permissions: customPermissions || undefined,
-      custom_role_id: customRoleId || null,
-      message: data.message || undefined,
-    });
-
-    setIsSubmitting(false);
-
-    if (result.success) {
-      toast.success(t('invite.success'));
-      reset();
-      onSuccess?.();
-    } else {
-      toast.error(result.error || t('invite.error'));
+      custom_permissions: access.permissions,
+      custom_role_id: access.customRoleId,
+      message: message.trim() || undefined,
+    })
+    setSaving(false)
+    if (!result.success) {
+      toast.error(result.error)
+      return
     }
-  };
-
-  const handleOpenChange = (newOpen: boolean) => {
-    if (!newOpen) {
-      reset();
-      setCustomRoleId(null);
-      setCustomPermissions(null);
-      setClinicIds([]);
-    }
-    onOpenChange(newOpen);
-  };
+    setLink(result.data.invite_path)
+    onCreated()
+  }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-[95vw] overflow-y-auto sm:max-w-3xl">
+    <Dialog open={open} onOpenChange={(next) => !saving && onOpenChange(next)}>
+      <DialogContent className="max-h-[85dvh] max-w-[95vw] overflow-y-auto p-4 sm:max-w-3xl sm:p-6">
         <DialogHeader>
-          <DialogTitle>{t('invite.title')}</DialogTitle>
-          <DialogDescription>{t('invite.description')}</DialogDescription>
+          <DialogTitle>{t(link ? 'invite.link.title' : 'invite.title')}</DialogTitle>
+          <DialogDescription>{t(link ? 'invite.link.description' : 'invite.description')}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="email">{t('invite.email')}</Label>
-            <Input
-              id="email"
-              type="email"
-              placeholder={t('invite.emailPlaceholder')}
-              {...register('email')}
-              className={errors.email ? 'border-destructive' : ''}
-            />
-            {errors.email && (
-              <p className="text-sm text-destructive">{t('invite.invalidEmail')}</p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="role">{t('invite.role')}</Label>
-            <Select
-              value={selectedRole}
-              onValueChange={(value) => setValue('role', value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t('invite.selectRole')} />
-              </SelectTrigger>
-              <SelectContent>
-                {roles.map(([key, value]) => (
-                  <SelectItem key={key} value={key}>
-                    <div className="flex flex-col">
-                      <span>{t(`roles.${key}`)}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {value.description}
-                      </span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-2">
-            <Label>{t('customRoles.customRole')}</Label>
-            <Select
-              value={customRoleId || 'none'}
-              onValueChange={(value) =>
-                setCustomRoleId(value === 'none' ? null : value)
-              }
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t('customRoles.selectRole')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">{t('customRoles.none')}</SelectItem>
-                {customRoles.map((roleItem) => (
-                  <SelectItem key={roleItem.id} value={roleItem.id}>
-                    {roleItem.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          {scope === 'workspace' && clinics.length > 0 && (
+        {link ? (
+          <>
+            <InviteLink path={link} email={email.trim()} />
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                {t('common.close')}
+              </Button>
+            </DialogFooter>
+          </>
+        ) : (
+          <form onSubmit={submit} noValidate className="space-y-4">
             <div className="space-y-2">
-              <Label>{t('allowedClinics.title')}</Label>
-              <div className="flex items-center gap-2">
-                <Checkbox
-                  checked={allClinicsSelected}
-                  onCheckedChange={(value) => toggleAllClinics(Boolean(value))}
-                />
-                <span className="text-sm">{t('allowedClinics.all')}</span>
-              </div>
-              {!allClinicsSelected && (
-                <div className="space-y-2 rounded-md border border-border/70 p-3">
-                  {clinics.map((clinic) => (
-                    <label key={clinic.id} className="flex items-center gap-2 text-sm">
-                      <Checkbox
-                        checked={clinicIds.includes(clinic.id)}
-                        onCheckedChange={(value) => toggleClinic(clinic.id, Boolean(value))}
-                      />
-                      <span>{clinic.name}</span>
-                    </label>
-                  ))}
-                </div>
+              <Label htmlFor="invite-email">{t('invite.email')}</Label>
+              <Input
+                id="invite-email"
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                placeholder={t('invite.emailPlaceholder')}
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value)
+                  setEmailError(false)
+                }}
+                aria-invalid={emailError}
+                aria-describedby={emailError ? 'invite-email-error' : undefined}
+                className={emailError ? 'border-destructive' : ''}
+              />
+              {emailError && (
+                <p id="invite-email-error" className="text-sm text-destructive">
+                  {t('invite.invalidEmail')}
+                </p>
               )}
             </div>
-          )}
 
-          {scope === 'clinic' && clinics.length > 0 && (
+            <ClinicPicker
+              legend={t(scope === 'clinic' ? 'clinics.assignClinics' : 'allowedClinics.title')}
+              hint={scope === 'clinic' ? t('clinics.assignClinicsHint') : undefined}
+              value={clinicIds}
+              onChange={setClinicIds}
+              allowAll={scope === 'workspace'}
+            />
+            <AccessFields scope={scope} value={access} onChange={setAccess} />
+
             <div className="space-y-2">
-              <Label>{t('clinics.assignClinics')}</Label>
-              <div className="space-y-2 rounded-md border border-border/70 p-3">
-                {clinics.map((clinic) => (
-                  <label key={clinic.id} className="flex items-center gap-2 text-sm">
-                    <Checkbox
-                      checked={clinicIds.includes(clinic.id)}
-                      onCheckedChange={(value) => toggleClinic(clinic.id, Boolean(value))}
-                    />
-                    <span>{clinic.name}</span>
-                  </label>
-                ))}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {t('clinics.assignClinicsHint')}
-              </p>
+              <Label htmlFor="invite-message">
+                {t('invite.message')} <span className="text-xs text-muted-foreground">({t('invite.optional')})</span>
+              </Label>
+              <Textarea
+                id="invite-message"
+                placeholder={t('invite.messagePlaceholder')}
+                rows={3}
+                maxLength={500}
+                value={message}
+                onChange={(event) => setMessage(event.target.value)}
+              />
             </div>
-          )}
 
-          <div className="space-y-2">
-            <Label>{t('permissions.customize')}</Label>
-            <p className="text-xs text-muted-foreground">
-              {t('permissions.customizeHint')}
-            </p>
-            <PermissionMatrix
-              baseRole={(selectedCustomRole?.base_role || selectedRole) as any}
-              scope={scope}
-              overrides={customPermissions}
-              onChange={setCustomPermissions}
-            />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="message">
-              {t('invite.message')}{' '}
-              <span className="text-muted-foreground text-xs">
-                ({t('invite.optional')})
-              </span>
-            </Label>
-            <Textarea
-              id="message"
-              placeholder={t('invite.messagePlaceholder')}
-              rows={3}
-              {...register('message')}
-            />
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" disabled={isSubmitting} className="gap-2">
-              {isSubmitting ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-              {t('invite.send')}
-            </Button>
-          </DialogFooter>
-        </form>
+            <DialogFooter className="gap-2 sm:gap-0">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+                ) : (
+                  <UserPlus className="mr-2 h-4 w-4" aria-hidden />
+                )}
+                <span>{t('invite.create')}</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
-  );
+  )
 }

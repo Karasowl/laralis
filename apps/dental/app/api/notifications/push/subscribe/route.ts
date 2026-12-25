@@ -100,6 +100,24 @@ async function upsertPushSubscriptionInConvex(
   return { created: true, id }
 }
 
+/** Devices of this person that get the alerts of this clinic. A browser only knows that it gets some. */
+export async function GET() {
+  try {
+    const context = await resolveClinicContext({ cookieStore: cookies() })
+    if ('error' in context) {
+      return NextResponse.json({ error: context.error.message }, { status: context.error.status })
+    }
+    const rows = (await listConvexDocumentsByClinic('push_subscriptions', context.clinicId)) as Array<Record<string, unknown>>
+    const endpoints = rows
+      .filter((row) => row.user_id === context.userId && row.is_active === true)
+      .map((row) => row.endpoint)
+    return NextResponse.json({ endpoints })
+  } catch (err) {
+    console.error('[Push Subscribe] Could not read the subscriptions:', err)
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+  }
+}
+
 /**
  * POST /api/notifications/push/subscribe
  *

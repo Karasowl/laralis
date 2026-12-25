@@ -1,8 +1,36 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
+import plugin from "tailwindcss/plugin";
+
+// Colours that carry text on top. In dark mode the same blue cannot be light enough to read as a link
+// and dark enough to have white letters over it, so what is filled has its own tone.
+const fills = {
+  primary: {
+    DEFAULT: "hsl(var(--primary-fill))",
+    foreground: "hsl(var(--primary-foreground))",
+  },
+  destructive: {
+    DEFAULT: "hsl(var(--destructive-fill))",
+    foreground: "hsl(var(--destructive-foreground))",
+  },
+};
+
+// The screens write good, warning and bad numbers with these tones, and in light mode they were too pale
+// to read in small letters. Only the text changes: each one takes the next darker tone (see base.css).
+const readable = (name: string) => `rgb(var(--text-${name}) / <alpha-value>)`;
+const texts = {
+  emerald: { 600: readable("emerald") },
+  green: { 600: readable("green") },
+  amber: { 600: readable("amber") },
+  yellow: { 600: readable("yellow") },
+  orange: { 600: readable("orange") },
+  red: { 500: readable("red") },
+};
 
 const config: Config = {
   darkMode: ["class"],
+  // A finger does not hover: without this, what was tapped stayed painted as if the mouse were over it
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -52,6 +80,11 @@ const config: Config = {
           foreground: "hsl(var(--card-foreground))",
         },
       },
+      // Without it every line without a colour was almost white, also in dark mode
+      borderColor: { DEFAULT: "hsl(var(--border))" },
+      backgroundColor: fills,
+      textColor: texts,
+      gradientColorStops: fills,
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
@@ -117,7 +150,15 @@ const config: Config = {
       },
     },
   },
-  plugins: [animate],
+  plugins: [
+    animate,
+    plugin(({ addVariant }) => {
+      // For what is used with a finger: phones and tablets of any width
+      addVariant("touch", "@media (pointer: coarse)");
+      // A phone with the keyboard open or held sideways, and any screen with very large letters
+      addVariant("short", "@media (max-height: 30em)");
+    }),
+  ],
 };
 
 export default config;

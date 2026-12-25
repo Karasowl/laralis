@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
 export const dynamic = 'force-dynamic'
@@ -9,7 +9,8 @@ import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { collectedRevenueCents } from '@/lib/calc/metrics'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { elapsedDaysPeriod, firstActivityDate, firstRecordDate, plannedCostsPeriod } from '@/lib/calc/period'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 type ImportedRecord = Record<string, any>
 
@@ -54,7 +55,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const { period = 'month', from, to } = parsed.data
     const clinicId = context.clinicId
-    const now = new Date()
+    const now = clinicToday()
 
     let rangeStart: Date
     let rangeEnd: Date
@@ -63,19 +64,22 @@ export const GET = withPermission('financial_reports.view', async (request, cont
       rangeStart = parseLocalDate(from)
       rangeEnd = parseLocalDate(to)
     } else {
+      // Whole, like the filters of the dashboard: the same treatments in both screens
       switch (period) {
         case 'quarter':
           rangeStart = startOfQuarter(now)
+          rangeEnd = new Date(rangeStart.getFullYear(), rangeStart.getMonth() + 3, 0)
           break
         case 'year':
           rangeStart = startOfYear(now)
+          rangeEnd = new Date(rangeStart.getFullYear(), 11, 31)
           break
         case 'month':
         default:
           rangeStart = startOfMonth(now)
+          rangeEnd = new Date(rangeStart.getFullYear(), rangeStart.getMonth() + 1, 0)
           break
       }
-      rangeEnd = now
     }
 
     if (Number.isNaN(rangeStart.getTime()) || Number.isNaN(rangeEnd.getTime())) {
@@ -85,12 +89,16 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     const startISO = formatISO(rangeStart)
     const endISO = formatISO(rangeEnd)
 
-    const millisecondsPerDay = 24 * 60 * 60 * 1000
-    const days = Math.max(1, Math.ceil((rangeEnd.getTime() - rangeStart.getTime() + millisecondsPerDay) / millisecondsPerDay))
+    const todayISO = formatISO(now)
+    const countDays = (from: string, to: string) =>
+      Math.max(1, Math.round((parseLocalDate(to).getTime() - parseLocalDate(from).getTime()) / 86_400_000) + 1)
 
     if (shouldReturnConvexData('treatments')) {
-      const convexTreatments = (await listConvexDocumentsByClinic('treatments', clinicId, 10000))
-        .map((row: ImportedRecord) => normalizeConvexRecord(row))
+      const [treatmentRows, expenseRows] = await Promise.all([
+        listConvexDocumentsByClinic('treatments', clinicId, 10000),
+        listConvexDocumentsByClinic('expenses', clinicId, 10000),
+      ])
+      const convexTreatments = treatmentRows.map((row: ImportedRecord) => normalizeConvexRecord(row))
 
       // Replicate Supabase filters: status === 'completed' and treatment_date within [startISO, endISO]
       // (treatment_date is YYYY-MM-DD so lexicographic comparison matches gte/lte semantics)
@@ -103,16 +111,36 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
       const totalCents = completedPaid.reduce((sum, row: any) => sum + collectedRevenueCents(row), 0)
       const count = completedPaid.length
-      const averageDailyCents = Math.round(totalCents / days)
+      const completedDates = convexTreatments
+        .filter(row => row.status === 'completed')
+        .map(row => String(row.treatment_date || '').slice(0, 10))
+      // Days that have not come yet, or before the first patient, do not lower the average
+      const elapsed = elapsedDaysPeriod({ from: startISO, to: endISO }, {
+        today: todayISO,
+        firstRecord: firstRecordDate(completedDates, todayISO),
+        workedToday: completedDates.includes(todayISO),
+      })
+      const planned = plannedCostsPeriod({ from: startISO, to: endISO }, {
+        today: todayISO,
+        // The same first record as the planned costs of the dashboard
+        firstRecord: firstActivityDate(convexTreatments, expenseRows, todayISO),
+      })
+      const days = countDays(elapsed.from, elapsed.to)
 
       return NextResponse.json({
         data: {
           clinicId,
           period,
           range: { from: startISO, to: endISO },
+          // From this day the clinic has fixed costs to pay
+          active_from: planned.from,
+          // Days of the range that already happened, to measure the pace
+          elapsed_from: elapsed.from,
+          elapsed_to: elapsed.to,
+          worked_days: new Set(completed.map(row => String(row.treatment_date).slice(0, 10))).size,
           total_cents: totalCents,
           completed_count: count,
-          average_daily_cents: averageDailyCents,
+          average_daily_cents: Math.round(totalCents / days),
           days,
         },
       })
@@ -120,7 +148,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const { data: treatments, error } = await supabaseAdmin
       .from('treatments')
-      .select('price_cents, amount_paid_cents, is_paid, treatment_date, status')
+      .select('price_cents, amount_paid_cents, is_paid, is_refunded, treatment_date, status')
       .eq('clinic_id', clinicId)
       .eq('status', 'completed')
       .gte('treatment_date', startISO)
@@ -136,7 +164,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
 
     const totalCents = completedPaid.reduce((sum, row: any) => sum + collectedRevenueCents(row), 0)
     const count = completedPaid.length
-
+    const days = countDays(startISO, endISO)
     const averageDailyCents = Math.round(totalCents / days)
 
     return NextResponse.json({

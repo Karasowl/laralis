@@ -1,17 +1,22 @@
 'use client'
 
-import { useMemo, useCallback } from 'react'
+import { useMemo } from 'react'
 import { useTranslations, useLocale } from 'next-intl'
+import { PackageCheck } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { ActionDropdown, createDeleteAction, createEditAction } from '@/components/ui/ActionDropdown'
 import { type Column } from '@/components/ui/DataTable'
-import { type ExpenseWithRelations, EXPENSE_CATEGORIES, EXPENSE_SUBCATEGORIES } from '@/lib/types/expenses'
+import { type ExpenseWithRelations } from '@/lib/types/expenses'
 import { formatCurrency } from '@/lib/money'
 import { formatDate } from '@/lib/format'
+import { isRealDay } from '@/lib/zod'
+import { isArrivalPending } from './useArrival'
+import { useExpenseLabels } from './useExpenseLabels'
 
 interface UseExpenseColumnsProps {
   onEdit: (expense: ExpenseWithRelations) => void
   onDelete: (expense: ExpenseWithRelations) => void
+  onArrived: (expense: ExpenseWithRelations) => void
   canEdit?: boolean
   canDelete?: boolean
 }
@@ -19,69 +24,78 @@ interface UseExpenseColumnsProps {
 export function useExpenseColumns({
   onEdit,
   onDelete,
+  onArrived,
   canEdit = true,
   canDelete = true
 }: UseExpenseColumnsProps) {
   const t = useTranslations('expenses')
   const tCommon = useTranslations('common')
-  const locale = useLocale()
+  const locale = useLocale() === 'en' ? 'en' : 'es'
 
-  // Label lookups
-  const categoryLookup = useMemo(() => {
-    const map = new Map<string, string>()
-    Object.entries(EXPENSE_CATEGORIES).forEach(([key, value]) => {
-      map.set(value.toLowerCase(), t(`categories.${key.toLowerCase()}`))
-    })
-    return map
-  }, [t])
+  const { getCategoryLabel, getSubcategoryLabel, getExpenseName } = useExpenseLabels()
 
-  const subcategoryLookup = useMemo(() => {
-    const map = new Map<string, string>()
-    Object.entries(EXPENSE_SUBCATEGORIES).forEach(([key, value]) => {
-      map.set(value.toLowerCase(), t(`subcategories.${key.toLowerCase()}`))
-    })
-    return map
-  }, [t])
+  const { columns, mobileColumns } = useMemo(() => {
+    const nameOf = (expense: ExpenseWithRelations) => expense.description || t('table.noDescription')
+    // Other programs could store any text as the date. It is shown as it is, so the person can correct it
+    const showDate = (value: unknown) =>
+      isRealDay(String(value ?? '').slice(0, 10)) ? formatDate(String(value), locale) : String(value || '-')
+    const recurringBadge = (className = '') => (
+      <Badge variant="secondary" className={`w-fit bg-primary/10 text-blue-700 dark:text-blue-300 border-primary/30 ${className}`}>
+        {t('table.recurringYes')}
+      </Badge>
+    )
+    const arrivalNote = (expense: ExpenseWithRelations) => isArrivalPending(expense) && (
+      <p className="text-xs text-amber-700 dark:text-amber-400">{t('table.arrivalPending')}</p>
+    )
 
-  const getCategoryLabel = useCallback(
-    (value?: string | null) => {
-      if (!value) return t('categories.unknown')
-      return categoryLookup.get(value.toLowerCase()) || value
-    },
-    [categoryLookup, t]
-  )
+    const actionsColumn: Column<ExpenseWithRelations> = {
+      key: 'actions',
+      label: tCommon('actions'),
+      sortable: false,
+      sticky: 'right',
+      className: 'w-[60px] lg:px-3',
+      render: (_value, expense) => {
+        const actions = [
+          ...(canEdit ? [createEditAction(() => onEdit(expense), tCommon('edit'))] : []),
+          ...(canEdit && isArrivalPending(expense)
+            ? [{ label: t('table.confirmArrival'), icon: <PackageCheck className="h-4 w-4" />, onClick: () => onArrived(expense) }]
+            : []),
+          ...(canDelete ? [createDeleteAction(() => onDelete(expense), tCommon('delete'))] : []),
+        ]
+        return (
+          <div className="-my-1.5 [&>button]:h-11 [&>button]:w-11">
+            <ActionDropdown actions={actions} triggerLabel={`${tCommon('actions')}: ${getExpenseName(expense)}`} />
+          </div>
+        )
+      },
+    }
+    const withActions = canEdit || canDelete ? [actionsColumn] : []
+    const categoryLine = (expense: ExpenseWithRelations) =>
+      [getCategoryLabel(expense.category), expense.subcategory && getSubcategoryLabel(expense.subcategory)]
+        .filter(Boolean)
+        .join(' - ')
 
-  const getSubcategoryLabel = useCallback(
-    (value?: string | null) => {
-      if (!value) return t('subcategories.unknown')
-      return subcategoryLookup.get(value.toLowerCase()) || value
-    },
-    [subcategoryLookup, t]
-  )
-
-  const columns: Column<ExpenseWithRelations>[] = useMemo(
-    () => [
+    // Next to the side menu every column fits only from xl on. Before that, the description tells the rest,
+    // so the amount is never behind the menu of each row.
+    const columns: Column<ExpenseWithRelations>[] = [
       {
         key: 'expense_date',
         label: t('table.date'),
-        render: (value) => (
-          <span className="whitespace-nowrap">
-            {formatDate(value as string, locale === 'es' ? 'es' : 'en')}
-          </span>
-        ),
+        render: (value) => <span className="whitespace-nowrap">{showDate(value)}</span>,
         sortable: true,
         minWidth: '100px',
       },
       {
         key: 'category',
         label: t('table.category'),
+        className: 'hidden xl:table-cell',
         render: (_, expense) => (
           <div className="flex flex-col gap-1">
-            <Badge variant="outline" className="w-fit whitespace-nowrap">
-              {getCategoryLabel(expense.category)}
+            <Badge variant="outline" className="w-fit max-w-[11rem]" title={getCategoryLabel(expense.category)}>
+              <span className="truncate">{getCategoryLabel(expense.category)}</span>
             </Badge>
             {expense.subcategory && (
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
+              <span className="block max-w-[11rem] truncate text-xs text-muted-foreground" title={getSubcategoryLabel(expense.subcategory)}>
                 {getSubcategoryLabel(expense.subcategory)}
               </span>
             )}
@@ -92,17 +106,24 @@ export function useExpenseColumns({
       {
         key: 'description',
         label: t('table.description'),
+        minWidth: '200px',
         render: (_, expense) => (
-          <div className="min-w-0">
-            <p className="font-medium truncate">{expense.description || t('table.noDescription')}</p>
-            {expense.vendor && <p className="text-xs text-muted-foreground truncate">{expense.vendor}</p>}
+          // Without a limit, one long text pushes the amount and the menu out of the screen
+          <div className="max-w-xs space-y-1 [overflow-wrap:anywhere]">
+            <p className="font-medium line-clamp-2" title={expense.description || undefined}>{nameOf(expense)}</p>
+            {expense.vendor && (
+              <p className="text-xs text-muted-foreground line-clamp-1" title={expense.vendor}>{expense.vendor}</p>
+            )}
+            <p className="text-xs text-muted-foreground xl:hidden">{categoryLine(expense)}</p>
+            {expense.is_recurring && recurringBadge('xl:hidden')}
+            {arrivalNote(expense)}
           </div>
         ),
       },
       {
         key: 'amount_cents',
         label: t('table.amount'),
-        className: 'text-right',
+        className: 'text-right md:pr-8 lg:pr-5',
         sortable: true,
         render: (value) => (
           <span className="font-semibold whitespace-nowrap">{formatCurrency(Number(value) || 0)}</span>
@@ -112,52 +133,31 @@ export function useExpenseColumns({
       {
         key: 'is_recurring',
         label: t('table.recurring'),
-        className: 'text-center',
-        hideOnTablet: true,
+        className: 'hidden xl:table-cell text-center lg:px-3',
         render: (value) =>
-          value ? (
-            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/30">
-              {t('table.recurringYes')}
-            </Badge>
-          ) : (
-            <span className="text-xs text-muted-foreground">{t('table.recurringNo')}</span>
-          ),
+          value ? recurringBadge() : <span className="text-xs text-muted-foreground">{t('table.recurringNo')}</span>,
       },
-      {
-        key: 'actions',
-        label: tCommon('actions'),
-        sortable: false,
-        render: (_value, expense) => {
-          const actions = []
-          if (canEdit) actions.push(createEditAction(() => onEdit(expense), tCommon('edit')))
-          if (canDelete) actions.push(createDeleteAction(() => onDelete(expense), tCommon('delete')))
-          if (actions.length === 0) return null
-          return <ActionDropdown actions={actions} />
-        },
-      },
-    ],
-    [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, onEdit, onDelete, canEdit, canDelete]
-  )
+      ...withActions,
+    ]
 
-  const mobileColumns: Column<ExpenseWithRelations>[] = useMemo(
-    () => [
+    const mobileColumns: Column<ExpenseWithRelations>[] = [
       {
         key: 'description',
         label: t('table.expense'),
         render: (_, expense) => (
-          <div className="space-y-0.5">
-            <p className="font-medium text-foreground">{expense.description || t('table.noDescription')}</p>
-            <p className="text-xs text-muted-foreground">
-              {getCategoryLabel(expense.category)}
-              {expense.subcategory && ` - ${getSubcategoryLabel(expense.subcategory)}`}
-            </p>
+          <div className="flex flex-col items-end gap-0.5 [overflow-wrap:anywhere]">
+            <p className="font-medium text-foreground">{nameOf(expense)}</p>
+            {expense.vendor && <p className="text-xs text-muted-foreground">{expense.vendor}</p>}
+            <p className="text-xs text-muted-foreground">{categoryLine(expense)}</p>
+            {expense.is_recurring && recurringBadge('mt-1')}
+            {arrivalNote(expense)}
           </div>
         ),
       },
       {
         key: 'expense_date',
         label: t('table.date'),
-        render: (value) => formatDate(value as string, locale === 'es' ? 'es' : 'en'),
+        render: showDate,
       },
       {
         key: 'amount_cents',
@@ -166,21 +166,11 @@ export function useExpenseColumns({
           <span className="font-semibold text-foreground">{formatCurrency(Number(value) || 0)}</span>
         ),
       },
-      {
-        key: 'actions',
-        label: tCommon('actions'),
-        sortable: false,
-        render: (_value, expense) => {
-          const actions = []
-          if (canEdit) actions.push(createEditAction(() => onEdit(expense), tCommon('edit')))
-          if (canDelete) actions.push(createDeleteAction(() => onDelete(expense), tCommon('delete')))
-          if (actions.length === 0) return null
-          return <ActionDropdown actions={actions} />
-        },
-      },
-    ],
-    [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, onEdit, onDelete, canEdit, canDelete]
-  )
+      ...withActions,
+    ]
 
-  return { columns, mobileColumns, getCategoryLabel }
+    return { columns, mobileColumns }
+  }, [locale, t, tCommon, getCategoryLabel, getSubcategoryLabel, getExpenseName, onEdit, onDelete, onArrived, canEdit, canDelete])
+
+  return { columns, mobileColumns, getCategoryLabel, getSubcategoryLabel, getExpenseName }
 }

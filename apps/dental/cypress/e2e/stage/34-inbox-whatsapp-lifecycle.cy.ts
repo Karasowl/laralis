@@ -360,6 +360,8 @@ describe('Stage inbox and WhatsApp lifecycle coverage', () => {
         cy.get('main', { timeout: 30000 }).should('be.visible')
         cy.get('main').contains(/Bandeja de entrada|Inbox/i, { timeout: 30000 }).should('be.visible')
         cy.get('main').contains(seed.contactName, { timeout: 30000 }).should('be.visible')
+        // On a phone the list comes first, and the messages after choosing somebody.
+        cy.get(`[data-conversation-id="${seed.conversationId}"]`).click()
         cy.get('main').contains(`Hola, quiero una cita desde WhatsApp QA ${stamp}`, { timeout: 30000 }).should('be.visible')
         cy.contains(/Application error|Internal Server Error|Unhandled Runtime Error|Something went wrong/i)
           .should('not.exist')

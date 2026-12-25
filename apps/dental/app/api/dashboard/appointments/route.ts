@@ -3,7 +3,7 @@ import { cookies } from 'next/headers'
 import { resolveClinicContext } from '@/lib/clinic'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 
@@ -27,10 +27,9 @@ function addDays(date: Date, days: number) {
 }
 
 function resolveAsOfDate(input: string | null) {
-  if (!input) return new Date()
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(input)) return new Date()
+  if (!input || !/^\d{4}-\d{2}-\d{2}$/.test(input)) return clinicToday()
   const parsed = parseLocalDate(input)
-  return Number.isNaN(parsed.getTime()) ? new Date() : parsed
+  return Number.isNaN(parsed.getTime()) ? clinicToday() : parsed
 }
 
 function countByDate(rows: Array<{ appointment_date: string | null }>, targetDate: string) {

@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import { getConvexDocumentByLegacyId, listConvexTable } from '@/lib/convex/server'
+import { getConvexDocumentByLegacyId, listConvexAccounts, listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { getAuthBackend } from '@/lib/auth/convex-session'
 
@@ -69,14 +69,24 @@ function profileFromMirroredAuthUser(user: MirroredAuthUserRow | null | undefine
   }
 }
 
+/**
+ * Who registered in this system has no mirrored row until they edit their profile. Their account,
+ * in the shape of one. Migrated accounts keep in legacyId the id that memberships point to.
+ */
+async function listAccountsAsMirroredRows(): Promise<MirroredAuthUserRow[]> {
+  return (await listConvexAccounts()).map(({ _id, legacyId, email, name }) => ({
+    id: String(legacyId ?? _id),
+    email,
+    user_metadata: { full_name: name },
+  }))
+}
+
 export async function getAuthUserProfileById(userId: string): Promise<AuthUserProfile | null> {
   if (shouldReadAuthProfilesFromConvex()) {
-    const row = (await getConvexDocumentByLegacyId(
-      'supabase_auth_users',
-      userId
-    )) as MirroredAuthUserRow | null
-    if (!row) return null
-    return profileFromMirroredAuthUser(row)
+    const row =
+      ((await getConvexDocumentByLegacyId('supabase_auth_users', userId)) as MirroredAuthUserRow | null) ??
+      (await listAccountsAsMirroredRows()).find((account) => account.id === userId)
+    return row ? profileFromMirroredAuthUser(row) : null
   }
 
   const { data, error } = await supabaseAdmin.auth.admin.getUserById(userId)
@@ -99,6 +109,12 @@ export async function getAuthUserProfilesByIds(userIds: string[]) {
     for (const row of rows) {
       for (const candidate of [row.id, row.legacyId]) {
         if (candidate != null) byId.set(String(candidate), row)
+      }
+    }
+
+    if (uniqueIds.some((userId) => !byId.has(String(userId)))) {
+      for (const account of await listAccountsAsMirroredRows()) {
+        if (!byId.has(account.id)) byId.set(account.id, account)
       }
     }
 
@@ -127,9 +143,9 @@ export async function findAuthUserIdByEmail(email: string): Promise<string | nul
   if (shouldReadAuthProfilesFromConvex()) {
     // Mirrored auth users live in supabase_auth_users; case-insensitive email match.
     const rows = (await listConvexTable('supabase_auth_users', 10000)) as MirroredAuthUserRow[]
-    const match = rows.find(
-      (row) => typeof row.email === 'string' && row.email.toLowerCase() === normalized
-    )
+    const hasEmail = (row: MirroredAuthUserRow) =>
+      typeof row.email === 'string' && row.email.toLowerCase() === normalized
+    const match = rows.find(hasEmail) ?? (await listAccountsAsMirroredRows()).find(hasEmail)
     if (!match) return null
     const resolvedId = match.id ?? match.legacyId ?? null
     return resolvedId !== null && resolvedId !== undefined ? String(resolvedId) : null

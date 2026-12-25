@@ -60,3 +60,31 @@ export function isValidDateString(dateStr: string): boolean {
   const date = parseLocalDate(dateStr)
   return !isNaN(date.getTime())
 }
+
+/** Laralis clinics cut their days, weeks and months with Mexico City time. */
+export const CLINIC_TIME_ZONE = 'America/Mexico_City'
+
+const clinicDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: CLINIC_TIME_ZONE,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+/**
+ * Date (YYYY-MM-DD) that the clinic calendar shows at a given instant.
+ *
+ * The server clock runs in UTC, so from 18:00 in Mexico City its own date is
+ * already tomorrow. Use this for "today" and for timestamps such as created_at.
+ */
+export function toClinicDateISO(instant: Date | string = new Date()): string {
+  // Without a time it is already the date of a calendar, not an instant in UTC
+  if (typeof instant === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(instant)) return instant
+  const date = typeof instant === 'string' ? new Date(instant) : instant
+  return Number.isNaN(date.getTime()) ? '' : clinicDateFormatter.format(date)
+}
+
+/** Today at the clinic, as the local midnight Date that the other helpers expect. */
+export function clinicToday(now: Date = new Date()): Date {
+  return parseLocalDate(toClinicDateISO(now))
+}

@@ -1,3 +1,5 @@
+import { getOwedCents } from '../lib/calc/treatment-payment'
+
 export type MirroredTreatment = Record<string, unknown>
 
 export type NormalizedTreatment = MirroredTreatment & {
@@ -35,19 +37,16 @@ function numberValue(value: unknown) {
   return Number.isFinite(number) ? number : 0
 }
 
-function outstandingBalance(row: MirroredTreatment) {
-  if (row.pending_balance_cents !== undefined) {
-    return Math.max(0, Math.round(numberValue(row.pending_balance_cents)))
-  }
-  return Math.max(
-    0,
-    Math.round(numberValue(row.price_cents)) - Math.round(numberValue(row.amount_paid_cents))
-  )
-}
+// Also the signs nobody sees, which come with a text copied from another app
+const NOT_SEARCHED = /[\u0300-\u036f'’‘´`\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/g
 
-function canRegisterPayment(row: MirroredTreatment) {
-  const status = normalizeStatus(row.status)
-  return row.is_refunded !== true && status !== 'cancelled' && outstandingBalance(row) > 0
+/** People search without accents or apostrophes: "maria" has to find "María", and "ofarrill" "O'Farrill" */
+export function normalizeSearchText(value: unknown) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(NOT_SEARCHED, '')
+    .toLowerCase()
+    .trim()
 }
 
 export function normalizeTreatmentForList(row: MirroredTreatment): NormalizedTreatment {
@@ -62,12 +61,16 @@ export function normalizeTreatmentForList(row: MirroredTreatment): NormalizedTre
   }
 }
 
+export type TreatmentTotals = ReturnType<typeof summarizeTreatments>
+/** What the patients owe, which is all that is told of the money to who may not see the reports */
+export type OwedTotals = Pick<TreatmentTotals, 'treatmentsWithBalance' | 'pendingBalanceCents' | 'bookedBalanceCents'>
+
 export function summarizeTreatments(rows: MirroredTreatment[]) {
   const activeRows = rows.filter((row) => normalizeStatus(row.status) !== 'cancelled')
   const completedRows = activeRows.filter((row) => normalizeStatus(row.status) === 'completed')
   const successfulRows = completedRows.filter((row) => row.is_refunded !== true)
   const refundedRows = activeRows.filter((row) => row.is_refunded === true)
-  const payableRows = rows.filter(canRegisterPayment)
+  const owed = rows.map(getOwedCents)
   const totalRevenue = successfulRows.reduce(
     (sum, row) => sum + numberValue(row.price_cents),
     0
@@ -91,15 +94,13 @@ export function summarizeTreatments(rows: MirroredTreatment[]) {
     netRevenue: totalRevenue - refundLoss,
     averagePrice: successfulRows.length > 0 ? totalRevenue / successfulRows.length : 0,
     completionRate: activeRows.length > 0 ? (completedRows.length / activeRows.length) * 100 : 0,
-    treatmentsWithBalance: payableRows.length,
-    pendingBalanceCents: payableRows.reduce(
-      (sum, row) => sum + outstandingBalance(row),
-      0
-    ),
+    treatmentsWithBalance: owed.filter(({ doneCents }) => doneCents > 0).length,
+    pendingBalanceCents: owed.reduce((sum, { doneCents }) => sum + doneCents, 0),
+    bookedBalanceCents: owed.reduce((sum, { bookedCents }) => sum + bookedCents, 0),
   }
 }
 
-function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
+export function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
   const status = normalizeStatus(row.status)
   const treatmentDate = String(row.treatment_date ?? '').slice(0, 10)
   const patientId = String(row.patient_id ?? '')
@@ -114,7 +115,11 @@ function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
   if (filters.patientIds?.length && !filters.patientIds.includes(patientId)) return false
   if (filters.priceFrom !== undefined && price < filters.priceFrom) return false
   if (filters.priceTo !== undefined && price > filters.priceTo) return false
-  if (filters.hasBalance && !canRegisterPayment(row)) return false
+  if (filters.hasBalance) {
+    const { doneCents, bookedCents } = getOwedCents(row)
+    // Nothing is done yet among the appointments, so there it finds the ones with something left to pay
+    if ((filters.typeFilter === 'appointments' ? bookedCents : doneCents) === 0) return false
+  }
 
   if (filters.typeFilter === 'appointments') {
     if (treatmentDate < filters.today || status === 'completed' || status === 'cancelled') return false
@@ -123,25 +128,36 @@ function matchesFilters(row: MirroredTreatment, filters: TreatmentListFilters) {
     if (treatmentDate >= filters.today && !isCompleted) return false
   }
 
-  const search = filters.search?.trim().toLowerCase()
+  const search = normalizeSearchText(filters.search)
   if (search) {
-    const notesMatch = String(row.notes ?? '').toLowerCase().includes(search)
     const patient = row.patient as Record<string, unknown> | null | undefined
     const service = row.service as Record<string, unknown> | null | undefined
-    const patientNameMatch = patient
-      ? `${String(patient.first_name ?? '')} ${String(patient.last_name ?? '')}`
-          .toLowerCase()
-          .includes(search)
-      : false
-    const serviceNameMatch = service
-      ? String(service.name ?? '').toLowerCase().includes(search)
-      : false
+    const text = normalizeSearchText(
+      [patient?.first_name, patient?.last_name, service?.name, row.notes].filter(Boolean).join(' ')
+    )
+    // In any order, as in the list of patients: people also type the last name first
+    const textMatch = search.split(/\s+/).every((word) => text.includes(word))
     const patientMatch = filters.matchingPatientIds?.includes(patientId) ?? false
     const serviceMatch = filters.matchingServiceIds?.includes(serviceId) ?? false
-    if (!notesMatch && !patientNameMatch && !serviceNameMatch && !patientMatch && !serviceMatch) return false
+    if (!textMatch && !patientMatch && !serviceMatch) return false
   }
 
   return true
+}
+
+/** A page of the list for who may not see the reports: without what the clinic makes */
+export function withoutIncome<Page extends { filteredSummary?: unknown; overallSummary: OwedTotals }>(page: Page) {
+  const { filteredSummary, overallSummary, ...rest } = page
+  const { treatmentsWithBalance, pendingBalanceCents, bookedBalanceCents } = overallSummary
+  return { ...rest, overallSummary: { treatmentsWithBalance, pendingBalanceCents, bookedBalanceCents } }
+}
+
+function newestFirst(left: MirroredTreatment, right: MirroredTreatment) {
+  for (const field of ['treatment_date', 'treatment_time', 'created_at']) {
+    const order = String(right[field] ?? '').localeCompare(String(left[field] ?? ''))
+    if (order !== 0) return order
+  }
+  return 0
 }
 
 export function createTreatmentListPage(params: {
@@ -161,17 +177,10 @@ export function createTreatmentListPage(params: {
     : normalizedRows
   const filteredRows = scopedRows
     .filter((row) => matchesFilters(row, params.filters))
-    .sort((left, right) => {
-      const byDate = String(right.treatment_date ?? '').localeCompare(
-        String(left.treatment_date ?? '')
-      )
-      if (byDate !== 0) return byDate
-      const byTime = String(right.treatment_time ?? '').localeCompare(
-        String(left.treatment_time ?? '')
-      )
-      if (byTime !== 0) return byTime
-      return String(right.created_at ?? '').localeCompare(String(left.created_at ?? ''))
-    })
+    // The appointments start with the next one, or a full agenda would leave the one of tomorrow at the end
+    .sort((left, right) =>
+      params.filters.typeFilter === 'appointments' ? newestFirst(right, left) : newestFirst(left, right)
+    )
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize))
   const page = Math.min(requestedPage, pageCount - 1)
   const offset = page * pageSize

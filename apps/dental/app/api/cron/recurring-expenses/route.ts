@@ -2,9 +2,11 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { z } from 'zod'
+import { clinicToday } from '@/app/api/expenses/plan-period'
 import { readJson, validateSchema } from '@/lib/validation'
 import { requireCronAuth } from '@/lib/cron-auth'
 import { resolveClinicContext } from '@/lib/clinic'
+import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { getDataWriteMode } from '@/lib/data-backend'
 import { processConvexRecurringExpenses } from '@/lib/convex/server'
 
@@ -18,7 +20,7 @@ const recurringExpenseSchema = z.object({
  * Cron endpoint to process recurring expenses.
  * Creates new expense entries for recurring expenses that are due.
  *
- * Schedule: 0 1 * * * (daily at 00:01 UTC)
+ * Schedule: 5 6 * * * (daily at 06:05 UTC, 00:05 in Mexico, so the expense is there when the day starts)
  * Vercel Cron will call this endpoint automatically.
  */
 export async function GET(request: NextRequest) {
@@ -31,7 +33,7 @@ export async function GET(request: NextRequest) {
     // already re-snapshots 'expenses' after the Supabase RPC (MIRRORED_RPC_REFRESH_TABLES),
     // so calling both would double-generate. So only 'convex' diverts here.
     if (getDataWriteMode('expenses') === 'convex') {
-      const result = await processConvexRecurringExpenses(null)
+      const result = await processConvexRecurringExpenses(null, clinicToday())
       console.info(`[cron/recurring-expenses] (convex) Generated ${result.generated_count} expense entries`)
       return NextResponse.json({
         success: true,
@@ -98,9 +100,16 @@ export async function POST(request: NextRequest) {
     }
     const clinicId = ctx.clinicId
 
+    // A clinic without access resolves to the person's own clinic. Do not run the wrong one.
+    if (clinicId !== parsed.data.clinic_id) {
+      return NextResponse.json({ error: 'Clinic access denied' }, { status: 403 })
+    }
+    const forbidden = await forbiddenIfMissingPermission(ctx.userId, clinicId, 'expenses.create')
+    if (forbidden) return forbidden
+
     // Convex-only write path (see GET handler for the 'dual' double-generation note).
     if (getDataWriteMode('expenses') === 'convex') {
-      const result = await processConvexRecurringExpenses(clinicId)
+      const result = await processConvexRecurringExpenses(clinicId, clinicToday())
       return NextResponse.json({
         success: true,
         clinic_id: clinicId,

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  buildForecastBase,
   groupByMonth,
   calculateLinearTrend,
   projectRevenue,
@@ -199,5 +200,78 @@ describe('predictions', () => {
       expect(result!.monthsOfData).toBe(1)
       expect(result!.confidence).toBeLessThanOrEqual(30)
     })
+  })
+})
+
+describe('buildForecastBase', () => {
+  const row = (treatment_date: string, price_cents: number) => ({ treatment_date, price_cents })
+
+  it('leaves the month in progress out of the complete months', () => {
+    const base = buildForecastBase([
+      row('2026-09-10', 100000), row('2026-10-10', 120000), row('2026-11-10', 110000), row('2026-12-02', 5000),
+    ], '2026-12-03')
+
+    expect(base.completeMonths).toEqual([
+      { month: '2026-09', revenue: 100000 },
+      { month: '2026-10', revenue: 120000 },
+      { month: '2026-11', revenue: 110000 },
+    ])
+    expect(base.runningMonthRevenue).toBe(5000)
+  })
+
+  it('leaves out the month in which the clinic opened near the end', () => {
+    const data = [
+      { price_cents: 200000, treatment_date: '2026-09-28' },
+      { price_cents: 3000000, treatment_date: '2026-10-10' },
+      { price_cents: 3000000, treatment_date: '2026-11-10' },
+    ]
+    const base = buildForecastBase(data, '2026-12-23')
+
+    expect(base.completeMonths.map(month => month.month)).toEqual(['2026-10', '2026-11'])
+    // That money was still earned this year
+    expect(base.currentYearRevenue).toBe(6200000)
+  })
+
+  it('counts a month without income as zero', () => {
+    const base = buildForecastBase([row('2026-01-10', 90000), row('2026-03-10', 90000)], '2026-04-02')
+    expect(base.completeMonths.map(item => item.revenue)).toEqual([90000, 0, 90000])
+    expect(base.monthsWithIncome).toBe(2)
+  })
+
+  it('separates the income of this year from the one of the year before', () => {
+    const base = buildForecastBase([
+      row('2025-11-10', 500000), row('2025-12-31', 500000), row('2026-01-01', 100000), row('2026-02-10', 100000),
+    ], '2026-03-10')
+    expect(base.currentYearRevenue).toBe(200000)
+    expect(base.completeMonths).toHaveLength(4)
+  })
+
+  it('looks at the last twelve complete months and ignores future dates', () => {
+    const base = buildForecastBase([
+      row('2024-01-10', 999999), row('2025-12-10', 1000), row('2026-11-10', 2000), row('2027-02-10', 7000),
+    ], '2026-12-15')
+    expect(base.completeMonths[0].month).toBe('2025-12')
+    expect(base.completeMonths).toHaveLength(12)
+    expect(base.runningMonthRevenue).toBe(0)
+  })
+})
+
+describe('generatePrediction over the calendar', () => {
+  const month = (treatment_date: string) => ({ treatment_date, price_cents: 100000 })
+
+  it('counts a month without income as zero in the trend', () => {
+    const result = generatePrediction([month('2024-01-15'), month('2024-02-15'), month('2024-06-15')])
+    expect(result!.monthsOfData).toBe(6)
+    expect(result!.nextMonth).toBeLessThan(100000)
+  })
+
+  it('projects to December from the last month with data, not from the date of the server', () => {
+    const data = ['01', '02', '03', '04', '05', '06', '07', '08', '09'].map(m => month(`2024-${m}-15`))
+    expect(generatePrediction(data)!.yearEnd).toBe(300000)
+  })
+
+  it('projects the whole new year when the last month is December', () => {
+    const data = ['10', '11', '12'].map(m => month(`2024-${m}-15`))
+    expect(generatePrediction(data)!.yearEnd).toBe(1200000)
   })
 })

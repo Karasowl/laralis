@@ -1,19 +1,21 @@
 'use client'
 
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { AuthLayout } from '@/components/auth/AuthLayout'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Mail, CheckCircle, RefreshCw, ArrowLeft, Clock } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
-import { Input } from '@/components/ui/input'
+import { InputField } from '@/components/ui/form-field'
+import { usePageTitle } from '@/components/ui/page-title'
 import { useAuth } from '@/hooks/use-auth'
 import { toast } from 'sonner'
 
 const CONVEX_AUTH_MODE = process.env.NEXT_PUBLIC_AUTH_BACKEND !== 'supabase'
+
+// The code can come pasted from the email with spaces
+const withoutSpaces = (value: unknown) => String(value ?? '').replace(/\s/g, '')
 
 export default function VerifyEmailPage() {
   const t = useTranslations('auth.verifyEmail')
@@ -24,12 +26,20 @@ export default function VerifyEmailPage() {
   const [resendCount, setResendCount] = useState(0)
   const [timeLeft, setTimeLeft] = useState(0)
   const supabase = useMemo(() => createClient(), [])
-  const { verifyEmailCode, loading: verifying } = useAuth()
+  const { verifyEmailCode, loading: verifying, error } = useAuth()
   const [code, setCode] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
+  usePageTitle(t('title'))
 
-  const handleVerifyCode = async () => {
-    if (!email || !code.trim()) return
-    await verifyEmailCode(email, code.trim())
+  // What was written before the page was awake
+  useEffect(() => {
+    if (formRef.current) setCode(withoutSpaces(new FormData(formRef.current).get('code')))
+  }, [])
+
+  const handleVerifyCode = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (!email || !code || verifying) return
+    await verifyEmailCode(email, code)
   }
 
   useEffect(() => {
@@ -95,48 +105,50 @@ export default function VerifyEmailPage() {
 
   return (
     <AuthLayout>
-      <div className="w-full max-w-md mx-auto px-4">
-        <Card className="border-2 border-primary/20 dark:border-primary/40/30 shadow-xl bg-card dark:bg-card">
-          <CardHeader className="text-center space-y-3 sm:space-y-4 pb-4 sm:pb-6 px-4 sm:px-6">
+      <div className="w-full">
+          <div className="space-y-3 pb-4 text-center sm:space-y-4 sm:pb-6">
             <div className="mx-auto h-12 w-12 sm:h-16 sm:w-16 rounded-full bg-primary/10 dark:bg-primary/20 flex items-center justify-center">
               <Mail className="h-6 w-6 sm:h-8 sm:w-8 text-primary dark:text-primary" />
             </div>
             <div className="space-y-1 sm:space-y-2">
-              <CardTitle className="text-xl sm:text-2xl font-bold text-foreground">{t('title')}</CardTitle>
-              <CardDescription className="text-xs sm:text-sm text-muted-foreground">
+              <h2 className="text-xl font-bold text-foreground sm:text-2xl">{t('title')}</h2>
+              <p className="break-words text-xs text-muted-foreground sm:text-sm">
                 {email ? t('sentTo', { email }) : t('checkInbox')}
-              </CardDescription>
+              </p>
             </div>
-          </CardHeader>
+          </div>
 
-          <CardContent className="space-y-3 sm:space-y-4 px-4 sm:px-6 pb-4 sm:pb-6">
+          <div className="space-y-3 sm:space-y-4">
             {/* Convex Auth: enter the emailed OTP code to finish sign-up */}
             {CONVEX_AUTH_MODE && email && (
-              <div className="space-y-2">
-                <p className="text-xs sm:text-sm text-muted-foreground text-center">{t('enterCode')}</p>
-                <Input
+              <form ref={formRef} method="post" onSubmit={handleVerifyCode} className="space-y-3">
+                <InputField
+                  label={t('codeLabel')}
+                  helperText={t('enterCode')}
+                  name="code"
                   value={code}
-                  onChange={(e) => setCode(e.target.value)}
+                  onChange={(value: unknown) => setCode(withoutSpaces(value))}
+                  error={error ?? undefined}
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   placeholder={t('codePlaceholder')}
                   className="text-center tracking-widest"
+                  required
                 />
                 <Button
-                  onClick={handleVerifyCode}
-                  disabled={verifying || !code.trim()}
-                  variant="default"
+                  type="submit"
+                  disabled={verifying || !code}
                   className="w-full justify-center"
-                  size="default"
                 >
                   {verifying ? (
                     <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
                   ) : (
                     <CheckCircle className="mr-2 h-4 w-4" />
                   )}
-                  {t('verify')}
+                  <span>{t('verify')}</span>
                 </Button>
-              </div>
+                <p className="text-xs text-muted-foreground sm:text-sm">{t('notReceived')}</p>
+              </form>
             )}
 
             {/* Action buttons - Vertical stack always */}
@@ -152,17 +164,17 @@ export default function VerifyEmailPage() {
                 {resending ? (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                    {t('resending')}
+                    <span>{t('resending')}</span>
                   </>
                 ) : timeLeft > 0 ? (
                   <>
                     <Clock className="mr-2 h-4 w-4" />
-                    {t('waitTime', { seconds: timeLeft })}
+                    <span>{t('waitTime', { seconds: timeLeft })}</span>
                   </>
                 ) : (
                   <>
                     <RefreshCw className="mr-2 h-4 w-4" />
-                    {t('resendEmail')}
+                    <span>{t('resendEmail')}</span>
                   </>
                 )}
               </Button>
@@ -184,8 +196,7 @@ export default function VerifyEmailPage() {
                 {t('resendAttempts', { count: resendCount })}
               </p>
             )}
-          </CardContent>
-        </Card>
+          </div>
       </div>
     </AuthLayout>
   )

@@ -6,7 +6,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { getPreviousPeriodRange } from '@/lib/calc/metrics'
-import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
+import { clinicToday, formatDateToISO, parseLocalDate } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -44,7 +44,7 @@ const endOfDay = (date: Date) => {
 const toDateParam = formatDateToISO
 
 function computeRanges(period: SupportedPeriod, from?: string | null, to?: string | null): RangeResult {
-  const now = new Date()
+  const now = clinicToday()
 
   if (period === 'custom' && from && to) {
     const start = startOfDay(parseLocalDate(from))
@@ -97,7 +97,7 @@ function computeRanges(period: SupportedPeriod, from?: string | null, to?: strin
     case 'month':
     default: {
       result.current.start = startOfDay(new Date(now.getFullYear(), now.getMonth(), 1))
-      result.current.end = endOfDay(now)
+      result.current.end = endOfDay(new Date(now.getFullYear(), now.getMonth() + 1, 0))
       const prevMonthStart = now.getMonth() === 0
         ? new Date(now.getFullYear() - 1, 11, 1)
         : new Date(now.getFullYear(), now.getMonth() - 1, 1)

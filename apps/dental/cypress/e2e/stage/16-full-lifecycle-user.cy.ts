@@ -54,15 +54,19 @@ function chooseCategory(categories: CategoryRow[], pattern: RegExp, fallback: Ca
   return categories.find((category) => pattern.test(categoryLabel(category))) || categories[0] || fallback
 }
 
+/** With the five steps ready, the way out is in view whatever step is open. */
 function finishSetupFromCurrentPage() {
-  const nextPattern = /Paso siguiente|Next/i
-  const completePattern = /Listo, ir al dashboard|Done, go to dashboard/i
+  const nextPattern = /^\s*(Paso siguiente|Next)\s*$/i
+  const completePattern = /Listo, ir al panel|Done, go to dashboard/i
 
-  cy.contains('button', nextPattern, { timeout: 30000 }).should('be.enabled').click()
-  cy.contains('button', nextPattern, { timeout: 30000 }).should('be.enabled').click()
-  cy.contains('button', nextPattern, { timeout: 30000 }).should('be.enabled').click()
-  cy.contains('button', nextPattern, { timeout: 30000 }).should('be.enabled').click()
-  cy.contains('button', completePattern, { timeout: 30000 }).should('be.enabled').click()
+  Cypress._.times(5, (index) => {
+    cy.contains('button', new RegExp(`(Paso|Step) ${index + 1}`, 'i'), { timeout: 30000 }).should('be.enabled').click()
+    cy.contains(new RegExp(`(Paso|Step) ${index + 1} (de|of) 5`, 'i')).should('be.visible')
+    cy.contains('button', completePattern).should('be.enabled')
+    cy.contains('button', nextPattern).should('not.exist')
+  })
+
+  cy.contains('button', completePattern).click()
 }
 
 function expectRenderedText(text: string) {

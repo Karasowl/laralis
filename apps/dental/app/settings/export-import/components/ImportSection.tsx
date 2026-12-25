@@ -1,308 +1,164 @@
-'use client';
+'use client'
 
-/**
- * Import Section Component
- *
- * UI for importing workspace data with validation and preview.
- */
+import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { FileUp, Loader2, Upload } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { FileSummary, type FileContent } from './FileSummary'
+import { Notice } from './Notice'
+import { TransferCard } from './TransferCard'
 
-import { useState, useRef } from 'react';
-import { useTranslations } from 'next-intl';
-import { Upload, Loader2, CheckCircle, AlertTriangle, Database, FileUp } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { ValidationResults } from './ValidationResults';
+const PROBLEMS = ['NOT_A_BACKUP', 'NEWER_VERSION', 'DAMAGED', 'NO_CLINICS', 'TOO_LARGE']
 
-interface ValidationResponse {
-  valid: boolean;
-  errors: any[];
-  warnings: any[];
-  stats: any;
-  migrationPreview?: any;
-  bundleInfo?: any;
-}
+type State =
+  | { step: 'choose'; error?: string }
+  | { step: 'reading' }
+  | { step: 'ready' | 'importing'; bundle: unknown; content: FileContent; error?: string }
+  | { step: 'done'; workspaceId: string; clinicId: string; error?: string }
 
+class TransferError extends Error {}
+
+/** Creates a workspace from a file, after showing what it has. */
 export function ImportSection() {
-  const t = useTranslations('export');
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const t = useTranslations('export')
+  const [state, setState] = useState<State>({ step: 'choose' })
+  const [dragging, setDragging] = useState(false)
 
-  const [file, setFile] = useState<File | null>(null);
-  const [bundle, setBundle] = useState<any | null>(null);
-  const [isValidating, setIsValidating] = useState(false);
-  const [isImporting, setIsImporting] = useState(false);
-  const [validationResult, setValidationResult] = useState<ValidationResponse | null>(null);
-  const [importComplete, setImportComplete] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [importedWorkspaceId, setImportedWorkspaceId] = useState<string | null>(null);
-
-  /**
-   * Handle file selection
-   */
-  const handleFileSelect = async (selectedFile: File) => {
-    setFile(selectedFile);
-    setError(null);
-    setValidationResult(null);
-    setImportComplete(false);
-
-    // Read and parse file
+  const send = async (url: string, body: unknown, fallback: string) => {
+    let response: Response
     try {
-      const text = await selectedFile.text();
-      const parsedBundle = JSON.parse(text);
-      setBundle(parsedBundle);
-
-      // Automatically validate
-      await validateBundle(parsedBundle);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : t('import.errors.invalidFile')
-      );
-      setFile(null);
-      setBundle(null);
-    }
-  };
-
-  /**
-   * Handle file input change
-   */
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = event.target.files?.[0];
-    if (selectedFile) {
-      handleFileSelect(selectedFile);
-    }
-  };
-
-  /**
-   * Handle drag and drop
-   */
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const selectedFile = event.dataTransfer.files[0];
-    if (selectedFile && selectedFile.type === 'application/json') {
-      handleFileSelect(selectedFile);
-    } else {
-      setError(t('import.errors.invalidFileType'));
-    }
-  };
-
-  /**
-   * Validate bundle
-   */
-  const validateBundle = async (bundleToValidate: any) => {
-    setIsValidating(true);
-    setError(null);
-
-    try {
-      const response = await fetch('/api/export/validate', {
+      response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(bundleToValidate),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || t('import.errors.validationFailed'));
-      }
-
-      const result = await response.json();
-      setValidationResult(result);
-    } catch (err) {
-      console.error('Validation error:', err);
-      setError(err instanceof Error ? err.message : t('import.errors.unknown'));
-    } finally {
-      setIsValidating(false);
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+    } catch {
+      throw new TransferError(fallback)
     }
-  };
+    const answer = await response.json().catch(() => ({}))
+    const problem = answer.problem ?? answer.code ?? (response.status === 413 ? 'TOO_LARGE' : undefined)
+    if (PROBLEMS.includes(problem)) throw new TransferError(t(`problems.${problem}`))
+    if (!response.ok) throw new TransferError(response.status === 403 ? t('errors.importNotAllowed') : fallback)
+    return answer
+  }
 
-  /**
-   * Handle import confirmation
-   */
-  const handleImport = async () => {
-    if (!bundle || !validationResult?.valid) return;
-
-    setIsImporting(true);
-    setError(null);
-    setImportComplete(false);
-
+  const read = async (file: File | undefined) => {
+    if (!file) return
+    setState({ step: 'reading' })
     try {
-      const response = await fetch('/api/export/import', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          bundle,
-          options: {
-            mode: 'create',
-            skipValidation: false,
-          },
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || t('import.errors.importFailed'));
-      }
-
-      const result = await response.json();
-
-      if (!result.success) {
-        throw new Error(result.error || t('import.errors.importFailed'));
-      }
-
-      setImportedWorkspaceId(result.workspaceId);
-      setImportComplete(true);
-    } catch (err) {
-      console.error('Import error:', err);
-      setError(err instanceof Error ? err.message : t('import.errors.unknown'));
-    } finally {
-      setIsImporting(false);
+      const bundle = await file.text().then(JSON.parse).catch(() => null)
+      const { bundleInfo } = await send('/api/export/validate', bundle, t('errors.readFailed'))
+      setState({ step: 'ready', bundle, content: bundleInfo })
+    } catch (error) {
+      setState({ step: 'choose', error: (error as TransferError).message })
     }
-  };
+  }
 
-  /**
-   * Reset state
-   */
-  const handleReset = () => {
-    setFile(null);
-    setBundle(null);
-    setValidationResult(null);
-    setImportComplete(false);
-    setError(null);
-    setImportedWorkspaceId(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
+  const importFile = async () => {
+    if (state.step !== 'ready') return
+    setState({ ...state, step: 'importing', error: undefined })
+    try {
+      const { workspaceId, clinicIds } = await send('/api/export/import', { bundle: state.bundle }, t('errors.importFailed'))
+      setState({ step: 'done', workspaceId, clinicId: clinicIds[0] })
+    } catch (error) {
+      setState({ ...state, step: 'ready', error: (error as TransferError).message })
     }
-  };
+  }
+
+  const openImported = async () => {
+    if (state.step !== 'done') return
+    try {
+      await send('/api/clinics', { clinicId: state.clinicId }, t('errors.openFailed'))
+    } catch (error) {
+      setState({ ...state, error: (error as TransferError).message })
+      return
+    }
+    localStorage.setItem('selectedWorkspaceId', state.workspaceId)
+    localStorage.setItem('selectedClinicId', state.clinicId)
+    window.location.href = '/'
+  }
+
+  const importing = state.step === 'importing'
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h2 className="text-2xl font-semibold text-foreground mb-2">{t('import.title')}</h2>
-        <p className="text-muted-foreground">{t('import.description')}</p>
-      </div>
-
-      {/* Upload Card */}
-      {!file && (
-        <Card className="p-6">
-          <div className="space-y-6">
-            {/* Icon and Info */}
-            <div className="flex items-start gap-4">
-              <div className="p-3 bg-gradient-to-r from-purple-500 to-purple-600 rounded-lg">
-                <Database className="h-6 w-6 text-white" />
-              </div>
-              <div className="flex-1">
-                <h3 className="text-lg font-medium text-foreground mb-1">{t('import.upload.title')}</h3>
-                <p className="text-sm text-muted-foreground">{t('import.upload.subtitle')}</p>
-              </div>
-            </div>
-
-            {/* Drag & Drop Area */}
-            <div
-              className="border-2 border-dashed border-border rounded-lg p-12 text-center hover:border-primary transition-colors cursor-pointer"
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              <FileUp className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-sm font-medium text-foreground mb-1">
-                {t('import.upload.dragDrop')}
-              </p>
-              <p className="text-xs text-muted-foreground">{t('import.upload.fileFormat')}</p>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept=".json"
-                onChange={handleFileChange}
-                className="hidden"
-              />
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {/* Validating State */}
-      {isValidating && (
-        <Card className="p-6">
-          <div className="flex items-center gap-3">
-            <Loader2 className="h-5 w-5 animate-spin text-primary" />
-            <span className="text-sm text-foreground">{t('import.validating')}</span>
-          </div>
-        </Card>
-      )}
-
-      {/* Validation Results */}
-      {validationResult && !isValidating && (
-        <div className="space-y-4">
-          <ValidationResults {...validationResult} />
-
-          {/* Action Buttons */}
-          <div className="flex gap-3">
-            {validationResult.valid && !importComplete && (
-              <Button onClick={handleImport} disabled={isImporting} size="lg">
-                {isImporting ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {t('import.importing')}
-                  </>
-                ) : (
-                  <>
-                    <Upload className="mr-2 h-4 w-4" />
-                    {t('import.confirm')}
-                  </>
-                )}
-              </Button>
+      {(state.step === 'choose' || state.step === 'reading') && (
+        <TransferCard
+          icon={Upload}
+          tone="from-purple-500 to-purple-600"
+          title={t('import.title')}
+          description={t('import.description')}
+        >
+          <label
+            className={`flex cursor-pointer flex-col items-center rounded-lg border-2 border-dashed p-8 text-center transition-colors focus-within:ring-2 focus-within:ring-ring hover:border-primary sm:p-12 ${dragging ? 'border-primary bg-primary/5' : 'border-border'}`}
+            onDragOver={(event) => {
+              event.preventDefault()
+              setDragging(true)
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault()
+              setDragging(false)
+              void read(event.dataTransfer.files[0])
+            }}
+          >
+            {state.step === 'reading' ? (
+              <Loader2 className="mb-4 h-12 w-12 animate-spin text-primary" aria-hidden />
+            ) : (
+              <FileUp className="mb-4 h-12 w-12 text-muted-foreground" aria-hidden />
             )}
-            <Button onClick={handleReset} variant="outline" disabled={isImporting}>
-              {t('import.tryAnother')}
+            <span className="text-sm font-medium" aria-live="polite">
+              {t(state.step === 'reading' ? 'import.reading' : 'import.choose')}
+            </span>
+            <input
+              type="file"
+              accept=".json,application/json"
+              className="sr-only"
+              disabled={state.step === 'reading'}
+              onChange={(event) => {
+                void read(event.target.files?.[0])
+                // So the same file can be chosen again after fixing it.
+                event.target.value = ''
+              }}
+            />
+          </label>
+          {state.step === 'choose' && state.error && <Notice kind="error" title={state.error} />}
+        </TransferCard>
+      )}
+
+      {(state.step === 'ready' || importing) && (
+        <>
+          <FileSummary {...state.content} />
+          {state.error && (
+            <Notice kind="error" title={state.error}>
+              <p>{t('errors.nothingChanged')}</p>
+            </Notice>
+          )}
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Button onClick={importFile} disabled={importing} size="lg">
+              {importing ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Upload className="mr-2 h-4 w-4" aria-hidden />
+              )}
+              <span>{t(importing ? 'import.importing' : 'import.confirm')}</span>
+            </Button>
+            <Button onClick={() => setState({ step: 'choose' })} variant="outline" size="lg" disabled={importing}>
+              {t('import.chooseAnother')}
             </Button>
           </div>
-        </div>
+        </>
       )}
 
-      {/* Success Message */}
-      {importComplete && importedWorkspaceId && (
-        <Card className="p-6 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
-          <div className="flex items-start gap-3">
-            <CheckCircle className="h-5 w-5 text-green-600 dark:text-green-400 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-green-900 dark:text-green-200">
-                {t('import.success.title')}
-              </p>
-              <p className="text-sm text-green-700 dark:text-green-300 mt-1">
-                {t('import.success.description')}
-              </p>
-              <Button
-                onClick={() => (window.location.href = `/`)}
-                variant="outline"
-                size="sm"
-                className="mt-3"
-              >
-                {t('import.success.goToWorkspace')}
-              </Button>
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {/* Error Message */}
-      {error && (
-        <Card className="p-6 bg-destructive/10 dark:bg-destructive/20/20 border-destructive/30 dark:border-destructive/40">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="h-5 w-5 text-destructive dark:text-destructive/80 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <p className="text-sm font-medium text-destructive dark:text-destructive">
-                {t('errors.title')}
-              </p>
-              <p className="text-sm text-destructive dark:text-destructive/90 mt-1">{error}</p>
-            </div>
-          </div>
-        </Card>
+      {state.step === 'done' && (
+        <Notice kind="success" title={t('import.done')}>
+          <p>{t('import.doneNext')}</p>
+          <Button onClick={openImported} variant="outline">
+            {t('import.open')}
+          </Button>
+          {state.error && <p>{state.error}</p>}
+        </Notice>
       )}
     </div>
-  );
+  )
 }

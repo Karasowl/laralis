@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   calculateVariableCost,
+  variableCostForService,
   calculateVariableCostPercentage,
   groupSuppliesByCategory,
   calculateAverageVariableCostPercentage,
@@ -150,5 +151,23 @@ describe('Variable Cost Calculations', () => {
       // (0 + 0.35) / 2 = 0.175
       expect(calculateAverageVariableCostPercentage(services)).toBe(0.175);
     });
+  });
+});
+describe('Recipe cost', () => {
+  // Rows of "CV - Resina Posterior" in the reference spreadsheet, in cents
+  const cotton = { price_cents: 1122, portions: 50 };
+  const dentin = { price_cents: 190300, portions: 1 };
+  const oral = { price_cents: 1000, portions: 3000 };
+
+  it('rounds the cost of the quantity used, not the cost of one portion', () => {
+    // 11.22 / 50 x 10 = 2.244 pesos. Rounding the portion first gives 2.20.
+    expect(variableCostForService([{ qty: 10, supply: cotton }])).toBe(224);
+    // A portion of 0.33 cents is not free when 300 of them are used
+    expect(variableCostForService([{ qty: 300, supply: oral }])).toBe(100);
+  });
+
+  it('accepts fractions of a presentation', () => {
+    expect(variableCostForService([{ qty: 0.083, supply: dentin }])).toBe(15795);
+    expect(variableCostForService([{ qty: 0.083, supply: dentin }, { qty: 10, supply: cotton }])).toBe(16019);
   });
 });

@@ -1,221 +1,138 @@
-'use client';
+'use client'
 
-import { useEffect, useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { z } from 'zod';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { PermissionMatrix } from './PermissionMatrix';
-import { WORKSPACE_ROLES, CLINIC_ROLES, type PermissionMap, type CustomRoleTemplate, type RoleScope } from '@/lib/permissions/types';
-import { Loader2, Save, RotateCcw } from 'lucide-react';
-
-const formSchema = z.object({
-  name: z.string().min(2),
-  description: z.string().max(500).optional().nullable(),
-  scope: z.enum(['workspace', 'clinic']),
-  base_role: z.string().optional().nullable(),
-});
-
-type FormData = z.infer<typeof formSchema>;
+import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Loader2, RotateCcw, Save } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import type { CustomRoleInput } from '@/hooks/use-custom-roles'
+import { usePermissions } from '@/hooks/use-permissions'
+import type { TeamResult } from '@/hooks/use-team-resource'
+import type { CustomRoleTemplate, PermissionMap, Role, RoleScope } from '@/lib/permissions/types'
+import { ROLES } from './AccessFields'
+import { PermissionMatrix } from './PermissionMatrix'
 
 interface CustomRoleModalProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  role?: CustomRoleTemplate | null;
-  defaultScope?: RoleScope;
-  onCreate: (input: {
-    name: string;
-    description?: string | null;
-    scope: RoleScope;
-    base_role?: string | null;
-    permissions?: PermissionMap | null;
-  }) => Promise<{ success: boolean; error?: string }>;
-  onUpdate: (
-    roleId: string,
-    input: {
-      name?: string;
-      description?: string | null;
-      base_role?: string | null;
-      permissions?: PermissionMap | null;
-      is_active?: boolean;
-    }
-  ) => Promise<{ success: boolean; error?: string }>;
+  role: CustomRoleTemplate | null
+  defaultScope: RoleScope
+  onSave: (values: CustomRoleInput, scope: RoleScope) => Promise<TeamResult>
+  onClose: () => void
 }
 
-export function CustomRoleModal({
-  open,
-  onOpenChange,
-  role,
-  defaultScope = 'workspace',
-  onCreate,
-  onUpdate,
-}: CustomRoleModalProps) {
-  const t = useTranslations('team');
-  const isEditing = Boolean(role);
-  const [saving, setSaving] = useState(false);
-  const [permissionOverrides, setPermissionOverrides] = useState<PermissionMap | null>(
-    role?.permissions ?? null
-  );
+/** Creates or changes a custom role. Mount it with a key, so each role starts with its own data. */
+export function CustomRoleModal({ role, defaultScope, onSave, onClose }: CustomRoleModalProps) {
+  const t = useTranslations('team')
+  const { can, loading } = usePermissions()
+  const [name, setName] = useState(role?.name ?? '')
+  const [nameError, setNameError] = useState(false)
+  const [description, setDescription] = useState(role?.description ?? '')
+  const [scope, setScope] = useState<RoleScope>(role?.scope ?? defaultScope)
+  const [baseRole, setBaseRole] = useState<Role | null>(role ? role.base_role : defaultScope === 'clinic' ? 'assistant' : 'editor')
+  const [permissions, setPermissions] = useState<PermissionMap | null>(role?.permissions ?? null)
+  const [saving, setSaving] = useState(false)
 
-  const {
-    register,
-    handleSubmit,
-    watch,
-    setValue,
-    reset,
-    formState: { errors },
-  } = useForm<FormData>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      name: role?.name || '',
-      description: role?.description || '',
-      scope: (role?.scope as RoleScope) || defaultScope,
-      base_role: role?.base_role || null,
-    },
-  });
-
-  const scope = watch('scope');
-  const baseRole = watch('base_role');
-
-  useEffect(() => {
-    if (role) {
-      reset({
-        name: role.name,
-        description: role.description || '',
-        scope: role.scope,
-        base_role: role.base_role || null,
-      });
-      setPermissionOverrides(role.permissions ?? null);
-    } else {
-      reset({
-        name: '',
-        description: '',
-        scope: defaultScope,
-        base_role: defaultScope === 'clinic' ? 'doctor' : 'editor',
-      });
-      setPermissionOverrides(null);
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (name.trim().length < 2) {
+      setNameError(true)
+      document.getElementById('role-name')?.focus()
+      return
     }
-  }, [role, defaultScope, reset]);
-
-  const baseRoleOptions = useMemo(() => {
-    if (scope === 'clinic') {
-      return Object.entries(CLINIC_ROLES);
+    setSaving(true)
+    const result = await onSave(
+      { name: name.trim(), description: description.trim() || null, base_role: baseRole, permissions },
+      scope
+    )
+    setSaving(false)
+    if (!result.success) {
+      toast.error(result.error)
+      return
     }
-
-    return Object.entries(WORKSPACE_ROLES).filter(
-      ([key]) => key !== 'owner' && key !== 'super_admin'
-    );
-  }, [scope]);
-
-  const handleSubmitForm = async (data: FormData) => {
-    setSaving(true);
-    const payload = {
-      name: data.name,
-      description: data.description || null,
-      scope: data.scope,
-      base_role: data.base_role || null,
-      permissions: permissionOverrides || null,
-    };
-
-    const result = isEditing
-      ? await onUpdate(role!.id, {
-          name: payload.name,
-          description: payload.description,
-          base_role: payload.base_role,
-          permissions: payload.permissions,
-        })
-      : await onCreate(payload);
-
-    setSaving(false);
-
-    if (result.success) {
-      onOpenChange(false);
-    }
-  };
+    toast.success(t('customRoles.saveSuccess'))
+    onClose()
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-[95vw] overflow-y-auto sm:max-w-3xl">
+    <Dialog open onOpenChange={(open) => !open && !saving && onClose()}>
+      <DialogContent className="max-h-[85dvh] max-w-[95vw] overflow-y-auto p-4 sm:max-w-3xl sm:p-6">
         <DialogHeader>
-          <DialogTitle>
-            {isEditing ? t('customRoles.editTitle') : t('customRoles.createTitle')}
-          </DialogTitle>
-          <DialogDescription>{t('customRoles.description')}</DialogDescription>
+          <DialogTitle>{t(role ? 'customRoles.editTitle' : 'customRoles.createTitle')}</DialogTitle>
+          <DialogDescription>{t(role ? 'customRoles.editDescription' : 'customRoles.description')}</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit(handleSubmitForm)} className="space-y-5">
+        <form onSubmit={submit} noValidate className="space-y-5">
           <div className="space-y-2">
-            <Label>{t('customRoles.name')}</Label>
-            <Input {...register('name')} />
-            {errors.name && (
-              <p className="text-sm text-destructive">
+            <Label htmlFor="role-name">{t('customRoles.name')}</Label>
+            <Input
+              id="role-name"
+              value={name}
+              maxLength={80}
+              onChange={(event) => {
+                setName(event.target.value)
+                setNameError(false)
+              }}
+              aria-invalid={nameError}
+              aria-describedby={nameError ? 'role-name-error' : undefined}
+              className={nameError ? 'border-destructive' : ''}
+            />
+            {nameError && (
+              <p id="role-name-error" className="text-sm text-destructive">
                 {t('customRoles.invalidName')}
               </p>
             )}
           </div>
 
           <div className="space-y-2">
-            <Label>{t('customRoles.descriptionLabel')}</Label>
-            <Textarea rows={3} {...register('description')} />
+            <Label htmlFor="role-description">{t('customRoles.descriptionLabel')}</Label>
+            <Textarea
+              id="role-description"
+              rows={3}
+              maxLength={500}
+              value={description}
+              onChange={(event) => setDescription(event.target.value)}
+            />
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
-              <Label>{t('customRoles.scopeLabel')}</Label>
+              <Label htmlFor="role-scope">{t('customRoles.scopeLabel')}</Label>
               <Select
                 value={scope}
-                onValueChange={(value) => setValue('scope', value as RoleScope)}
-                disabled={isEditing}
+                onValueChange={(value) => {
+                  setScope(value as RoleScope)
+                  setBaseRole(value === 'clinic' ? 'assistant' : 'editor')
+                }}
+                disabled={Boolean(role)}
               >
-                <SelectTrigger>
+                <SelectTrigger id="role-scope">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="workspace">
-                    {t('customRoles.scopeWorkspace')}
-                  </SelectItem>
-                  <SelectItem value="clinic">
-                    {t('customRoles.scopeClinic')}
-                  </SelectItem>
+                  <SelectItem value="workspace">{t('customRoles.scopeWorkspace')}</SelectItem>
+                  <SelectItem value="clinic">{t('customRoles.scopeClinic')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             <div className="space-y-2">
-              <Label>{t('customRoles.baseRole')}</Label>
+              <Label htmlFor="role-base">{t('customRoles.baseRole')}</Label>
               <Select
-                value={baseRole || 'none'}
-                onValueChange={(value) =>
-                  setValue('base_role', value === 'none' ? null : value)
-                }
+                value={baseRole ?? 'none'}
+                onValueChange={(value) => setBaseRole(value === 'none' ? null : (value as Role))}
               >
-                <SelectTrigger>
+                <SelectTrigger id="role-base">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">{t('customRoles.baseRoleNone')}</SelectItem>
-                  {baseRoleOptions.map(([key, value]) => (
-                    <SelectItem key={key} value={key}>
-                      {value.label}
+                  {ROLES[scope].map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {t(`roles.${option}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -223,41 +140,39 @@ export function CustomRoleModal({
             </div>
           </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <Label>{t('customRoles.permissions')}</Label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => setPermissionOverrides(null)}
-              >
-                <RotateCcw className="mr-2 h-4 w-4" />
+          <fieldset className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <legend className="text-sm font-medium">{t('customRoles.permissions')}</legend>
+              <Button type="button" variant="ghost" onClick={() => setPermissions(null)} disabled={!permissions} className="px-3">
+                <RotateCcw className="mr-2 h-4 w-4" aria-hidden />
                 {t('customRoles.resetPermissions')}
               </Button>
             </div>
-            <p className="text-xs text-muted-foreground">
-              {t('permissions.customizeHint')}
-            </p>
+            <p className="text-xs text-muted-foreground">{t('permissions.customizeHint')}</p>
             <PermissionMatrix
-              baseRole={(baseRole || null) as any}
+              baseRole={baseRole}
               scope={scope}
-              overrides={permissionOverrides}
-              onChange={setPermissionOverrides}
+              overrides={permissions}
+              onChange={setPermissions}
+              canGrant={(permission) => loading || can(permission)}
             />
-          </div>
+          </fieldset>
 
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               {t('common.cancel')}
             </Button>
-            <Button type="submit" disabled={saving} className="gap-2">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-              {t('common.save')}
+            <Button type="submit" disabled={saving}>
+              {saving ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
+              ) : (
+                <Save className="mr-2 h-4 w-4" aria-hidden />
+              )}
+              <span>{t('common.save')}</span>
             </Button>
           </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
-  );
+  )
 }

@@ -1,5 +1,6 @@
 import { getRequestConfig } from 'next-intl/server';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
+import { acceptedLanguages, firstLanguage } from '@/lib/first-language';
 import enMessages from '../messages/en.json';
 import esMessages from '../messages/es.json';
 import enOverrides from '../messages/en-overrides.json';
@@ -17,7 +18,10 @@ import versionEs from '../messages/version.es.json';
 
 export default getRequestConfig(async () => {
   const cookieStore = cookies();
-  const locale = cookieStore.get('locale')?.value || 'en';
+  const locale =
+    cookieStore.get('locale')?.value ||
+    firstLanguage('', acceptedLanguages(headers().get('accept-language'))) ||
+    'en';
 
   const deepClone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 

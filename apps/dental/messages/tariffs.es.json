@@ -19,7 +19,7 @@
     "costs": "Costos",
     "fixed": "Fijo",
     "variable": "Variable",
-    "margin": "Margen",
+    "margin": "Recargo sobre costo (%)",
     "final_price": "Precio final",
     "adjust": "Ajustar",
     "bulk_operations": "Operaciones masivas",

@@ -15,7 +15,7 @@ import type {
   AIFunction,
   LLMResponse,
 } from '../../types'
-import { INVALID_ARGUMENTS_KEY, LLMRefusalError } from '../../types'
+import { INVALID_ARGUMENTS_KEY, LLMRefusalError, LLMRequestError } from '../../types'
 import { getAIConfig, PROVIDER_ENDPOINTS, DEFAULT_MODELS } from '../../config'
 
 const REASONING_EFFORTS = ['minimal', 'low', 'medium', 'high'] as const
@@ -76,8 +76,13 @@ export class OpenRouterLLM implements LLMProvider {
    * Fetch with retry for temporary errors (429, 502, 503).
    * Backoff: 2s -> 4s.
    */
-  private async request(body: string, timeoutMs?: number, maxRetries = 3): Promise<Response> {
+  private async request(body: string, options: Pick<LLMOptions, 'timeoutMs' | 'signal'> = {}): Promise<Response> {
+    const maxRetries = 3
     const config = getAIConfig()
+    const signals = [options.signal, options.timeoutMs && AbortSignal.timeout(options.timeoutMs)].filter(
+      (signal): signal is AbortSignal => Boolean(signal)
+    )
+    const signal = signals.length > 0 ? AbortSignal.any(signals) : undefined
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       const response = await fetch(this.url, {
         method: 'POST',
@@ -87,7 +92,7 @@ export class OpenRouterLLM implements LLMProvider {
           'X-Title': 'Laralis',
         },
         body,
-        ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
+        signal,
       })
 
       if (response.ok) return response
@@ -95,15 +100,17 @@ export class OpenRouterLLM implements LLMProvider {
       const retryable = [429, 502, 503].includes(response.status)
       if (!retryable || attempt === maxRetries) {
         const error = await response.json().catch(() => ({}))
-        throw new Error(
+        throw new LLMRequestError(
+          response.status,
           `OpenRouter API error: ${response.status} - ${error.error?.message || 'Unknown error'}`
         )
       }
 
       await new Promise((resolve) => setTimeout(resolve, 1000 * Math.pow(2, attempt)))
+      signal?.throwIfAborted()
     }
 
-    throw new Error('OpenRouter API error: 503 - Max retries exceeded')
+    throw new LLMRequestError(503, 'OpenRouter API error: 503 - Max retries exceeded')
   }
 
   async chat(messages: Message[], options?: LLMOptions): Promise<string> {
@@ -147,7 +154,7 @@ export class OpenRouterLLM implements LLMProvider {
 
       const response = await this.request(
         this.buildBody(messages, options, { tools, tool_choice: options?.toolChoice ?? 'auto' }),
-        options?.timeoutMs
+        options
       )
       const data = await response.json()
       const message = data.choices?.[0]?.message
@@ -184,11 +191,10 @@ export class OpenRouterLLM implements LLMProvider {
 
       return result
     } catch (error) {
-      if (error instanceof LLMRefusalError) throw error
-      console.error('[OpenRouterLLM] Function calling error:', error)
-      throw new Error(
-        `Failed to get response from OpenRouter with functions: ${error instanceof Error ? error.message : 'Unknown error'}`
-      )
+      if (!(error instanceof LLMRefusalError) && !options?.signal?.aborted) {
+        console.error('[OpenRouterLLM] Function calling error:', error)
+      }
+      throw error
     }
   }
 }

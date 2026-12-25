@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import type { ApiResponse } from '@/lib/types';
 import { cookies } from 'next/headers';
+import { clinicError, permissionError, unexpectedError } from '@/app/api/assets/clinic-error';
 import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { z } from 'zod';
@@ -31,11 +32,11 @@ export async function DELETE(
     const cookieStore = cookies();
     const ctx = await resolveClinicContext({ cookieStore });
     if ('error' in ctx) {
-      return NextResponse.json({ error: ctx.error.message }, { status: ctx.error.status });
+      return clinicError(ctx.error);
     }
     const { clinicId, userId } = ctx;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.edit');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     if (shouldUseConvexOnlyWritePath('services')) {
       const [recipeLine, service] = await Promise.all([
@@ -113,10 +114,7 @@ export async function DELETE(
 
   } catch (error) {
     console.error('Unexpected error in DELETE /api/services/[id]/supplies/[rowId]:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return unexpectedError();
   }
 }
 
@@ -136,11 +134,11 @@ export async function PUT(
     const cookieStore = cookies();
     const ctx = await resolveClinicContext({ cookieStore });
     if ('error' in ctx) {
-      return NextResponse.json({ error: ctx.error.message }, { status: ctx.error.status });
+      return clinicError(ctx.error);
     }
     const { clinicId, userId } = ctx;
     const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'services.edit');
-    if (forbidden) return forbidden;
+    if (forbidden) return permissionError();
 
     if (shouldUseConvexOnlyWritePath('services')) {
       const [recipeLine, service] = await Promise.all([
@@ -227,9 +225,6 @@ export async function PUT(
 
   } catch (error) {
     console.error('Unexpected error in PUT /api/services/[id]/supplies/[rowId]:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return unexpectedError();
   }
 }

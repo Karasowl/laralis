@@ -1,6 +1,8 @@
 import * as React from "react";
-import { cn } from "@/lib/utils";
-import { Search, ChevronUp, ChevronDown, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { cn, compareForSort, matchesSearch } from "@/lib/utils";
+import { Search, ChevronUp, ChevronDown, ArrowUpDown, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { isOtherSelection } from "./is-other-selection";
 
 export interface Column<T> {
   key: keyof T | string;
@@ -54,12 +56,22 @@ function getValue<T>(item: T, key: keyof T | string): any {
   return item[key as keyof T];
 }
 
+const PHONE_WIDTH = '(max-width: 767px)';
+
+const isPhoneWidth = () => window.matchMedia?.(PHONE_WIDTH).matches ?? false;
+
+function watchPhoneWidth(onChange: () => void) {
+  const media = window.matchMedia?.(PHONE_WIDTH);
+  media?.addEventListener?.('change', onChange);
+  return () => media?.removeEventListener?.('change', onChange);
+}
+
 function DataTable<T extends { id?: string | number }>({
   className,
   data,
-  columns,
+  columns: givenColumns,
   mobileColumns,
-  emptyMessage = "No data available",
+  emptyMessage,
   loading = false,
   searchPlaceholder,
   searchKey,
@@ -71,27 +83,28 @@ function DataTable<T extends { id?: string | number }>({
   serverPagination,
   ...props
 }: DataTableProps<T>) {
+  const t = useTranslations('common');
+  const topRef = React.useRef<HTMLDivElement>(null);
+  const searchRef = React.useRef<HTMLInputElement>(null);
   const [searchValue, setSearchValue] = React.useState("");
   const [pageIndex, setPageIndex] = React.useState(0);
-  const [isMobile, setIsMobile] = React.useState(false);
+  // Known before the first draw, so a phone never builds the whole table to throw it away.
+  // The server does not know it, and there the rows have not arrived yet.
+  const isMobile = React.useSyncExternalStore(watchPhoneWidth, isPhoneWidth, () => false);
   const [sortConfig, setSortConfig] = React.useState<{
     key: string;
     direction: 'asc' | 'desc';
   } | null>(null);
+  const isServerPaginated = serverPagination !== undefined;
 
-  React.useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+  // In a table wider than the screen, the buttons of each row stay in view
+  const columns = React.useMemo(
+    () => givenColumns.map((column) =>
+      column.key === 'actions' && !column.sticky ? { ...column, sticky: 'right' as const } : column),
+    [givenColumns]
+  );
 
-    const mediaQuery = window.matchMedia('(max-width: 767px)');
-    const updateLayout = () => setIsMobile(mediaQuery.matches);
-    updateLayout();
-    mediaQuery.addEventListener?.('change', updateLayout);
-
-    return () => mediaQuery.removeEventListener?.('change', updateLayout);
-  }, []);
-  
-  const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value;
+  const changeSearch = (value: string) => {
     setSearchValue(value);
     setPageIndex(0);
     onSearch?.(value);
@@ -114,11 +127,7 @@ function DataTable<T extends { id?: string | number }>({
   const filteredData = React.useMemo(() => {
     const dataArray = Array.isArray(data) ? data : [];
     if (!searchKey || !searchValue) return dataArray;
-    const q = String(searchValue).toLowerCase();
-    return dataArray.filter((item) => {
-      const val = getValue(item, searchKey);
-      return String(val ?? "").toLowerCase().includes(q);
-    });
+    return dataArray.filter((item) => matchesSearch(getValue(item, searchKey), searchValue));
   }, [data, searchKey, searchValue]);
 
   // Sort data if sortConfig is set
@@ -126,21 +135,23 @@ function DataTable<T extends { id?: string | number }>({
     const source = Array.isArray(filteredData) ? filteredData : [];
     if (!sortConfig) return source;
     
-    return [...source].sort((a, b) => {
-      const aVal = getValue(a, sortConfig.key);
-      const bVal = getValue(b, sortConfig.key);
-      
-      if (aVal === null || aVal === undefined) return 1;
-      if (bVal === null || bVal === undefined) return -1;
-      
-      if (aVal < bVal) return sortConfig.direction === 'asc' ? -1 : 1;
-      if (aVal > bVal) return sortConfig.direction === 'asc' ? 1 : -1;
-      return 0;
-    });
+    return [...source].sort((a, b) =>
+      compareForSort(getValue(a, sortConfig.key), getValue(b, sortConfig.key), sortConfig.direction)
+    );
   }, [filteredData, sortConfig]);
-  
+
+  // A column drawn from several fields, or the one with the buttons, has nothing to sort by
+  const sortableKeys = React.useMemo(() => {
+    if (isServerPaginated || !Array.isArray(data)) return new Set<string>();
+    return new Set(columns
+      .filter((column) => column.sortable !== false && column.label && data.some((item) => {
+        const value = getValue(item, column.key);
+        return value !== null && value !== undefined && typeof value !== 'object';
+      }))
+      .map((column) => String(column.key)));
+  }, [columns, data, isServerPaginated]);
+
   // Calculate counts for display
-  const isServerPaginated = serverPagination !== undefined;
   const localTotalCount = Array.isArray(data) ? data.length : 0;
   const totalCount = serverPagination?.totalCount ?? localTotalCount;
   const filteredCount = serverPagination?.totalCount ?? sortedData.length;
@@ -155,9 +166,14 @@ function DataTable<T extends { id?: string | number }>({
     [sortedData, pageStart, safePageSize, isServerPaginated]
   );
 
+  const lastRows = React.useRef(filteredData);
   React.useEffect(() => {
-    if (!isServerPaginated && pageIndex >= pageCount) setPageIndex(pageCount - 1);
-  }, [pageCount, pageIndex, isServerPaginated]);
+    const before = lastRows.current;
+    lastRows.current = filteredData;
+    if (isServerPaginated || pageIndex === 0) return;
+    if (before !== filteredData && isOtherSelection(before, filteredData)) setPageIndex(0);
+    else if (pageIndex >= pageCount) setPageIndex(pageCount - 1);
+  }, [filteredData, pageCount, pageIndex, isServerPaginated]);
 
   const changePage = (nextPage: number) => {
     if (serverPagination) {
@@ -165,10 +181,12 @@ function DataTable<T extends { id?: string | number }>({
     } else {
       setPageIndex(nextPage);
     }
+    // The buttons are at the end of the list, so a long page would open at its last row
+    if ((topRef.current?.getBoundingClientRect().top ?? 0) < 0) topRef.current?.scrollIntoView({ block: 'start' });
   };
 
   return (
-    <div className="space-y-4">
+    <div ref={topRef} className="scroll-mt-20 space-y-4">
       {/* Search Bar and Count */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         {/* Search Bar with animation */}
@@ -176,27 +194,26 @@ function DataTable<T extends { id?: string | number }>({
           <div className="relative group flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
             <input
+              ref={searchRef}
               type="text"
-              placeholder={searchPlaceholder || "Search..."}
+              placeholder={searchPlaceholder || t('search')}
+              aria-label={searchPlaceholder || t('search')}
               value={searchValue}
-              onChange={onSearch ? handleSearch : (e) => {
-                setSearchValue(e.target.value);
-                setPageIndex(0);
-              }}
-              className="w-full rounded-lg border border-input bg-background px-10 py-2.5 text-sm shadow-sm transition-all duration-200 placeholder:text-muted-foreground hover:border-primary/50 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+              onChange={(e) => changeSearch(e.target.value)}
+              className="h-11 w-full rounded-lg border border-input bg-background px-10 py-2.5 text-sm shadow-sm transition-all duration-200 placeholder:text-muted-foreground hover:border-primary/50 focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
             />
             {searchValue && (
               <button
+                type="button"
+                aria-label={t('clearSearch')}
                 onClick={() => {
-                  setSearchValue("");
-                  setPageIndex(0);
-                  onSearch?.("");
+                  changeSearch("");
+                  // The button goes away, and what is typed next would go nowhere
+                  searchRef.current?.focus();
                 }}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                className="absolute right-0 top-0 flex h-full w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
               >
-                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
+                <X className="h-4 w-4" />
               </button>
             )}
           </div>
@@ -222,9 +239,10 @@ function DataTable<T extends { id?: string | number }>({
       {/* Table or Empty State with better design */}
       {loading ? (
         <div className={cn("rounded-xl border bg-card shadow-sm", className)} {...props}>
-          <div className="p-12 text-center">
+          <div className="p-12 text-center" role="status">
+            <span className="sr-only">{t('loading')}</span>
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary/10 mb-4">
-              <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+              <div className="w-8 h-8 border-[3px] border-primary border-t-transparent rounded-full animate-spin" />
             </div>
             <div className="animate-pulse space-y-2">
               <div className="h-4 bg-muted rounded-md w-32 mx-auto"></div>
@@ -235,7 +253,12 @@ function DataTable<T extends { id?: string | number }>({
       ) : sortedData.length === 0 ? (
         <div className={cn("rounded-xl border bg-card shadow-sm", className)} {...props}>
           <div className="p-12 text-center">
-            {emptyState ? (
+            {searchValue ? (
+              <div className="space-y-2">
+                <h3 className="font-semibold text-lg text-foreground">{t('noResults')}</h3>
+                <p className="text-sm text-muted-foreground">{t('noResultsHint')}</p>
+              </div>
+            ) : emptyState ? (
               <div className="flex flex-col items-center space-y-3">
                 {emptyState.icon && (
                   <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-muted/50 mb-2">
@@ -252,7 +275,7 @@ function DataTable<T extends { id?: string | number }>({
                 )}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground">{emptyMessage}</p>
+              <p className="text-sm text-muted-foreground">{emptyMessage || t('noData')}</p>
             )}
           </div>
         </div>
@@ -327,15 +350,17 @@ function DataTable<T extends { id?: string | number }>({
                   {/* Placeholder header cell for hover indicator column to keep alignment */}
                   <th className="w-1 p-0" aria-hidden="true"></th>
                   {columns.map((column, index) => {
-                    const isSortable = column.sortable !== false && !isServerPaginated;
+                    const isSortable = sortableKeys.has(String(column.key));
                     const isSorted = sortConfig?.key === column.key;
+                    const SortIcon = !isSorted ? ArrowUpDown : sortConfig?.direction === 'asc' ? ChevronUp : ChevronDown;
 
                     return (
                       <th
                         key={index}
+                        aria-sort={isSorted ? (sortConfig?.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                         className={cn(
                           "h-11 px-3 lg:px-5 text-left align-middle font-medium text-xs uppercase tracking-wider text-muted-foreground transition-colors whitespace-nowrap",
-                          isSortable && "cursor-pointer hover:text-foreground hover:bg-muted/30",
+                          isSortable && "hover:text-foreground hover:bg-muted/30",
                           // Hide on tablet (md) but show on large (lg) screens
                           column.hideOnTablet && "hidden lg:table-cell",
                           column.sticky === 'right' && "sticky right-0 z-30 bg-muted shadow-[-8px_0_12px_-12px_hsl(var(--foreground))]",
@@ -343,22 +368,19 @@ function DataTable<T extends { id?: string | number }>({
                           column.className
                         )}
                         style={column.minWidth ? { minWidth: column.minWidth } : undefined}
-                        onClick={() => isSortable && handleSort(column.key as string)}
                       >
-                        <div className="inline-flex items-center gap-1">
-                          <span>{column.label}</span>
-                          {isSortable && column.label && (
-                            <span className="inline-flex">
-                              {!isSorted ? (
-                                <ArrowUpDown className="h-3 w-3 text-muted-foreground/50" />
-                              ) : sortConfig?.direction === 'asc' ? (
-                                <ChevronUp className="h-3 w-3 text-primary" />
-                              ) : (
-                                <ChevronDown className="h-3 w-3 text-primary" />
-                              )}
-                            </span>
-                          )}
-                        </div>
+                        {isSortable ? (
+                          <button
+                            type="button"
+                            onClick={() => handleSort(column.key as string)}
+                            className="inline-flex h-11 items-center gap-1 font-medium uppercase tracking-wider"
+                          >
+                            {column.label}
+                            <SortIcon className={cn("h-3 w-3", isSorted ? "text-primary" : "text-muted-foreground/50")} />
+                          </button>
+                        ) : (
+                          column.label
+                        )}
                       </th>
                     );
                   })}
@@ -428,8 +450,8 @@ function DataTable<T extends { id?: string | number }>({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  aria-label="Previous page"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-background transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label={t('previousPage')}
+                  className="inline-flex h-11 w-11 items-center sm:h-8 sm:w-8 justify-center rounded-md border bg-background transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                   disabled={safePageIndex === 0}
                   onClick={() => changePage(Math.max(0, safePageIndex - 1))}
                 >
@@ -440,8 +462,8 @@ function DataTable<T extends { id?: string | number }>({
                 </span>
                 <button
                   type="button"
-                  aria-label="Next page"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border bg-background transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label={t('nextPage')}
+                  className="inline-flex h-11 w-11 items-center sm:h-8 sm:w-8 justify-center rounded-md border bg-background transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-40"
                   disabled={safePageIndex >= pageCount - 1}
                   onClick={() => changePage(Math.min(pageCount - 1, safePageIndex + 1))}
                 >

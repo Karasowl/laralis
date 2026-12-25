@@ -119,14 +119,19 @@ export async function GET(
     const sessionId = params.id
 
     // Get session (verify ownership)
-    const { data: chatSession, error: fetchError } = await supabaseAdmin
-      .from('chat_sessions')
-      .select('*')
-      .eq('id', sessionId)
-      .eq('user_id', session.user.id)
-      .single()
+    const readsConvex = shouldReturnConvexData('chat_sessions')
+    const chatSession = readsConvex
+      ? await getOwnedSessionFromConvex(sessionId, session.user.id)
+      : (
+          await supabaseAdmin
+            .from('chat_sessions')
+            .select('*')
+            .eq('id', sessionId)
+            .eq('user_id', session.user.id)
+            .maybeSingle()
+        ).data
 
-    if (fetchError || !chatSession) {
+    if (!chatSession) {
       return NextResponse.json(
         { error: 'Session not found' },
         { status: 404 }
@@ -147,7 +152,7 @@ export async function GET(
     // Convex read branch (flag-gated). Runs only AFTER auth + ownership
     // (chat_sessions row matched by user_id) + clinic permission guard, since
     // the Convex bridge has no RLS. Byte-identical shape to the Supabase path.
-    if (shouldReturnConvexData('chat_sessions')) {
+    if (readsConvex) {
       const payload = await getSessionMessagesFromConvex(
         chatSession.clinic_id,
         chatSession,

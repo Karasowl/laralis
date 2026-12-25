@@ -1,106 +1,113 @@
 'use client'
 
-import { FormSection } from '@/components/ui/form-field'
+import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { formatDate, formatCurrency } from '@/lib/format'
-import { Patient } from '@/lib/types'
+import { FormSection } from '@/components/ui/form-field'
+import type { ListedPatient } from '@/hooks/use-patients'
+import { formatCurrency } from '@/lib/money'
+import { usePatientCredit } from '@/lib/patients/use-patient-credit'
+import { cn } from '@/lib/utils'
+import { usePatientDate } from '../use-patient-date'
+import { PatientCredit } from './PatientCredit'
 
-interface PatientDetailsProps {
-  patient: Patient
-  t: (key: string) => string
-  stats?: { treatments?: number; spent_cents?: number; visits?: number; balance_cents?: number }
-}
+export function PatientDetails({ patient }: { patient: ListedPatient }) {
+  const t = useTranslations()
+  const formatDay = usePatientDate()
+  const { activity } = patient
+  const credit = usePatientCredit(activity === undefined ? null : patient.id)
+  const { balance_cents: owedCents = 0, booked_cents: bookedCents = 0 } = activity ?? {}
+  // Three figures fit in a row next to each other. Four would cut the amounts, so they go two by two
+  const isOnlyOne = (owedCents > 0) !== (bookedCents > 0)
+  const owedSize = isOnlyOne ? 'col-span-2 sm:col-span-1' : ''
+  const birthDate = formatDay(patient.birth_date)
+  const firstVisit = formatDay(patient.first_visit_date)
+  const place = [patient.city, patient.postal_code].filter(Boolean).join(' ')
 
-export function PatientDetails({ patient, t, stats }: PatientDetailsProps) {
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4 p-4 bg-muted rounded-lg">
-        <div>
-          <h3 className="text-xl font-semibold">
-            {patient.first_name} {patient.last_name}
-          </h3>
-          {patient.email && (
-            <p className="text-muted-foreground">{patient.email}</p>
+      <div className="rounded-lg bg-muted p-4 [overflow-wrap:anywhere]">
+        <h3 className="text-xl font-semibold">{`${patient.first_name} ${patient.last_name ?? ''}`.trim()}</h3>
+        {patient.email && <p className="text-muted-foreground">{patient.email}</p>}
+      </div>
+
+      {activity !== undefined && (
+        <div className={cn('grid grid-cols-2 gap-4', isOnlyOne && 'sm:grid-cols-3')}>
+          <Figure label={t('treatments.title')}>{activity?.treatments ?? 0}</Figure>
+          <Figure label={t('patients.totalSpent')}>{formatCurrency(activity?.spent_cents ?? 0)}</Figure>
+          {owedCents > 0 && (
+            <Figure
+              label={t('treatments.pendingBalance.label')}
+              className={cn(
+                'border border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-300',
+                owedSize
+              )}
+            >
+              {formatCurrency(owedCents)}
+            </Figure>
+          )}
+          {bookedCents > 0 && (
+            <Figure label={t('patients.activity.booked')} className={owedSize}>{formatCurrency(bookedCents)}</Figure>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Quick stats */}
-      <div className={`grid gap-4 ${stats?.balance_cents && stats.balance_cents > 0 ? 'grid-cols-3' : 'grid-cols-2'}`}>
-        <div className="rounded-md bg-muted/40 p-3 text-center">
-          <div className="text-xs text-muted-foreground">{t('treatments.title')}</div>
-          <div className="text-lg font-semibold">{stats?.treatments ?? 0}</div>
-        </div>
-        <div className="rounded-md bg-muted/40 p-3 text-center">
-          <div className="text-xs text-muted-foreground">{t('patients.totalSpent')}</div>
-          <div className="text-lg font-semibold">{formatCurrency(stats?.spent_cents ?? 0)}</div>
-        </div>
-        {stats?.balance_cents && stats.balance_cents > 0 && (
-          <div className="rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-3 text-center">
-            <div className="text-xs text-amber-700 dark:text-amber-300">{t('treatments.pendingBalance.label')}</div>
-            <div className="text-lg font-semibold text-amber-700 dark:text-amber-300">{formatCurrency(stats.balance_cents)}</div>
-          </div>
-        )}
-      </div>
+      {activity !== undefined && <PatientCredit credit={credit} />}
 
-      {/* Actions */}
       <div className="flex justify-end">
         <Button variant="outline" asChild>
-          <Link href={`/treatments?patient_id=${patient.id}`}>
-            {t('treatments.viewTreatments')}
-          </Link>
+          <Link href={`/treatments?patient_id=${patient.id}`}>{t('treatments.viewTreatments')}</Link>
         </Button>
       </div>
 
-      <FormSection title={t('contact_information')}>
-        <div className="grid grid-cols-2 gap-4">
-          {patient.phone && (
-            <div>
-              <p className="text-sm text-muted-foreground">{t('fields.phone')}</p>
-              <p className="font-medium">{patient.phone}</p>
-            </div>
-          )}
-          {patient.email && (
-            <div>
-              <p className="text-sm text-muted-foreground">{t('fields.email')}</p>
-              <p className="font-medium">{patient.email}</p>
-            </div>
-          )}
-          {patient.address && (
-            <div className="col-span-2">
-              <p className="text-sm text-muted-foreground">{t('fields.address')}</p>
-              <p className="font-medium">{patient.address}</p>
-              {patient.city && <p className="font-medium">{patient.city} {patient.postal_code}</p>}
-            </div>
-          )}
-        </div>
-      </FormSection>
+      {(patient.phone || patient.email || patient.address || place) && (
+        <FormSection title={t('contact_information')}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {patient.phone && <Detail label={t('fields.phone')}>{patient.phone}</Detail>}
+            {patient.email && <Detail label={t('fields.email')}>{patient.email}</Detail>}
+            {(patient.address || place) && (
+              <Detail label={t('fields.address')} className="sm:col-span-2">
+                {patient.address && <span className="block">{patient.address}</span>}
+                {place && <span className="block">{place}</span>}
+              </Detail>
+            )}
+          </div>
+        </FormSection>
+      )}
 
-      {(patient.birth_date || patient.first_visit_date) && (
+      {(birthDate || firstVisit) && (
         <FormSection title={t('important_dates')}>
-          <div className="grid grid-cols-2 gap-4">
-            {patient.birth_date && (
-              <div>
-                <p className="text-sm text-muted-foreground">{t('fields.birth_date')}</p>
-                <p className="font-medium">{formatDate(patient.birth_date)}</p>
-              </div>
-            )}
-            {patient.first_visit_date && (
-              <div>
-                <p className="text-sm text-muted-foreground">{t('fields.first_visit_date')}</p>
-                <p className="font-medium">{formatDate(patient.first_visit_date)}</p>
-              </div>
-            )}
+          <div className="grid gap-4 sm:grid-cols-2">
+            {birthDate && <Detail label={t('fields.birth_date')}>{birthDate}</Detail>}
+            {firstVisit && <Detail label={t('fields.first_visit_date')}>{firstVisit}</Detail>}
           </div>
         </FormSection>
       )}
 
       {patient.notes && (
         <FormSection title={t('fields.notes')}>
-          <p className="text-sm">{patient.notes}</p>
+          <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{patient.notes}</p>
         </FormSection>
       )}
+    </div>
+  )
+}
+
+function Figure({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={cn('rounded-md bg-muted/40 p-3 text-center', className)}>
+      <div className="text-xs opacity-80">{label}</div>
+      <div className="text-lg font-semibold [overflow-wrap:anywhere]">{children}</div>
+    </div>
+  )
+}
+
+function Detail({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+  return (
+    <div className={cn('min-w-0 [overflow-wrap:anywhere]', className)}>
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="font-medium">{children}</p>
     </div>
   )
 }

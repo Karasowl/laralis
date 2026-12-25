@@ -10,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { DataTable, Column } from '@/components/ui/DataTable';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ActionDropdown, createEditAction, createDeleteAction } from '@/components/ui/ActionDropdown';
-import { ConfirmDialog, createDeleteConfirm } from '@/components/ui/ConfirmDialog';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Search, Plus, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -18,6 +18,7 @@ interface CrudPageLayoutProps<T extends { id: string; name?: string }> {
   // Page header
   title: string;
   subtitle?: string;
+  headerActions?: React.ReactNode;
   
   // Data
   items: T[];
@@ -65,6 +66,7 @@ interface CrudPageLayoutProps<T extends { id: string; name?: string }> {
 export function CrudPageLayout<T extends { id: string; name?: string }>({
   title,
   subtitle,
+  headerActions,
   items,
   loading,
   columns,
@@ -72,14 +74,14 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
   onAdd,
   onEdit,
   onDelete,
-  addButtonLabel = 'Add',
+  addButtonLabel,
   searchable = false,
   searchValue = '',
   onSearchChange,
-  searchPlaceholder = 'Search...',
+  searchPlaceholder,
   emptyIcon,
-  emptyTitle = 'No items found',
-  emptyDescription = 'Get started by adding your first item.',
+  emptyTitle,
+  emptyDescription,
   deleteConfirmOpen = false,
   onDeleteConfirmChange,
   deletingItem,
@@ -95,14 +97,11 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
   const t = useT();
   // Build columns, auto-adding an actions column when handlers are provided.
   const { tableColumns, mobileTableColumns } = React.useMemo(() => {
-    // Base columns as provided
-    let base = columns;
+    const isActions = (column: Column<T>) => column.key === 'actions';
 
     // Create an actions column only if edit/delete handlers are present
-    const shouldAddActions = !!onEdit || !!onDelete;
-    const hasActionsColumn = columns.some(col => col.key === 'actions');
-
-    const actionColumn: Column<T> | null = shouldAddActions
+    const ownActions = columns.find(isActions);
+    const actionColumn: Column<T> | undefined = ownActions || (onEdit || onDelete
       ? {
           key: 'actions',
           label: t('common.actions'),
@@ -114,19 +113,15 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
             return <ActionDropdown actions={actions} />;
           },
         }
-      : null;
+      : undefined);
 
-    // Table columns include actions if not already present
-    const tableCols = hasActionsColumn || !actionColumn ? base : [...base, actionColumn];
+    // Without the actions a record cannot be changed or deleted, so no list goes without them
+    const withActions = (list: Column<T>[]) =>
+      actionColumn && !list.some(isActions) ? [...list, actionColumn] : list;
 
-    // Mobile columns: if not provided, use first two plus actions (when available)
-    let mobileCols = mobileColumns;
-    if (!mobileCols) {
-      const firstTwo = base.slice(0, Math.min(2, base.length));
-      mobileCols = (actionColumn && !hasActionsColumn)
-        ? ([...firstTwo, actionColumn] as Column<T>[])
-        : firstTwo;
-    }
+    const tableCols = withActions(columns);
+    // Mobile columns: if not provided, the first two
+    const mobileCols = withActions(mobileColumns ?? columns.slice(0, 2));
 
     return { tableColumns: tableCols, mobileTableColumns: mobileCols };
   }, [columns, mobileColumns, onEdit, onDelete, t]);
@@ -137,19 +132,20 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
         className={cn('p-4 lg:p-8 max-w-[1600px] mx-auto space-y-6', containerClassName)}
         data-testid={testId}
       >
-        <PageHeader title={title} subtitle={subtitle} />
+        <PageHeader title={title} subtitle={subtitle} actions={headerActions} />
         
         {/* Summary Cards */}
         {summaryCards}
         
         {/* Search and Add Button */}
         {(searchable || onAdd) && (
-          <div className="flex flex-col sm:flex-row gap-4 items-end">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
             {searchable && onSearchChange && (
               <div className="flex-1 relative" data-testid="crud-search">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder={searchPlaceholder}
+                  placeholder={searchPlaceholder || t('common.search')}
+                  aria-label={searchPlaceholder || t('common.search')}
                   value={searchValue}
                   onChange={(e) => onSearchChange(e.target.value)}
                   className="pl-10"
@@ -157,10 +153,10 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
               </div>
             )}
             
-            {onAdd && items.length > 0 && (
+            {onAdd && (loading || items.length > 0 || searchValue) && (
               <Button onClick={onAdd} className="w-full sm:w-auto">
                 <Plus className="h-4 w-4 mr-2" />
-                {addButtonLabel}
+                {addButtonLabel || t('common.add')}
               </Button>
             )}
           </div>
@@ -180,13 +176,13 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
             ) : items.length === 0 ? (
               <EmptyState
                 icon={emptyIcon}
-                title={emptyTitle}
-                description={emptyDescription}
+                title={searchValue ? t('common.noResults') : emptyTitle || t('common.noData')}
+                description={searchValue ? t('common.noResultsHint') : emptyDescription}
                 action={
-                  onAdd && (
+                  onAdd && !searchValue && (
                     <Button onClick={onAdd}>
                       <Plus className="h-4 w-4 mr-2" />
-                      {addButtonLabel}
+                      {addButtonLabel || t('common.add')}
                     </Button>
                   )
                 }
@@ -211,8 +207,13 @@ export function CrudPageLayout<T extends { id: string; name?: string }>({
             open={deleteConfirmOpen}
             onOpenChange={onDeleteConfirmChange}
             onConfirm={onDeleteConfirm}
-            title="¿Eliminar registro?"
-            {...createDeleteConfirm(onDeleteConfirm, deletingItem?.name)}
+            title={t('common.deleteDialog.title')}
+            description={deletingItem?.name
+              ? t('common.deleteDialog.descriptionNamed', { name: deletingItem.name })
+              : t('common.deleteDialog.description')}
+            confirmText={t('common.delete')}
+            cancelText={t('common.cancel')}
+            variant="destructive"
           />
         )}
         

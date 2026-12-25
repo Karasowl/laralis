@@ -3,30 +3,18 @@
 import { useTranslations } from 'next-intl'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Lightbulb } from 'lucide-react'
 
 interface Shortcut {
   keys: string[]
   action: string
 }
 
-const GLOBAL_SHORTCUTS: Shortcut[] = [
-  { keys: ['Ctrl', 'K'], action: 'search' },
-  { keys: ['Ctrl', 'N'], action: 'newPatient' },
-  { keys: ['Ctrl', 'Shift', 'N'], action: 'newTreatment' },
-  { keys: ['Ctrl', 'S'], action: 'save' },
+// Only what works today. The page promised a search with Ctrl+K and others that never existed
+const SHORTCUTS: Shortcut[] = [
+  { keys: ['Tab'], action: 'nextField' },
+  { keys: ['Shift', 'Tab'], action: 'previousField' },
+  { keys: ['Enter'], action: 'save' },
   { keys: ['Esc'], action: 'escape' },
-]
-
-const NAVIGATION_SHORTCUTS: Shortcut[] = [
-  { keys: ['G', 'D'], action: 'dashboard' },
-  { keys: ['G', 'P'], action: 'patients' },
-  { keys: ['G', 'T'], action: 'treatments' },
-]
-
-const ACTION_SHORTCUTS: Shortcut[] = [
-  { keys: ['Ctrl', 'L'], action: 'voiceAssistant' },
 ]
 
 function ShortcutKey({ children }: { children: React.ReactNode }) {
@@ -62,7 +50,6 @@ export default function ShortcutsGuidePage() {
         title={t('title')}
         description={t('description')}
         backHref="/help"
-        backLabel={t.raw('backToHelp') || 'Back to Help'}
       />
 
       <div className="mt-8 space-y-6">
@@ -71,49 +58,16 @@ export default function ShortcutsGuidePage() {
           {t('intro')}
         </p>
 
-        {/* Global Shortcuts */}
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">{t('global')}</CardTitle>
           </CardHeader>
           <CardContent>
-            {GLOBAL_SHORTCUTS.map((shortcut, i) => (
-              <ShortcutRow key={i} shortcut={shortcut} t={t} />
+            {SHORTCUTS.map((shortcut) => (
+              <ShortcutRow key={shortcut.action} shortcut={shortcut} t={t} />
             ))}
           </CardContent>
         </Card>
-
-        {/* Navigation Shortcuts */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">{t('navigation')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {NAVIGATION_SHORTCUTS.map((shortcut, i) => (
-              <ShortcutRow key={i} shortcut={shortcut} t={t} />
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* Action Shortcuts */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">{t('actions')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {ACTION_SHORTCUTS.map((shortcut, i) => (
-              <ShortcutRow key={i} shortcut={shortcut} t={t} />
-            ))}
-          </CardContent>
-        </Card>
-
-        {/* Tip */}
-        <Alert className="bg-primary/5 border-primary/20">
-          <Lightbulb className="h-4 w-4 text-primary" />
-          <AlertDescription className="text-primary">
-            {t('tip')}
-          </AlertDescription>
-        </Alert>
       </div>
     </div>
   )

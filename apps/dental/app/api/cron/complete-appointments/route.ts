@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { requireCronAuth } from '@/lib/cron-auth'
-import { listConvexTable } from '@/lib/convex/server'
-import { shouldReturnConvexData } from '@/lib/data-backend'
+import { getClinicToday } from '@/lib/calendar/clinic-time'
+import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic, listConvexTable, patchConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { shouldReturnConvexData, shouldUseConvexOnlyWritePath } from '@/lib/data-backend'
+import { pickFirstVisit } from '@/lib/patients/first-visit'
 
 export const dynamic = 'force-dynamic'
+export const maxDuration = 300 // A clinic may turn this on with months of backlog
 
 type ImportedRecord = Record<string, any>
 
@@ -13,11 +16,57 @@ function normalizeConvexRecord(row: ImportedRecord) {
   return rest
 }
 
+/** The first visit of a patient is the day of their first completed treatment */
+async function recordFirstVisit(patient: ImportedRecord | undefined, day: string) {
+  if (!patient) return
+  const firstVisit = pickFirstVisit(patient, [day])
+  if (firstVisit === (patient.first_visit_date?.slice(0, 10) || null)) return
+  await patchConvexDocumentByLegacyId('patients', patient.id, {
+    first_visit_date: firstVisit,
+    updated_at: new Date().toISOString(),
+  })
+  patient.first_visit_date = firstVisit
+}
+
+async function completeInConvex(clinicIds: string[], today: string) {
+  const readAll = async (table: string) => (await Promise.all(
+    clinicIds.map((clinicId) => listConvexDocumentsByClinic(table, clinicId) as Promise<ImportedRecord[]>)
+  )).flat()
+  const isPast = (row: ImportedRecord | null): row is ImportedRecord =>
+    ['pending', 'scheduled'].includes(row?.status) && Boolean(row?.treatment_date) && row?.treatment_date.slice(0, 10) < today
+
+  const [treatments, patients] = await Promise.all([readAll('treatments'), readAll('patients')])
+  const patientsById = new Map(patients.map((row) => [row.id, row]))
+  const past = treatments.filter(isPast).sort((a, b) => a.treatment_date.localeCompare(b.treatment_date))
+
+  // One at a time, so a clinic with a long backlog does not flood the database
+  let updated = 0
+  let failed = 0
+  for (const { id } of past) {
+    try {
+      // Somebody may have cancelled it or moved it since the list was read
+      const row = await getConvexDocumentByLegacyId('treatments', id) as ImportedRecord | null
+      if (!isPast(row)) continue
+      // First, because what is left pending when the time runs out is done the next day
+      await recordFirstVisit(patientsById.get(row.patient_id), row.treatment_date.slice(0, 10))
+      await patchConvexDocumentByLegacyId('treatments', id, {
+        status: 'completed',
+        updated_at: new Date().toISOString(),
+      })
+      updated += 1
+    } catch (error) {
+      failed += 1
+      console.error(`[cron/complete-appointments] Could not complete ${id}:`, error)
+    }
+  }
+  return { updated, failed }
+}
+
 /**
- * Cron endpoint to auto-complete past appointments at midnight.
+ * Cron endpoint to auto-complete past appointments.
  * Only affects clinics that have auto_complete_appointments enabled.
  *
- * Schedule: 0 1 * * * (daily at 00:01 UTC)
+ * Schedule: 1 6 * * * (daily at 06:01 UTC, 00:01 in Mexico)
  * Vercel Cron will call this endpoint automatically.
  */
 export async function GET(request: NextRequest) {
@@ -57,8 +106,16 @@ export async function GET(request: NextRequest) {
 
     const clinicIds = clinics.map(c => c.id)
 
-    // Get today's date in YYYY-MM-DD format
-    const today = new Date().toISOString().split('T')[0]
+    // Today in the clinic and not in UTC, which would complete the appointments of tonight before they happen
+    const today = getClinicToday()
+
+    if (shouldUseConvexOnlyWritePath('treatments')) {
+      const { updated, failed } = await completeInConvex(clinicIds, today)
+      return NextResponse.json(
+        { success: failed === 0, updated, ...(failed > 0 && { failed }), clinics: clinicIds.length },
+        { status: failed === 0 ? 200 : 500 }
+      )
+    }
 
     // Update past appointments to completed
     // Only affects pending/scheduled appointments from before today

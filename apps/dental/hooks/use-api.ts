@@ -1,223 +1,211 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
-import { useToast } from '@/hooks/use-toast'
+import { useCallback, useRef, useState } from 'react'
+import useSWR from 'swr'
 import { useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+import {
+  ApiError,
+  RECENT_MS,
+  getJson,
+  getJsonNow,
+  isUpToDate,
+  knownAnswer,
+  requestErrorMessage,
+  sendJson,
+} from '@/lib/api/browser'
+import { useOnScreen, useRefresher } from '@/lib/api/browser-cache'
+import { noticeLoaded, noticeLoadFailure } from '@/lib/api/notices'
 
 interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   body?: any
   headers?: Record<string, string>
+  /** Not shown yet: the hooks that use it send a fixed text in English. */
   showSuccessToast?: boolean
-  showErrorToast?: boolean
   successMessage?: string
+  showErrorToast?: boolean
   errorMessage?: string
-  // If false, do not mutate hook state with the response
+  /** The answer to a change never replaces what was loaded, so there is nothing to avoid with it. */
   updateState?: boolean
 }
 
-interface ApiState<T> {
-  data: T | null
-  loading: boolean
-  error: string | null
+interface ApiResult<T> {
+  success: boolean
+  data?: T | null
+  error?: string
 }
 
 type UseApiOptions = {
   autoFetch?: boolean
+  /** The component shows an error when there is nothing to show, so the general notice would say it twice. */
+  showsOwnError?: boolean
 }
 
+/**
+ * Loads an address of the API and sends changes to it.
+ *
+ * What is loaded is shared: components that ask for the same address send one request, and coming back
+ * to a screen shows what was there while it is checked. `loading` is true only while there is nothing
+ * to show.
+ */
 export function useApi<T = any>(endpoint: string | null, opts: UseApiOptions = {}) {
-  const [state, setState] = useState<ApiState<T>>({
-    data: null,
-    loading: false,
-    error: null
-  })
-  const { toast } = useToast()
   const t = useTranslations()
+  // Without autoFetch nothing is requested until somebody calls get().
+  const [requested, setRequested] = useState<string | null>(null)
+  const key = endpoint && (opts.autoFetch || requested === endpoint) ? endpoint : null
 
-  const execute = useCallback(async (options: ApiOptions = {}) => {
-    const {
-      method = 'GET',
-      body,
-      headers = {},
-      showSuccessToast = false,
-      showErrorToast = true,
-      successMessage,
-      errorMessage,
-      updateState = true
-    } = options
+  const isShowing = useRef(false)
+  const { data, error, isLoading, mutate } = useSWR<T, ApiError>(key, getJson, {
+    revalidateOnFocus: false,
+    ...(opts.showsOwnError && {
+      // With something on screen the component says nothing, and that may be old already
+      onError: (failure: ApiError, url: string) => {
+        if (isShowing.current) noticeLoadFailure(url, failure, t)
+      },
+    }),
+  })
+  isShowing.current = data !== undefined
+  useOnScreen(key)
 
-    if (!endpoint) {
-      return { success: false, error: 'Missing API endpoint' }
-    }
-
-    setState(prev => ({ ...prev, loading: true, error: null }))
-
+  const get = useCallback(async (): Promise<ApiResult<T>> => {
+    if (!endpoint) return { success: false, error: 'Missing API endpoint' }
+    setRequested(endpoint)
+    void mutate()
     try {
-      const response = await fetch(endpoint, {
-        method,
-        credentials: 'include',
-        headers: {
-          'Content-Type': 'application/json',
-          ...headers
-        },
-        ...(body && { body: JSON.stringify(body) })
-      })
-
-      const raw = await response.text()
-      let data: any = null
-      if (raw) {
-        try {
-          data = JSON.parse(raw)
-        } catch {
-          data = raw
-        }
-      }
-
-      if (!response.ok) {
-        const errorMsg = data && typeof data === 'object'
-          ? ((data as any).error || (data as any).message || 'API Error')
-          : response.statusText || 'API Error'
-        throw new Error(errorMsg || 'API Error')
-      }
-
-      if (updateState) {
-        setState({ data: (data as T | null), loading: false, error: null })
-      } else {
-        setState(prev => ({ ...prev, loading: false, error: null }))
-      }
-
-      if (showSuccessToast) {
-        toast({
-          title: successMessage || t('common.success'),
-          variant: 'default'
-        })
-      }
-
-      return { success: true, data: data as T | null }
-    } catch (error) {
-      const errorMsg = error instanceof Error ? error.message : 'Unknown error'
-      if (updateState) {
-        setState({ data: null, loading: false, error: errorMsg })
-      } else {
-        setState(prev => ({ ...prev, loading: false, error: errorMsg }))
-      }
-
-      if (showErrorToast) {
-        toast({
-          title: errorMessage || t('common.error'),
-          description: errorMsg,
-          variant: 'destructive'
-        })
-      }
-
-      return { success: false, error: errorMsg }
+      // The same request that the hook sends to refresh what it shows, so it travels once.
+      return { success: true, data: await getJsonNow<T>(endpoint) }
+    } catch (failure) {
+      return { success: false, error: requestErrorMessage(failure, t) }
     }
-  }, [endpoint, toast, t])
+  }, [endpoint, mutate, t])
 
-  const get = useCallback(() => execute({ method: 'GET' }), [execute])
-  
-  const post = useCallback((body: any, options?: Omit<ApiOptions, 'method' | 'body'>) => 
-    execute({ method: 'POST', body, ...options }), [execute])
-  
-  const put = useCallback((body: any, options?: Omit<ApiOptions, 'method' | 'body'>) => 
-    execute({ method: 'PUT', body, ...options }), [execute])
-  
-  const patch = useCallback((body: any, options?: Omit<ApiOptions, 'method' | 'body'>) => 
-    execute({ method: 'PATCH', body, ...options }), [execute])
-  
-  const del = useCallback((options?: Omit<ApiOptions, 'method'>) => 
-    execute({ method: 'DELETE', ...options }), [execute])
+  const execute = useCallback(
+    async (options: ApiOptions = {}): Promise<ApiResult<T>> => {
+      const { method = 'GET', body, headers, showErrorToast = true, errorMessage } = options
+      if (!endpoint) return { success: false, error: 'Missing API endpoint' }
+      if (method === 'GET') return get()
 
-  // Optional auto-fetch on mount/update when endpoint changes
-  // Keep dependencies minimal to avoid infinite loops due to unstable callbacks
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (opts.autoFetch && endpoint) {
-      // fire-and-forget; state updates handled inside execute
-      execute({ method: 'GET' })
-    }
-  }, [opts.autoFetch, endpoint])
+      try {
+        return { success: true, data: await sendJson<T>(endpoint, { method, body, headers }) }
+      } catch (failure) {
+        const message = requestErrorMessage(failure, t)
+        if (showErrorToast) toast.error(errorMessage || t('common.error'), { description: message })
+        return { success: false, error: message }
+      }
+    },
+    [endpoint, get, t]
+  )
+
+  type SendOptions = Omit<ApiOptions, 'method' | 'body'>
+  const post = useCallback(
+    (body: any, options?: SendOptions) => execute({ method: 'POST', body, ...options }),
+    [execute]
+  )
+  const put = useCallback(
+    (body: any, options?: SendOptions) => execute({ method: 'PUT', body, ...options }),
+    [execute]
+  )
+  const patch = useCallback(
+    (body: any, options?: SendOptions) => execute({ method: 'PATCH', body, ...options }),
+    [execute]
+  )
+  const del = useCallback(
+    (options?: Omit<ApiOptions, 'method'>) => execute({ method: 'DELETE', ...options }),
+    [execute]
+  )
 
   return {
-    ...state,
+    data: data ?? null,
+    loading: isLoading,
+    // What is already on screen is worth more than the error of checking it again.
+    error: error && data === undefined ? requestErrorMessage(error, t) : null,
     execute,
     get,
+    refetch: get,
+    fetchData: get,
     post,
     put,
     patch,
-    delete: del
+    delete: del,
   }
 }
 
-// Hook para múltiples llamadas paralelas
+type ParallelRequest = { endpoint: string; options?: ApiOptions }
+
+/** What takes the place of a part that could not be loaded. */
+const NOTHING = Object.freeze({})
+
+const isRead = ({ options }: ParallelRequest) => (options?.method ?? 'GET') === 'GET'
+
+/**
+ * Loads several addresses together, for screens that keep the result in their own state.
+ *
+ * A part that fails is delivered as {}, so the others are shown all the same. If nothing changed since
+ * it was last loaded, its last answer is delivered instead, because it is still true.
+ *
+ * A screen that has just been opened gets at once what is known, and it is checked afterwards. When the
+ * check finds something new, fetchAll changes and the screens that load with it do it again.
+ */
 export function useParallelApi() {
-  const [loading, setLoading] = useState(false)
-  const { toast } = useToast()
   const t = useTranslations()
+  const [loading, setLoading] = useState(false)
+  const [round, setRound] = useState(0)
+  const wasUsed = useRef(false)
+  const latest = useRef<{ parts: ParallelRequest[]; values?: unknown[] }>({ parts: [] })
 
-  const fetchAll = useCallback(async <T extends any[]>(
-    requests: Array<{ endpoint: string; options?: ApiOptions }>
-  ): Promise<T> => {
-    setLoading(true)
-
-    // Helper with timeout and graceful JSON parsing
-    const doRequest = async (endpoint: string, options: ApiOptions = {}, timeoutMs = 8000) => {
-      const controller = new AbortController()
-      const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const loadPart = useCallback(
+    async (part: ParallelRequest): Promise<unknown> => {
+      const { endpoint, options } = part
       try {
-        const res = await fetch(endpoint, {
-          method: options.method || 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(options.headers || {})
-          },
-          credentials: 'include',
-          ...(options.body && { body: JSON.stringify(options.body) }),
-          signal: controller.signal
-        })
-        const text = await res.text()
-        let data: any = null
-        try { data = text ? JSON.parse(text) : null } catch { data = null }
-        if (!res.ok) {
-          const msg = (data && (data.error || data.message)) || `HTTP ${res.status}`
-          throw new Error(msg)
-        }
-        return data
-      } finally {
-        clearTimeout(timer)
+        const body = isRead(part) ? await getJson(endpoint) : await sendJson(endpoint, options)
+        noticeLoaded(endpoint)
+        return body
+      } catch (error) {
+        noticeLoadFailure(endpoint, error, t)
+        return (isRead(part) && knownAnswer(endpoint)?.body) || NOTHING
       }
-    }
+    },
+    [t]
+  )
 
-    try {
-      const settled = await Promise.allSettled(
-        requests.map(({ endpoint, options = {} }) => doRequest(endpoint, options))
-      )
+  const check = useCallback(async () => {
+    const shown = latest.current
+    // What is still loading brings the latest already.
+    if (!shown.values) return
+    const values = await Promise.all(shown.parts.map(loadPart))
+    const isNew = values.some((value, index) => value !== shown.values?.[index])
+    const isWorse = values.some((value, index) => value === NOTHING && shown.values?.[index] !== NOTHING)
+    if (isNew && !isWorse && shown === latest.current) setRound((count) => count + 1)
+  }, [loadPart])
+  const refresh = useCallback(() => {
+    if (!latest.current.parts.every(({ endpoint }) => isUpToDate(endpoint))) void check()
+  }, [check])
+  useRefresher(refresh)
 
-      const failures = settled.filter(s => s.status === 'rejected') as PromiseRejectedResult[]
-      if (failures.length > 0) {
-        // Show a single toast but still return partial results
-        const firstMsg = failures[0].reason instanceof Error ? failures[0].reason.message : String(failures[0].reason)
-        toast({
-          title: t('common.error'),
-          description: `${firstMsg}${failures.length > 1 ? ` (+${failures.length - 1} más)` : ''}`,
-          variant: 'destructive'
-        })
+  const fetchAll = useCallback(
+    async <T extends any[]>(parts: ParallelRequest[]): Promise<T> => {
+      const call: typeof latest.current = { parts }
+      latest.current = call
+      const known = parts.map((part) => (isRead(part) ? knownAnswer(part.endpoint) : undefined))
+      const isRecent = known.every((answer) => answer !== undefined && Date.now() - answer.at < RECENT_MS)
+      const hasJustOpened = !wasUsed.current
+      wasUsed.current = true
+
+      if (isRecent || (hasJustOpened && !known.includes(undefined))) {
+        call.values = known.map((answer) => answer?.body)
+        if (!isRecent) void check()
+        return [...call.values] as T
       }
 
-      const results = settled.map(s => (s.status === 'fulfilled' ? s.value : {})) as T
-      setLoading(false)
-      return results
-    } catch (error) {
-      setLoading(false)
-      toast({
-        title: t('common.error'),
-        description: error instanceof Error ? error.message : 'Unknown error',
-        variant: 'destructive'
-      })
-      throw error
-    }
-  }, [toast, t])
+      setLoading(true)
+      call.values = await Promise.all(parts.map(loadPart))
+      if (latest.current === call) setLoading(false)
+      return [...call.values] as T
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- a new round is what makes fetchAll change
+    [check, loadPart, round]
+  )
 
   return { fetchAll, loading }
 }

@@ -1,189 +1,66 @@
-import * as React from "react"
+import { useCallback, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import { toast as show } from 'sonner'
+import { isUnderPath } from '@/lib/utils'
 
-import type { ToastActionElement, ToastProps } from "@/components/ui/toast"
-
-const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 1000000
-
-type ToasterToast = ToastProps & {
-  id: string
-  title?: React.ReactNode
-  description?: React.ReactNode
-  action?: ToastActionElement
+interface Toast {
+  title?: ReactNode
+  description?: ReactNode
+  variant?: 'default' | 'destructive' | null
+  className?: string
 }
 
-const actionTypes = {
-  ADD_TOAST: "ADD_TOAST",
-  UPDATE_TOAST: "UPDATE_TOAST",
-  DISMISS_TOAST: "DISMISS_TOAST",
-  REMOVE_TOAST: "REMOVE_TOAST",
-} as const
+/**
+ * Pages without a clinic yet. What loads on its own around them, such as the assistant, cannot answer
+ * and that is not an error of the person who is signing in.
+ */
+const WITHOUT_CLINIC = ['/auth', '/book', '/invite', '/onboarding', '/privacy', '/terms']
 
-let count = 0
+const isWithoutClinic = () =>
+  typeof window !== 'undefined' && isUnderPath(window.location.pathname, WITHOUT_CLINIC)
 
-function genId() {
-  count = (count + 1) % Number.MAX_SAFE_INTEGER
-  return count.toString()
-}
+/**
+ * The shared data hook also reports what it loads on its own. For somebody without a clinic yet, or with a
+ * limited role, the server refuses part of it on every page. The page already hides it: there is nothing to fix.
+ */
+const REFUSED = /^(clinic access denied|no clinic|access denied|unauthorized|forbidden|you do not have permission|missing permission)/i
 
-type ActionType = typeof actionTypes
+/** What the server or the browser say to a programmer. */
+const TECHNICAL = /^(internal server error|failed to fetch|load failed|networkerror|api error|unknown error|http \d|signal is aborted|the (user aborted|operation was aborted))/i
 
-type Action =
-  | {
-      type: ActionType["ADD_TOAST"]
-      toast: ToasterToast
-    }
-  | {
-      type: ActionType["UPDATE_TOAST"]
-      toast: Partial<ToasterToast>
-    }
-  | {
-      type: ActionType["DISMISS_TOAST"]
-      toastId?: ToasterToast["id"]
-    }
-  | {
-      type: ActionType["REMOVE_TOAST"]
-      toastId?: ToasterToast["id"]
-    }
+const asText = (node: ReactNode) => (typeof node === 'string' || typeof node === 'number' ? String(node) : '')
 
-interface State {
-  toasts: ToasterToast[]
-}
+const isVague = (title: ReactNode) => asText(title) === 'Error'
 
-const toastTimeouts = new Map<string, ReturnType<typeof setTimeout>>()
+/** Sends the message to the same place as the rest of the app. Before, these messages were never on screen. */
+function showToast({ title, description, variant, className }: Toast, couldNotLoad: string) {
+  const failed = variant === 'destructive'
+  const refusedOnItsOwn = isVague(title) && REFUSED.test(asText(description))
+  if (failed && (refusedOnItsOwn || isWithoutClinic())) return { id: '', dismiss: () => {} }
 
-const addToRemoveQueue = (toastId: string) => {
-  if (toastTimeouts.has(toastId)) {
-    return
+  let details = description
+  if (failed && TECHNICAL.test(asText(description))) {
+    console.error('[toast]', asText(title), asText(description))
+    // "Error" alone says nothing. A title such as "the backups could not be loaded" is enough by itself
+    details = isVague(title) ? couldNotLoad : undefined
   }
 
-  const timeout = setTimeout(() => {
-    toastTimeouts.delete(toastId)
-    dispatch({
-      type: "REMOVE_TOAST",
-      toastId: toastId,
-    })
-  }, TOAST_REMOVE_DELAY)
+  // The same message twice, for example from two boxes that failed to load, is one message
+  const text = `${asText(title)}|${asText(details)}`
+  const options = { description: details, ...(text === '|' ? {} : { id: text }) }
+  const id = failed
+    ? show.error(title, options)
+    : className?.includes('yellow')
+      ? show.warning(title, options)
+      : show.success(title, options)
 
-  toastTimeouts.set(toastId, timeout)
+  return { id: String(id), dismiss: () => { show.dismiss(id) } }
 }
 
-export const reducer = (state: State, action: Action): State => {
-  switch (action.type) {
-    case "ADD_TOAST":
-      return {
-        ...state,
-        toasts: [action.toast, ...state.toasts].slice(0, TOAST_LIMIT),
-      }
+const dismiss = (id?: string) => { show.dismiss(id) }
 
-    case "UPDATE_TOAST":
-      return {
-        ...state,
-        toasts: state.toasts.map((t) =>
-          t.id === action.toast.id ? { ...t, ...action.toast } : t
-        ),
-      }
-
-    case "DISMISS_TOAST": {
-      const { toastId } = action
-
-      // ! Side effects ! - This could be extracted into a dismissToast() action,
-      // but I'll keep it here for simplicity
-      if (toastId) {
-        addToRemoveQueue(toastId)
-      } else {
-        state.toasts.forEach((toast) => {
-          addToRemoveQueue(toast.id)
-        })
-      }
-
-      return {
-        ...state,
-        toasts: state.toasts.map((t) =>
-          t.id === toastId || toastId === undefined
-            ? {
-                ...t,
-                open: false,
-              }
-            : t
-        ),
-      }
-    }
-    case "REMOVE_TOAST":
-      if (action.toastId === undefined) {
-        return {
-          ...state,
-          toasts: [],
-        }
-      }
-      return {
-        ...state,
-        toasts: state.toasts.filter((t) => t.id !== action.toastId),
-      }
-  }
+export function useToast() {
+  const t = useTranslations('common')
+  const toast = useCallback((message: Toast) => showToast(message, t('couldNotLoad')), [t])
+  return { toast, dismiss }
 }
-
-const listeners: Array<(state: State) => void> = []
-
-let memoryState: State = { toasts: [] }
-
-function dispatch(action: Action) {
-  memoryState = reducer(memoryState, action)
-  listeners.forEach((listener) => {
-    listener(memoryState)
-  })
-}
-
-type Toast = Omit<ToasterToast, "id">
-
-function toast({ ...props }: Toast) {
-  const id = genId()
-
-  const update = (props: ToasterToast) =>
-    dispatch({
-      type: "UPDATE_TOAST",
-      toast: { ...props, id },
-    })
-  const dismiss = () => dispatch({ type: "DISMISS_TOAST", toastId: id })
-
-  dispatch({
-    type: "ADD_TOAST",
-    toast: {
-      ...props,
-      id,
-      open: true,
-      onOpenChange: (open) => {
-        if (!open) dismiss()
-      },
-    },
-  })
-
-  return {
-    id: id,
-    dismiss,
-    update,
-  }
-}
-
-function useToast() {
-  const [state, setState] = React.useState<State>(memoryState)
-
-  // Subscribe once on mount; do not resubscribe on every state change
-  React.useEffect(() => {
-    listeners.push(setState)
-    return () => {
-      const index = listeners.indexOf(setState)
-      if (index > -1) {
-        listeners.splice(index, 1)
-      }
-    }
-  }, [])
-
-  return {
-    ...state,
-    toast,
-    dismiss: (toastId?: string) => dispatch({ type: "DISMISS_TOAST", toastId }),
-  }
-}
-
-export { useToast, toast }

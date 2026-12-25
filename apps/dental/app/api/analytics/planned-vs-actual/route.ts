@@ -16,169 +16,94 @@
  * - end_date (optional, YYYY-MM-DD)
  */
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
+import { ALL_TIME_START, firstActivityDate, monthsCoverage, plannedCostsPeriod } from '@/lib/calc/period'
+import {
+  comparePlannedVsActual,
+  countsAgainstPlan,
+  monthsOf,
+  plannedCostsOf,
+  type ActualCost,
+  type PlannedCost,
+} from '@/lib/calc/planned-vs-actual'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
-import {
-  calculatePercentageChange,
-  normalizeCostCategory,
-  prorateMonthlyAmountForRange,
-} from '@/lib/calc/metrics'
+import { toClinicDateISO } from '@/lib/date-utils'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-interface PlannedCost {
-  concept: string
-  amount_cents: number
-}
-
-interface ActualExpense {
-  category: string
-  amount_cents: number
-  subcategory?: string
-}
-
-interface CategoryVariance {
-  category: string
-  planned_cents: number
-  actual_cents: number
-  variance_cents: number
-  variance_pct: number | null
-}
-
 type ImportedRecord = Record<string, any>
 
-/**
- * Strip Convex internal fields so rows match the Supabase shape exactly.
- */
-function normalizeConvexRecord(row: ImportedRecord) {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row
-  return rest
+interface PlanRows {
+  /** Monthly fixed costs, used for pricing. */
+  fixedCosts: PlannedCost[]
+  /** Expenses of the period that the plan covers. */
+  expenses: ActualCost[]
+  /** Day of the first treatment or expense of the clinic. */
+  firstRecord: string | null
 }
 
-/**
- * Convex read path: fetch the SAME tables (fixed_costs, expenses) the Supabase
- * path uses and apply the SAME JS filtering / aggregation. No relational joins
- * are involved (both tables are read flat). Money stays in integer cents.
- *
- * Mirrors the Supabase branch exactly:
- * - fixed_costs: clinic-scoped, no date filter (planned side, used for pricing)
- * - expenses: clinic-scoped, is_variable === false, optional YYYY-MM-DD date
- *   range (lexicographic-safe), summed/grouped identically.
- */
-async function getPlannedVsActualFromConvex(
+async function getPlanRowsFromConvex(
   clinicId: string,
   startDate: string | null,
   endDate: string | null
-) {
-  const [fixedCostsRows, expensesRows] = await Promise.all([
+): Promise<PlanRows> {
+  const [fixedCosts, expenses, treatments] = await Promise.all([
     listConvexDocumentsByClinic('fixed_costs', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('expenses', clinicId, 10000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('treatments', clinicId, 10000) as Promise<ImportedRecord[]>,
   ])
-
-  // ===== 1. PLANNED fixed costs (configured for pricing) =====
-  const fixedCosts = (fixedCostsRows || []).map(normalizeConvexRecord) as PlannedCost[]
-  const plannedCosts = fixedCosts.map(cost => ({
-    ...cost,
-    amount_cents: startDate && endDate
-      ? prorateMonthlyAmountForRange(cost.amount_cents || 0, startDate, endDate)
-      : cost.amount_cents || 0,
-  }))
-
-  const totalPlannedCents = plannedCosts.reduce(
-    (sum, cost) => sum + (cost.amount_cents || 0),
-    0
-  )
-
-  // ===== 2. ACTUAL fixed costs (expenses where is_variable === false) =====
-  const expenses = (expensesRows || [])
-    .map(normalizeConvexRecord)
-    // Convex reliably stores real booleans, so `is_variable === false` already
-    // matches the Supabase `.eq('is_variable', false)` branch. We harden the
-    // check against migration type drift (0/1 or "false" strings) while keeping
-    // the same "strict false, exclude NULL/undefined" semantics Supabase enforces.
-    .filter((row) => {
-      const value = row.is_variable
-      if (value === null || value === undefined) return false
-      return value === false || value === 0 || value === 'false'
-    })
-    .filter((row) => {
-      const expenseDate = String(row.expense_date || '')
-      if (startDate && expenseDate < startDate) return false
-      if (endDate && expenseDate > endDate) return false
-      return true
-    }) as ActualExpense[]
-
-  const totalActualCents = expenses.reduce(
-    (sum, exp) => sum + (exp.amount_cents || 0),
-    0
-  )
-
-  // ===== 3. Calculate variance =====
-  const totalVarianceCents = totalActualCents - totalPlannedCents
-  const totalVariancePct = calculatePercentageChange(totalActualCents, totalPlannedCents)
-
-  // ===== 4. Breakdown by category =====
-  const plannedByCategory: Record<string, number> = {}
-  plannedCosts.forEach((cost) => {
-    const category = normalizeCostCategory(cost.concept)
-    plannedByCategory[category] = (plannedByCategory[category] || 0) + (cost.amount_cents || 0)
-  })
-
-  const actualByCategory: Record<string, number> = {}
-  expenses.forEach((exp) => {
-    const category = normalizeCostCategory(exp.subcategory || exp.category)
-    actualByCategory[category] = (actualByCategory[category] || 0) + (exp.amount_cents || 0)
-  })
-
-  const allCategories = new Set([
-    ...Object.keys(plannedByCategory),
-    ...Object.keys(actualByCategory)
-  ])
-
-  const categoryBreakdown: CategoryVariance[] = Array.from(allCategories).map((category) => {
-    const planned = plannedByCategory[category] || 0
-    const actual = actualByCategory[category] || 0
-    const variance = actual - planned
-    const variancePct = calculatePercentageChange(actual, planned)
-
-    return {
-      category,
-      planned_cents: planned,
-      actual_cents: actual,
-      variance_cents: variance,
-      variance_pct: variancePct
-    }
-  })
-
-  categoryBreakdown.sort((a, b) =>
-    Math.abs(b.variance_cents) - Math.abs(a.variance_cents)
-  )
 
   return {
-    total_planned_cents: totalPlannedCents,
-    total_actual_cents: totalActualCents,
-    total_variance_cents: totalVarianceCents,
-    total_variance_pct: totalVariancePct,
-    category_breakdown: categoryBreakdown,
-    period: {
-      start: startDate || null,
-      end: endDate || null,
-    },
-    planned_count: plannedCosts.length || 0,
-    actual_count: expenses.length || 0,
-    metadata: {
-      description: 'Planned (fixed_costs for pricing) vs Actual (expenses where is_variable=false)',
-      insight: totalVarianceCents > 0
-        ? 'Spending more than planned - consider adjusting prices or reducing costs'
-        : totalVarianceCents < 0
-          ? 'Spending less than planned - opportunity to reinvest or adjust pricing'
-          : 'On track with planned costs'
-    }
+    fixedCosts,
+    expenses: expenses.filter(row => {
+      const date = String(row.expense_date || '')
+      return countsAgainstPlan(row) && (!startDate || date >= startDate) && (!endDate || date <= endDate)
+    }),
+    firstRecord: firstActivityDate(treatments, expenses, toClinicDateISO()),
   }
+}
+
+async function getPlanRowsFromSupabase(
+  clinicId: string,
+  startDate: string | null,
+  endDate: string | null
+): Promise<PlanRows> {
+  let expensesQuery = supabaseAdmin
+    .from('expenses')
+    .select('category, amount_cents, subcategory, expense_category, related_fixed_cost_id')
+    .eq('clinic_id', clinicId)
+    .eq('is_variable', false)
+    .is('related_asset_id', null)
+  if (startDate) expensesQuery = expensesQuery.gte('expense_date', startDate)
+  if (endDate) expensesQuery = expensesQuery.lte('expense_date', endDate)
+
+  const [fixedCosts, expenses] = await Promise.all([
+    supabaseAdmin.from('fixed_costs').select('id, concept, category, amount_cents').eq('clinic_id', clinicId),
+    expensesQuery,
+  ])
+  if (fixedCosts.error) throw fixedCosts.error
+  if (expenses.error) throw expenses.error
+
+  return { fixedCosts: fixedCosts.data || [], expenses: expenses.data || [], firstRecord: startDate }
+}
+
+/** Keys of the messages for the categories that Laralis recognizes. */
+const CATEGORY_KEYS: Record<string, string> = {
+  'Nómina': 'payroll',
+  'Renta': 'rent',
+  'Marketing': 'marketing',
+  'Servicios': 'utilities',
+  'Mantenimiento': 'maintenance',
+  'Limpieza': 'cleaning',
+  'Insumos': 'supplies',
+  'Seguros': 'insurance',
+  'Software': 'software',
+  'Sin categoría': 'none',
 }
 
 export const GET = withPermission('financial_reports.view', async (request, context) => {
@@ -191,126 +116,38 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     // This route reads two domains: fixed_costs (planned) + expenses (actual).
     // Only serve from Convex when BOTH are flipped to Convex, so we never mix a
     // Convex planned side with a stale Supabase actual side (or vice versa).
-    if (shouldReturnConvexData('fixed_costs') && shouldReturnConvexData('expenses')) {
-      const data = await getPlannedVsActualFromConvex(clinicId, startDate, endDate)
-      return NextResponse.json(data)
-    }
+    const useConvex = shouldReturnConvexData('fixed_costs') && shouldReturnConvexData('expenses')
+    const { fixedCosts, expenses, firstRecord } = useConvex
+      ? await getPlanRowsFromConvex(clinicId, startDate, endDate)
+      : await getPlanRowsFromSupabase(clinicId, startDate, endDate)
 
-    // ===== 1. Get PLANNED fixed costs (configured for pricing) =====
-    const { data: fixedCosts, error: fixedCostsError } = await supabaseAdmin
-      .from('fixed_costs')
-      .select('concept, amount_cents')
-      .eq('clinic_id', clinicId)
-
-    if (fixedCostsError) {
-      throw fixedCostsError
-    }
-
-    const plannedCosts = ((fixedCosts as PlannedCost[]) || []).map(cost => ({
-      ...cost,
-      amount_cents: startDate && endDate
-        ? prorateMonthlyAmountForRange(cost.amount_cents || 0, startDate, endDate)
-        : cost.amount_cents || 0,
-    }))
-
-    const totalPlannedCents = plannedCosts.reduce(
-      (sum, cost) => sum + (cost.amount_cents || 0),
-      0
-    ) || 0
-
-    // ===== 2. Get ACTUAL fixed costs (from expenses where is_variable = false) =====
-    let expensesQuery = supabaseAdmin
-      .from('expenses')
-      .select('category, amount_cents, subcategory')
-      .eq('clinic_id', clinicId)
-      .eq('is_variable', false) // Only fixed costs
-
-    if (startDate) {
-      expensesQuery = expensesQuery.gte('expense_date', startDate)
-    }
-    if (endDate) {
-      expensesQuery = expensesQuery.lte('expense_date', endDate)
-    }
-
-    const { data: expenses, error: expensesError } = await expensesQuery
-
-    if (expensesError) {
-      throw expensesError
-    }
-
-    const totalActualCents = (expenses as ActualExpense[])?.reduce(
-      (sum, exp) => sum + (exp.amount_cents || 0),
-      0
-    ) || 0
-
-    // ===== 3. Calculate variance =====
-    const totalVarianceCents = totalActualCents - totalPlannedCents
-    const totalVariancePct = calculatePercentageChange(totalActualCents, totalPlannedCents)
-
-    // ===== 4. Breakdown by category =====
-    // Group planned costs by concept
-    const plannedByCategory: Record<string, number> = {}
-      ; plannedCosts.forEach((cost) => {
-        const category = normalizeCostCategory(cost.concept)
-        plannedByCategory[category] = (plannedByCategory[category] || 0) + (cost.amount_cents || 0)
-      })
-
-    // Group actual expenses by subcategory (or fallback to category)
-    const actualByCategory: Record<string, number> = {}
-      ; (expenses as ActualExpense[])?.forEach((exp) => {
-        const category = normalizeCostCategory(exp.subcategory || exp.category)
-        actualByCategory[category] = (actualByCategory[category] || 0) + (exp.amount_cents || 0)
-      })
-
-    // Combine and calculate variance per category
-    const allCategories = new Set([
-      ...Object.keys(plannedByCategory),
-      ...Object.keys(actualByCategory)
-    ])
-
-    const categoryBreakdown: CategoryVariance[] = Array.from(allCategories).map((category) => {
-      const planned = plannedByCategory[category] || 0
-      const actual = actualByCategory[category] || 0
-      const variance = actual - planned
-      const variancePct = calculatePercentageChange(actual, planned)
-
-      return {
-        category,
-        planned_cents: planned,
-        actual_cents: actual,
-        variance_cents: variance,
-        variance_pct: variancePct
-      }
-    })
-
-    // Sort by absolute variance (largest first)
-    categoryBreakdown.sort((a, b) =>
-      Math.abs(b.variance_cents) - Math.abs(a.variance_cents)
+    // "All time" does not plan the rent of the years before the clinic had records
+    const today = toClinicDateISO()
+    const planned = plannedCostsPeriod(
+      { from: startDate || ALL_TIME_START, to: endDate || today },
+      { today, firstRecord }
     )
+    const plannedCosts = plannedCostsOf(fixedCosts, planned)
 
-    // ===== 5. Return Response =====
+    const t = await getTranslations('dashboard.plannedVsActual')
+    const comparison = comparePlannedVsActual(plannedCosts, expenses)
+
     return NextResponse.json({
-      total_planned_cents: totalPlannedCents,
-      total_actual_cents: totalActualCents,
-      total_variance_cents: totalVarianceCents,
-      total_variance_pct: totalVariancePct,
-      category_breakdown: categoryBreakdown,
+      ...comparison,
+      category_breakdown: comparison.category_breakdown.map(item => ({
+        ...item,
+        category: CATEGORY_KEYS[item.category] ? t(`categories.${CATEGORY_KEYS[item.category]}`) : item.category,
+      })),
+      // The plan is of whole months, so the card says how many and whether the dates take them all
+      planned_months: monthsOf(planned).length,
+      coverage: monthsCoverage(planned, today),
       period: {
         start: startDate || null,
         end: endDate || null,
       },
       planned_count: plannedCosts.length,
-      actual_count: expenses?.length || 0,
-      metadata: {
-        description: 'Planned (fixed_costs for pricing) vs Actual (expenses where is_variable=false)',
-        insight: totalVarianceCents > 0
-          ? 'Spending more than planned - consider adjusting prices or reducing costs'
-          : totalVarianceCents < 0
-            ? 'Spending less than planned - opportunity to reinvest or adjust pricing'
-            : 'On track with planned costs'
-      }
+      actual_count: expenses.length,
     })
-
   } catch (error) {
     console.error('Error in GET /api/analytics/planned-vs-actual:', error)
     return NextResponse.json(

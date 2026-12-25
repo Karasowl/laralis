@@ -1,12 +1,60 @@
 import { describe, it, expect } from 'vitest';
 import {
+  assetStage,
   calculateMonthlyDepreciation,
+  calculateTotalMonthlyDepreciation,
   calculateAccumulatedDepreciation,
   calculateBookValue,
   calculateDepreciationSchedule,
 } from '../depreciacion';
 
 describe('Depreciation Calculations', () => {
+  describe('the life of an asset', () => {
+    const chair = { purchase_price_cents: 12_000_000, depreciation_months: 60, purchase_date: '2027-03-15' };
+
+    it('starts in the month it is bought, not on the day it is written down', () => {
+      expect(assetStage(chair, '2026-12-24')).toBe('coming');
+      expect(calculateTotalMonthlyDepreciation([chair], '2026-12-24')).toBe(0);
+      expect(calculateTotalMonthlyDepreciation([chair], '2027-02-28')).toBe(0);
+      // The whole month, also before the day it arrives
+      expect(assetStage(chair, '2027-03-01')).toBe('in_use');
+      expect(calculateTotalMonthlyDepreciation([chair], '2027-03-01')).toBe(200_000);
+    });
+
+    it('ends after its months, and it goes on adding to pay for the next one', () => {
+      expect(assetStage(chair, '2032-02-29')).toBe('in_use');
+      expect(assetStage(chair, '2032-03-01')).toBe('worn_out');
+      expect(calculateTotalMonthlyDepreciation([chair], '2040-01-01')).toBe(200_000);
+    });
+
+    it.each([null, undefined, '', 'ayer'])('is not guessed when it was bought on %s', (purchase_date) => {
+      expect(assetStage({ ...chair, purchase_date }, '2026-12-24')).toBe('in_use');
+      expect(calculateTotalMonthlyDepreciation([{ ...chair, purchase_date }], '2026-12-24')).toBe(200_000);
+    });
+
+    it('has no end while its months are not known', () => {
+      expect(assetStage({ purchase_date: '2000-01-01' }, '2026-12-24')).toBe('in_use');
+    });
+  });
+
+  describe('calculateTotalMonthlyDepreciation', () => {
+    it('adds the monthly share of every asset', () => {
+      expect(calculateTotalMonthlyDepreciation([
+        { purchase_price_cents: 12_000_000, depreciation_months: 60 },
+        { purchase_price_cents: 7_000_000, depreciation_months: 36 },
+      ])).toBe(200_000 + 194_444);
+    });
+
+    it('ignores assets without useful life instead of charging them whole every month', () => {
+      expect(calculateTotalMonthlyDepreciation([
+        { purchase_price_cents: 500_000, depreciation_months: 0 },
+        { purchase_price_cents: 500_000, depreciation_months: null },
+        { purchase_price_cents: 500_000 },
+        { purchase_price_cents: 0, depreciation_months: 36 },
+      ])).toBe(0);
+    });
+  });
+
   describe('calculateMonthlyDepreciation', () => {
     it('should calculate monthly depreciation correctly', () => {
       // Example from requirements: 6,762,000 cents over 36 months

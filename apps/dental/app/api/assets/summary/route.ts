@@ -1,156 +1,44 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import { getTranslations } from 'next-intl/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { withPermission } from '@/lib/middleware/with-permission';
 import type { ApiResponse } from '@/lib/types';
-import { calculateMonthlyDepreciation } from '@/lib/calc/depreciacion';
-import { listConvexDocumentsByClinic } from '@/lib/convex/server';
+import { getConvexDocumentByLegacyId, listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
+import { normalizeAssetRecord, summarizeAssets, type AssetsSummary, type ImportedRecord } from '../asset-record';
 
 export const dynamic = 'force-dynamic'
 
+async function getStoredAssets(clinicId: string): Promise<ImportedRecord[]> {
+  if (shouldReturnConvexData('assets')) {
+    return await listConvexDocumentsByClinic('assets', clinicId) as ImportedRecord[];
+  }
 
-type SummaryResponse = {
-  monthly_depreciation_cents: number;
-  total_investment_cents: number;
-  asset_count: number;
-  average_depreciation_months: number;
-  minimal_asset_present: boolean;
-};
-
-type AssetSummaryRow = { purchase_price_cents: unknown; depreciation_months: unknown };
-type ImportedRecord = Record<string, any>;
-
-function normalizeConvexRecord(row: ImportedRecord) {
-  const { _id, _creationTime, legacyId, legacyTable, convex_created_at, convex_updated_at, convex_snapshot_source, ...rest } = row;
-  return rest;
+  const { data, error } = await supabaseAdmin
+    .from('assets')
+    .select('purchase_price_cents, depreciation_months')
+    .eq('clinic_id', clinicId);
+  if (error) throw new Error(error.message);
+  return data || [];
 }
 
-function buildAssetsSummary(assets: AssetSummaryRow[]): SummaryResponse {
-  const minimal_asset_present = assets.length > 0;
-  const total_investment_cents = assets.reduce((sum, a) => sum + (Number(a.purchase_price_cents) || 0), 0);
-
-  const monthly_depreciation_cents = assets.reduce((sum, a) => {
-    const price = Number(a.purchase_price_cents || 0);
-    const months = Number(a.depreciation_months || 0);
-
-    if (price <= 0 || months <= 0) {
-      return sum;
-    }
-
-    try {
-      return sum + calculateMonthlyDepreciation(price, months);
-    } catch (err) {
-      console.error('[Assets Summary] Error calculating depreciation:', err);
-      return sum;
-    }
-  }, 0);
-
-  const asset_count = assets.length;
-
-  const average_depreciation_months = asset_count > 0
-    ? Math.round(assets.reduce((sum, a) => sum + Number(a.depreciation_months || 0), 0) / asset_count)
-    : 0;
-
-  return {
-    monthly_depreciation_cents,
-    total_investment_cents,
-    asset_count,
-    average_depreciation_months,
-    minimal_asset_present,
-  };
-}
-
-async function getAssetsSummaryFromConvex(clinicId: string): Promise<SummaryResponse> {
-  const rows = (await listConvexDocumentsByClinic('assets', clinicId, 10000)) as ImportedRecord[];
-  const assets = rows.map(normalizeConvexRecord).map((row) => ({
-    purchase_price_cents: row.purchase_price_cents,
-    depreciation_months: row.depreciation_months,
-  })) as AssetSummaryRow[];
-  return buildAssetsSummary(assets);
+/** Somebody said so in the guide of the initial setup, which then does not ask for the first asset */
+async function ownsNoEquipment(clinicId: string): Promise<boolean> {
+  if (!shouldReturnConvexData('assets')) return false;
+  return Boolean((await getConvexDocumentByLegacyId('clinics', clinicId))?.no_own_equipment);
 }
 
 export const GET = withPermission(
   'assets.view',
-  async (request, context): Promise<NextResponse<ApiResponse<SummaryResponse>>> => {
+  async (_request, { clinicId }): Promise<NextResponse<ApiResponse<AssetsSummary & { no_own_equipment: boolean }>>> => {
     try {
-      const { clinicId } = context;
-
-      if (shouldReturnConvexData('assets')) {
-        const summary = await getAssetsSummaryFromConvex(clinicId);
-        return NextResponse.json({ data: summary });
-      }
-
-      const { data, error } = await supabaseAdmin
-        .from('assets')
-        .select('purchase_price_cents, depreciation_months')
-        .eq('clinic_id', clinicId);
-
-      if (error) {
-        console.error('Error fetching assets:', error);
-        return NextResponse.json(
-          { error: 'Failed to fetch assets', message: error.message },
-          { status: 500 }
-        );
-      }
-
-      const assets = data || [];
-
-      // Debug logging
-      console.info(`[Assets Summary] Found ${assets.length} assets for clinic ${clinicId}`);
-      if (assets.length > 0) {
-        console.info('[Assets Summary] Sample asset:', {
-          purchase_price_cents: assets[0].purchase_price_cents,
-          depreciation_months: assets[0].depreciation_months
-        });
-      }
-
-      const minimal_asset_present = assets.length > 0;
-      const total_investment_cents = assets.reduce((sum, a) => sum + (Number(a.purchase_price_cents) || 0), 0);
-
-      const monthly_depreciation_cents = assets.reduce((sum, a) => {
-        const price = Number(a.purchase_price_cents || 0);
-        const months = Number(a.depreciation_months || 0);
-
-        console.info(`[Assets Summary] Processing asset: price=${price}, months=${months}`);
-
-        if (price <= 0 || months <= 0) {
-          console.info('[Assets Summary] Skipping asset with invalid price or months');
-          return sum;
-        }
-
-        try {
-          const depreciation = calculateMonthlyDepreciation(price, months);
-          console.info(`[Assets Summary] Calculated monthly depreciation: ${depreciation}`);
-          return sum + depreciation;
-        } catch (err) {
-          console.error('[Assets Summary] Error calculating depreciation:', err);
-          return sum;
-        }
-      }, 0);
-
-      console.info(`[Assets Summary] Total monthly depreciation: ${monthly_depreciation_cents}`);
-
-      const asset_count = assets.length;
-
-      const average_depreciation_months = asset_count > 0
-        ? Math.round(assets.reduce((sum, a) => sum + Number(a.depreciation_months || 0), 0) / asset_count)
-        : 0;
-
-      return NextResponse.json({
-        data: {
-          monthly_depreciation_cents,
-          total_investment_cents,
-          asset_count,
-          average_depreciation_months,
-          minimal_asset_present,
-        },
-      });
+      const assets = await getStoredAssets(clinicId);
+      const no_own_equipment = assets.length === 0 && (await ownsNoEquipment(clinicId));
+      return NextResponse.json({ data: { ...summarizeAssets(assets.map(normalizeAssetRecord)), no_own_equipment } });
     } catch (error) {
       console.error('Unexpected error in GET /api/assets/summary:', error);
-      return NextResponse.json(
-        { error: 'Internal server error' },
-        { status: 500 }
-      );
+      const message = (await getTranslations('assets.messages'))('loadError');
+      return NextResponse.json({ error: message, message }, { status: 500 });
     }
   }
 );

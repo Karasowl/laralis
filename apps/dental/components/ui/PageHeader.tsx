@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ChevronLeft } from "lucide-react";
+import { usePageTitle } from "./page-title";
 
 export interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
   title: string;
@@ -17,6 +18,7 @@ export interface PageHeaderProps extends React.HTMLAttributes<HTMLDivElement> {
 const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
   ({ className, title, subtitle, description, actions, backHref, children, ...props }, ref) => {
     const t = useTranslations('common');
+    usePageTitle(title);
 
     return (
       <div
@@ -27,12 +29,13 @@ const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
         )}
         {...props}
       >
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-          <div className="space-y-2 min-w-0 flex-1">
+        {/* When the buttons leave no room for the title, they go below it */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-2 sm:flex-1 sm:basis-60">
             {backHref && (
               <Link
                 href={backHref}
-                className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
+                className="mb-2 inline-flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground touch:min-h-11"
               >
                 <ChevronLeft className="h-4 w-4" />
                 {t('back')}
@@ -48,7 +51,7 @@ const PageHeader = React.forwardRef<HTMLDivElement, PageHeaderProps>(
             )}
           </div>
           {actions && (
-            <div className="flex flex-wrap items-center gap-2 justify-end sm:ml-4 shrink-0">
+            <div className="flex max-w-full flex-wrap items-center justify-end gap-2 sm:ml-auto">
               {actions}
             </div>
           )}

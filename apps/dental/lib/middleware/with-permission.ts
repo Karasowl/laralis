@@ -3,7 +3,8 @@ import { cookies } from 'next/headers';
 import { resolveClinicContext, type ClinicContextSuccess } from '@/lib/clinic';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { getAuthBackend } from '@/lib/auth/convex-session';
-import { getConvexDocumentByLegacyId } from '@/lib/convex/server';
+import { findClinic } from '@/convex/lib/accessRules';
+import { getUserAccess } from '@/lib/auth/request-access';
 import { shouldReturnConvexData } from '@/lib/data-backend';
 import { userHasPermission } from '@/lib/permissions/check';
 import type { Permission } from '@/lib/permissions';
@@ -23,15 +24,12 @@ type PermissionHandler = (
   context: PermissionContext
 ) => Promise<NextResponse>;
 
-async function getClinicWorkspaceId(clinicId: string) {
-  // Convex-only branch: gate on either Convex Auth OR convex-only DATA mode for the
-  // clinics domain. The latter is independent of AUTH_BACKEND, so when
-  // DATA_READ_BACKEND_CLINICS=convex (Supabase unreachable) we MUST read the clinic's
-  // workspace_id from Convex; otherwise the supabaseAdmin.from('clinics') read below
-  // throws and breaks every route that uses this permission middleware.
+async function getClinicWorkspaceId(clinicId: string, userId: string) {
+  // The clinic came with the access of the request, so this does not cost another query. The second
+  // condition is independent of AUTH_BACKEND: with DATA_READ_BACKEND_CLINICS=convex the Supabase
+  // read below would throw and break every route that uses this permission middleware.
   if (getAuthBackend() === 'convex' || shouldReturnConvexData('clinics')) {
-    const clinic = await getConvexDocumentByLegacyId('clinics', clinicId) as { workspace_id?: string; workspaceId?: string } | null;
-    return clinic?.workspace_id || clinic?.workspaceId || null;
+    return findClinic(await getUserAccess(userId), clinicId)?.workspace_id ?? null;
   }
 
   const { data: clinic, error } = await supabaseAdmin
@@ -44,10 +42,8 @@ async function getClinicWorkspaceId(clinicId: string) {
 
   if (getAuthBackend() === 'dual') {
     try {
-      const convexClinic = await getConvexDocumentByLegacyId('clinics', clinicId) as { workspace_id?: string; workspaceId?: string } | null;
-      if (convexClinic?.workspace_id || convexClinic?.workspaceId) {
-        return convexClinic.workspace_id || convexClinic.workspaceId || null;
-      }
+      const convexClinic = findClinic(await getUserAccess(userId), clinicId);
+      if (convexClinic?.workspace_id) return convexClinic.workspace_id;
     } catch (convexError) {
       console.error('[withPermission] Error loading Convex clinic workspace:', convexError);
     }
@@ -99,7 +95,7 @@ export function withPermission(
 
     const { clinicId, userId } = context;
 
-    const workspaceId = await getClinicWorkspaceId(clinicId);
+    const workspaceId = await getClinicWorkspaceId(clinicId, userId);
 
     if (!workspaceId) {
       return NextResponse.json(
@@ -163,7 +159,7 @@ export function withAllPermissions(
 
     const { clinicId, userId } = context;
 
-    const workspaceId = await getClinicWorkspaceId(clinicId);
+    const workspaceId = await getClinicWorkspaceId(clinicId, userId);
 
     if (!workspaceId) {
       return NextResponse.json(
@@ -230,7 +226,7 @@ export function withAnyPermission(
 
     const { clinicId, userId } = context;
 
-    const workspaceId = await getClinicWorkspaceId(clinicId);
+    const workspaceId = await getClinicWorkspaceId(clinicId, userId);
 
     if (!workspaceId) {
       return NextResponse.json(

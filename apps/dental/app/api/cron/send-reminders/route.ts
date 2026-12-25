@@ -347,7 +347,7 @@ export async function GET(request: NextRequest) {
                 title: 'Recordatorio de cita',
                 body: `${patient.first_name} ${patient.last_name} - ${treatment.services.name} el ${treatment.treatment_date}${treatment.treatment_time ? ` a las ${treatment.treatment_time}` : ''}`,
                 icon: '/icons/icon-192x192.png',
-                url: '/appointments',
+                url: '/treatments',
                 tag: `appointment-reminder-${reminder.id}`,
                 requireInteraction: true,
               },

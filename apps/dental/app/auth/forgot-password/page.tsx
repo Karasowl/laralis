@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { CALM_MESSAGES } from '@/app/treatments/components/window-helpers'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { AuthForm } from '@/components/auth/AuthForm'
 import { InputField } from '@/components/ui/form-field'
@@ -14,25 +15,20 @@ import { Mail, ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 
-const forgotPasswordSchema = z.object({
-  email: z.string().email('Invalid email address'),
-})
-
-type ForgotPasswordForm = z.infer<typeof forgotPasswordSchema>
+type ForgotPasswordForm = { email: string }
 
 export default function ForgotPasswordPage() {
   const t = useTranslations('auth.forgotPassword')
+  const tValidation = useTranslations('validation')
   const router = useRouter()
-  const { resetPassword, loading } = useAuth()
+  const { resetPassword, loading, error } = useAuth()
   const [emailSent, setEmailSent] = useState(false)
   const [submittedEmail, setSubmittedEmail] = useState('')
 
   const form = useForm<ForgotPasswordForm>({
-    resolver: zodResolver(forgotPasswordSchema),
-    defaultValues: {
-      email: '',
-    },
-    mode: 'onBlur', // PERFORMANCE: Validate only on blur
+    resolver: zodResolver(z.object({ email: z.string().email(tValidation('email')) })),
+    // Without starting values: they would erase what was written before the page was awake
+    ...CALM_MESSAGES,
   })
 
   const onSubmit = async (data: ForgotPasswordForm) => {
@@ -91,19 +87,18 @@ export default function ForgotPasswordPage() {
           linkText: t('backToLogin'),
           linkHref: '/auth/login',
         }}
+        error={error}
       >
-        <div className="relative">
-          <Mail className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-          <InputField
-            label={t('emailLabel')}
-            type="email"
-            placeholder={t('emailPlaceholder')}
-            {...form.register('email')}
-            error={form.formState.errors.email?.message}
-            required
-            className="pl-10"
-          />
-        </div>
+        <InputField
+          label={t('emailLabel')}
+          type="email"
+          placeholder={t('emailPlaceholder')}
+          icon={<Mail />}
+          autoComplete="username"
+          {...form.register('email')}
+          error={form.formState.errors.email?.message}
+          required
+        />
       </AuthForm>
     </AuthLayout>
   )

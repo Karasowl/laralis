@@ -400,6 +400,8 @@ describe('Stage push notification contracts', () => {
     cy.loginAsDoctor()
     selectQaClinicA()
 
+    // The clinic keeps its own list of devices, and this one is in it.
+    cy.intercept('GET', '/api/notifications/push/subscribe', { endpoints: [endpoint] })
     cy.intercept('POST', '/api/notifications/push/unsubscribe', (request) => {
       expect(request.body.endpoint).to.eq(endpoint)
       request.reply({ success: true, message: 'Subscription removed' })

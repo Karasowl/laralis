@@ -5,14 +5,20 @@
   "installCommand": "npm install",
   "framework": "nextjs",
   "regions": ["sfo1"],
+  "git": {
+    "deploymentEnabled": {
+      "claude/*": false,
+      "debug/*": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/complete-appointments",
-      "schedule": "1 0 * * *"
+      "schedule": "1 6 * * *"
     },
     {
       "path": "/api/cron/recurring-expenses",
-      "schedule": "5 0 * * *"
+      "schedule": "5 6 * * *"
     },
     {
       "path": "/api/cron/send-reminders",

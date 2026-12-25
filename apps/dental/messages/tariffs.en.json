@@ -19,7 +19,7 @@
     "costs": "Costs",
     "fixed": "Fixed",
     "variable": "Variable",
-    "margin": "Margin",
+    "margin": "Markup on cost (%)",
     "final_price": "Final price",
     "adjust": "Adjust",
     "bulk_operations": "Bulk operations",

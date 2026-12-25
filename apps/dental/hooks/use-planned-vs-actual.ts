@@ -1,6 +1,7 @@
 'use client'
 
-import { useApi } from './use-api'
+import type { MonthsCoverage } from '@/lib/calc/period'
+import { useAnalyticsQuery } from './use-analytics-query'
 
 export interface CategoryVariance {
   category: string
@@ -16,16 +17,16 @@ export interface PlannedVsActualData {
   total_variance_cents: number
   total_variance_pct: number | null
   category_breakdown: CategoryVariance[]
+  /** Months that the plan adds up, each one whole. */
+  planned_months: number
+  /** Only when the dates take all their months, spending less than planned is a saving. */
+  coverage: MonthsCoverage
   period: {
     start: string | null
     end: string | null
   }
   planned_count: number
   actual_count: number
-  metadata: {
-    description: string
-    insight: string
-  }
 }
 
 interface UsePlannedVsActualOptions {
@@ -47,14 +48,12 @@ export function usePlannedVsActual(options: UsePlannedVsActualOptions = {}) {
     ? `/api/analytics/planned-vs-actual?${params.toString()}`
     : null
 
-  const { data, loading, error, get } = useApi<PlannedVsActualData>(endpoint, {
-    autoFetch
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<PlannedVsActualData>(endpoint, autoFetch)
 
   return {
     data,
     loading,
     error,
-    refetch: get
+    refetch
   }
 }

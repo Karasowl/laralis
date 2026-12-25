@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
+import { CONTACT_EMAIL } from '@/lib/contact'
 import {
   Gift,
   Check,
@@ -22,7 +23,7 @@ export default function BillingPage() {
   const features = [
     { icon: Zap, text: t('features.unlimited') },
     { icon: Shield, text: t('features.secure') },
-    { icon: HeartHandshake, text: t('features.support') },
+    ...(CONTACT_EMAIL ? [{ icon: HeartHandshake, text: t('features.support') }] : []),
   ]
 
   return (
@@ -35,7 +36,7 @@ export default function BillingPage() {
       <div className="space-y-8 mt-8">
         {/* Hero Card - Trial Status */}
         <Card className="overflow-hidden">
-          <div className="bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 p-8 text-white">
+          <div className="bg-gradient-to-r from-blue-600 via-purple-600 to-pink-600 p-8 text-white">
             <div className="flex items-center justify-center mb-4">
               <div className="p-4 rounded-full bg-white/20 backdrop-blur-sm">
                 <Gift className="h-12 w-12" />
@@ -44,7 +45,7 @@ export default function BillingPage() {
             <h2 className="text-3xl font-bold text-center mb-2">
               {t('trial.title')}
             </h2>
-            <p className="text-center text-white/90 text-lg">
+            <p className="text-center text-lg">
               {t('trial.subtitle')}
             </p>
           </div>
@@ -93,7 +94,7 @@ export default function BillingPage() {
                 <p className="font-semibold text-lg">{t('currentPlan.planName')}</p>
                 <p className="text-sm text-muted-foreground">{t('currentPlan.planDetails')}</p>
               </div>
-              <Badge variant="outline" className="text-emerald-600 border-emerald-300 bg-emerald-50 dark:bg-emerald-950/30">
+              <Badge variant="outline" className="text-emerald-700 border-emerald-300 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/30">
                 {t('currentPlan.active')}
               </Badge>
             </div>
@@ -120,12 +121,14 @@ export default function BillingPage() {
         </Card>
 
         {/* Footer Note */}
-        <div className="text-center text-sm text-muted-foreground">
-          <p>{t('footer.questions')}</p>
-          <a href="mailto:soporte@laralis.com" className="text-primary hover:underline">
-            soporte@laralis.com
-          </a>
-        </div>
+        {CONTACT_EMAIL && (
+          <div className="text-center text-sm text-muted-foreground">
+            <p>{t('footer.questions')}</p>
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-primary hover:underline">
+              {CONTACT_EMAIL}
+            </a>
+          </div>
+        )}
       </div>
     </div>
   )

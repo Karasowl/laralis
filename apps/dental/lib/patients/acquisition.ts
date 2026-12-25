@@ -24,6 +24,13 @@ export interface AcquisitionFields {
   platform_id?: string | null
 }
 
+export const NO_ORIGIN: AcquisitionFields = {
+  acquisition_type: null,
+  campaign_id: null,
+  referred_by_patient_id: null,
+  platform_id: null,
+}
+
 export function isAcquisitionType(value: unknown): value is AcquisitionType {
   return ACQUISITION_TYPES.includes(value as AcquisitionType)
 }
@@ -40,12 +47,16 @@ export function resolveAcquisitionType(patient: AcquisitionFields): AcquisitionT
 /**
  * Fields to write from a request body.
  * - With a type: keeps its detail and clears the others.
+ * - With null as the type and no details: the origin is taken away. An empty text is not that,
+ *   it is what a form sends for a field that nobody touched.
  * - Without one (older clients): saves the details received and never clears anything.
  *   Two details at once are ambiguous, so no type is inferred.
  */
 export function buildAcquisitionUpdate(body: AcquisitionFields): AcquisitionFields {
   const type = body.acquisition_type
   const details = DETAIL_TYPES.filter((item) => Boolean(body[DETAIL_FIELD[item]]))
+
+  if (type === null && details.length === 0) return NO_ORIGIN
 
   if (type) {
     // An invalid value goes through so the schema rejects the request

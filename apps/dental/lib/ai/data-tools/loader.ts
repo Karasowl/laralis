@@ -6,12 +6,28 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { decodeConvexValue, listConvexDocumentsByClinic, listConvexTable } from '@/lib/convex/server'
+import {
+  decodeConvexValue,
+  getConvexDocumentByLegacyId,
+  listConvexDocumentsByClinic,
+  listConvexTable,
+} from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import type { Permission } from '@/lib/permissions'
 import { resolveAcquisitionType } from '@/lib/patients/acquisition'
+import { loadCostInputs, loadRecipes } from '../snapshot/sources'
 import { DATA_CATALOG, isHiddenField, type DataRow, type DataTableName } from './catalog'
-import { isEmpty } from './values'
+import {
+  FINANCE_FIELDS,
+  withConversion,
+  withDepreciation,
+  withoutFinances,
+  withServiceCosts,
+  withStockStatus,
+  withTreatmentMoney,
+  withVisits,
+} from './computed'
+import { clinicToday, isEmpty } from './values'
 
 // Upper bound of the Convex listByClinic query
 export const SOURCE_ROW_CAP = 10_000
@@ -49,14 +65,46 @@ export class ClinicDataLoader {
 
   constructor(private options: ClinicDataLoaderOptions) {}
 
-  canRead(table: DataTableName): Promise<boolean> {
-    const permission = DATA_CATALOG[table].permission
+  get clinicId(): string {
+    return this.options.clinicId
+  }
+
+  can(permission: Permission): Promise<boolean> {
     let check = this.permissions.get(permission)
     if (!check) {
       check = this.options.can(permission)
       this.permissions.set(permission, check)
     }
     return check
+  }
+
+  canRead(table: DataTableName): Promise<boolean> {
+    return this.can(DATA_CATALOG[table].permission)
+  }
+
+  /**
+   * Rows for the calculations of the server, without the person's permission: a price needs the
+   * fixed costs even when only the result is shown. Never hand them to the model as they are.
+   */
+  async rows(table: DataTableName): Promise<DataRow[]> {
+    return (await this.loadRaw(table)).rows
+  }
+
+  async clinic(): Promise<{ id: string; name: string; currency: string; locale: string }> {
+    const { clinicId, supabase } = this.options
+    let row: DataRow | null
+    if (shouldReturnConvexData('clinics')) {
+      row = (await getConvexDocumentByLegacyId('clinics', clinicId)) as DataRow | null
+    } else {
+      if (!supabase) throw new Error('No data backend available for Lara data tools')
+      row = (await supabase.from('clinics').select('name, currency, locale').eq('id', clinicId).maybeSingle()).data
+    }
+    return {
+      id: clinicId,
+      name: String(row?.name ?? ''),
+      currency: String(row?.currency || 'MXN'),
+      locale: String(row?.locale || 'es-MX'),
+    }
   }
 
   load(table: DataTableName): Promise<LoadedTable> {
@@ -128,11 +176,33 @@ export class ClinicDataLoader {
       .map((row) => ({ id: row.id ?? row.legacyId, label: row.display_name || row.name }))
   }
 
+  /** Adds what the screens calculate, and takes away what this person may not see */
+  private async withComputed(table: DataTableName, rows: DataRow[]): Promise<DataRow[]> {
+    if (table === 'treatments') {
+      const priced = rows.map(withTreatmentMoney)
+      return (await this.can('financial_reports.view')) ? priced : priced.map(withoutFinances)
+    }
+    if (table === 'assets') return rows.map(withDepreciation)
+    if (table === 'supplies') return rows.map(withStockStatus)
+    if (table === 'patients' && (await this.canRead('treatments'))) return withVisits(rows, await this.rows('treatments'), clinicToday())
+    if (table === 'leads' && (await this.canRead('patients')) && (await this.canRead('treatments'))) {
+      return withConversion(rows, await this.rows('patients'), await this.rows('treatments'), clinicToday())
+    }
+    if (table === 'services') {
+      const [costs, supplies, recipes] = await Promise.all([loadCostInputs(this), this.rows('supplies'), loadRecipes(rows)])
+      return withServiceCosts(rows, { ...costs, supplies, recipes })
+    }
+    return rows
+  }
+
   private async enrich(table: DataTableName): Promise<LoadedTable> {
     const { rows: rawRows, truncated } = await this.loadRaw(table)
     const spec = DATA_CATALOG[table]
-    const rows = rawRows.map((row) => ({ ...row }))
+    const rows = (await this.withComputed(table, rawRows)).map((row) => ({ ...row }))
     const available = new Set(spec.fields)
+    if (table === 'treatments' && !(await this.can('financial_reports.view'))) {
+      FINANCE_FIELDS.forEach((field) => available.delete(field))
+    }
     rows.forEach((row) => Object.keys(row).forEach((field) => available.add(field)))
 
     for (const join of spec.joins ?? []) {

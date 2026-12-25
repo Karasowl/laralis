@@ -1,218 +1,118 @@
-'use client';
+'use client'
 
-import { useState } from 'react';
-import { useTranslations } from 'next-intl';
-import { useWorkspaceMembers } from '@/hooks/use-workspace-members';
-import { usePermissions } from '@/hooks/use-permissions';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { MoreHorizontal, UserPlus, Shield, Trash2, Edit, Crown } from 'lucide-react';
-import { Skeleton } from '@/components/ui/skeleton';
-import { Can } from '@/components/auth';
-import { InviteMemberModal } from './InviteMemberModal';
-import { EditMemberModal } from './EditMemberModal';
-import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { toast } from 'sonner';
-import type { WorkspaceMember, WorkspaceRole } from '@/lib/permissions/types';
-import { WORKSPACE_ROLES } from '@/lib/permissions/types';
+import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Crown, Shield, UserPlus } from 'lucide-react'
+import { toast } from 'sonner'
+import { DangerConfirmDialog } from '@/components/settings/DangerConfirmDialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { CardTitle } from '@/components/ui/card'
+import { useWorkspace } from '@/contexts/workspace-context'
+import { useWorkspaceMembers, type WorkspaceMemberChanges } from '@/hooks/use-workspace-members'
+import type { Permission, WorkspaceMember, WorkspaceRole } from '@/lib/permissions/types'
+import { EditMemberModal } from './EditMemberModal'
+import { InviteMemberModal } from './InviteMemberModal'
+import { MemberRow, memberName } from './MemberRow'
+import { TeamList } from './TeamList'
 
-export function WorkspaceMembersTab() {
-  const t = useTranslations('team');
-  const { members, loading, removeMember, refetch } = useWorkspaceMembers();
-  const { isSuperUser } = usePermissions();
+const BADGES: Partial<Record<WorkspaceRole, 'default' | 'destructive' | 'secondary'>> = {
+  owner: 'default',
+  super_admin: 'destructive',
+  admin: 'secondary',
+}
 
-  const [inviteModalOpen, setInviteModalOpen] = useState(false);
-  const [editingMember, setEditingMember] = useState<WorkspaceMember | null>(null);
-  const [removingMember, setRemovingMember] = useState<WorkspaceMember | null>(null);
-  const [isRemoving, setIsRemoving] = useState(false);
+export function WorkspaceMembersTab({ can }: { can: (permission: Permission) => boolean }) {
+  const t = useTranslations('team')
+  const { user, clinics } = useWorkspace()
+  const { members, loading, failed, refetch, updateMember, removeMember } = useWorkspaceMembers()
+  const [inviting, setInviting] = useState(false)
+  const [editing, setEditing] = useState<WorkspaceMember | null>(null)
+  const [removing, setRemoving] = useState<WorkspaceMember | null>(null)
 
-  const handleRemove = async () => {
-    if (!removingMember) return;
-
-    setIsRemoving(true);
-    const result = await removeMember(removingMember.id);
-    setIsRemoving(false);
-
-    if (result.success) {
-      toast.success(t('members.removeSuccess'));
-      setRemovingMember(null);
-    } else {
-      toast.error(result.error || t('members.removeError'));
-    }
-  };
-
-  const getRoleBadgeVariant = (role: WorkspaceRole) => {
-    switch (role) {
-      case 'owner':
-        return 'default';
-      case 'super_admin':
-        return 'destructive';
-      case 'admin':
-        return 'secondary';
-      default:
-        return 'outline';
-    }
-  };
-
-  if (loading) {
-    return (
-      <Card>
-        <CardHeader>
-          <Skeleton className="h-6 w-32" />
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="flex items-center gap-4">
-              <Skeleton className="h-10 w-10 rounded-full" />
-              <div className="flex-1">
-                <Skeleton className="h-4 w-32 mb-2" />
-                <Skeleton className="h-3 w-48" />
-              </div>
-              <Skeleton className="h-6 w-20" />
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-    );
+  const remove = async () => {
+    if (!removing) return
+    const result = await removeMember(removing.id)
+    if (result.success) toast.success(t('members.removeSuccess'))
+    else toast.error(result.error)
+    setRemoving(null)
   }
+
+  const clinicNames = (member: WorkspaceMember) =>
+    member.allowed_clinics.map((id) => clinics.find((clinic) => clinic.id === id)?.name).filter(Boolean).join(', ')
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle className="text-lg font-medium">
-            {t('workspace.title')}
-          </CardTitle>
-          <Can permission="team.invite">
-            <Button
-              size="sm"
-              onClick={() => setInviteModalOpen(true)}
-              className="gap-2"
-            >
-              <UserPlus className="h-4 w-4" />
-              {t('invite.button')}
-            </Button>
-          </Can>
-        </CardHeader>
-        <CardContent>
-          {members.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Shield className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>{t('workspace.noMembers')}</p>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              {members.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex items-center gap-4 p-3 rounded-lg hover:bg-muted/50 transition-colors"
-                >
-                  <Avatar className="h-10 w-10">
-                    <AvatarImage src={member.avatar_url || undefined} />
-                    <AvatarFallback>
-                      {(member.full_name || member.email)
-                        .substring(0, 2)
-                        .toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="font-medium truncate">
-                        {member.full_name || member.email.split('@')[0]}
-                      </p>
-                      {member.role === 'owner' && (
-                        <Crown className="h-4 w-4 text-yellow-500" />
-                      )}
-                    </div>
-                    <p className="text-sm text-muted-foreground truncate">
-                      {member.email}
-                    </p>
-                  </div>
-
-                  <Badge variant={getRoleBadgeVariant(member.role)}>
-                    {t(`roles.${member.role}`)}
+      <TeamList
+        header={
+          <>
+            <CardTitle className="text-lg font-medium">{t('workspace.title')}</CardTitle>
+            {can('team.invite') && (
+              <Button onClick={() => setInviting(true)} className="px-4">
+                <UserPlus className="mr-2 h-4 w-4" aria-hidden />
+                {t('invite.button')}
+              </Button>
+            )}
+          </>
+        }
+        loading={loading}
+        failed={failed}
+        onRetry={refetch}
+        isEmpty={members.length === 0}
+        empty={
+          <>
+            <Shield className="mx-auto mb-4 h-12 w-12 opacity-50" aria-hidden />
+            <p>{t('workspace.noMembers')}</p>
+          </>
+        }
+      >
+        <ul className="space-y-1">
+          {members.map((member) => {
+            const manageable = member.role !== 'owner' && member.user_id !== user?.id
+            const limitedTo = clinicNames(member)
+            return (
+              <MemberRow
+                key={member.id}
+                member={member}
+                badge={
+                  <Badge variant={BADGES[member.role] ?? 'outline'}>
+                    {member.role === 'owner' && <Crown className="mr-1 h-3 w-3" aria-hidden />}
+                    <span>{t(`roles.${member.role}`)}</span>
                   </Badge>
+                }
+                onEdit={manageable && can('team.edit_roles') ? () => setEditing(member) : undefined}
+                onRemove={manageable && can('team.remove') ? () => setRemoving(member) : undefined}
+                removeLabel={t('actions.removeAccess')}
+              >
+                {limitedTo && member.role !== 'owner' && (
+                  <p className="break-words text-xs text-muted-foreground">{t('workspace.onlyClinics', { clinics: limitedTo })}</p>
+                )}
+              </MemberRow>
+            )
+          })}
+        </ul>
+      </TeamList>
 
-                  {/* Only show actions if user has edit_roles permission and is not viewing owner */}
-                  {member.role !== 'owner' && (
-                    <Can permission="team.edit_roles">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem
-                            onClick={() => setEditingMember(member)}
-                          >
-                            <Edit className="h-4 w-4 mr-2" />
-                            {t('actions.editPermissions')}
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            className="text-destructive"
-                            onClick={() => setRemovingMember(member)}
-                          >
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            {t('actions.removeAccess')}
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </Can>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      <InviteMemberModal
-        open={inviteModalOpen}
-        onOpenChange={setInviteModalOpen}
-        scope="workspace"
-        onSuccess={() => {
-          setInviteModalOpen(false);
-          refetch();
-        }}
-      />
-
-      {editingMember && (
+      <InviteMemberModal open={inviting} onOpenChange={setInviting} scope="workspace" onCreated={refetch} />
+      {editing && (
         <EditMemberModal
-          open={!!editingMember}
-          onOpenChange={(open) => !open && setEditingMember(null)}
-          member={editingMember}
-          scope="workspace"
-          onSuccess={() => {
-            setEditingMember(null);
-            refetch();
-          }}
+          key={editing.id}
+          member={editing}
+          onSave={(changes) => updateMember(editing.id, changes as WorkspaceMemberChanges)}
+          onClose={() => setEditing(null)}
         />
       )}
-
-      <ConfirmDialog
-        open={!!removingMember}
-        onOpenChange={(open) => !open && setRemovingMember(null)}
-        title={t('actions.confirmRemove')}
-        description={t('actions.confirmRemoveDescription', {
-          name: removingMember?.full_name || removingMember?.email,
-        })}
-        confirmText={t('actions.removeAccess')}
-        variant="destructive"
-        onConfirm={handleRemove}
-        loading={isRemoving}
-      />
+      {removing && (
+        <DangerConfirmDialog
+          open
+          onOpenChange={(open) => !open && setRemoving(null)}
+          title={t('actions.confirmRemove', { name: memberName(removing) })}
+          confirmText={t('actions.removeAccess')}
+          onConfirm={remove}
+        >
+          <p>{t('actions.confirmRemoveDescription', { name: memberName(removing) })}</p>
+        </DangerConfirmDialog>
+      )}
     </>
-  );
+  )
 }

@@ -29,6 +29,9 @@ type Oracles = {
       cancelled: number
     }
   }
+  time: {
+    workingDays: number
+  }
   marketing: {
     metaMayo: {
       patients: number
@@ -40,7 +43,8 @@ type Oracles = {
     }
   }
   financial: {
-    completedRevenueCents: number
+    /** What the clinic collected, with the treatment paid by halves: the income of the panel and the reports */
+    cashCollectedCents: number
     marketingSpendCents: number
     actualExpenseCents: number
   }
@@ -101,12 +105,12 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
         expect(data.range.from).to.eq(oracles.period.from)
         expect(data.range.to).to.eq(oracles.period.to)
         expect(data.days, 'inclusive report range days').to.eq(expectedDays)
-        expect(data.total_cents, 'report revenue total').to.eq(oracles.financial.completedRevenueCents)
+        expect(data.total_cents, 'report revenue total').to.eq(oracles.financial.cashCollectedCents)
         expect(data.completed_count, 'report completed treatment count').to.eq(
-          oracles.treatments.byStatus.completed_paid
+          oracles.treatments.byStatus.completed_paid + oracles.treatments.byStatus.partial
         )
         expect(data.average_daily_cents, 'report average daily revenue').to.eq(
-          Math.round(oracles.financial.completedRevenueCents / expectedDays)
+          Math.round(oracles.financial.cashCollectedCents / expectedDays)
         )
       })
 
@@ -121,7 +125,7 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
         expect(data.dashboard.patientsMonth, 'summary dashboard patient card').to.eq(oracles.patients.total)
         expect(data.dashboard.treatmentsMonth, 'summary dashboard treatment card').to.eq(oracles.treatments.total)
         expect(data.dashboard.revenueMonth, 'summary dashboard revenue card').to.eq(
-          oracles.financial.completedRevenueCents
+          oracles.financial.cashCollectedCents
         )
       })
     })
@@ -138,10 +142,10 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
       cy.request(`/api/dashboard/revenue?${dashboardRange}`).then((response) => {
         expect(response.status).to.eq(200)
         expect(response.body.revenue.current, 'dashboard current revenue').to.eq(
-          oracles.financial.completedRevenueCents
+          oracles.financial.cashCollectedCents
         )
         expect(response.body.totals.current_count, 'dashboard completed count').to.eq(
-          oracles.treatments.byStatus.completed_paid
+          clinicallyCompletedTreatments
         )
       })
 
@@ -211,30 +215,42 @@ describe('Stage reports, dashboard, and marketing business oracles', () => {
       const reportRange = `from=${oracles.period.from}&to=${oracles.period.to}`
       const tolerance = 0.0001
 
-      cy.request(`/api/reports/summary?${reportRange}`).then((response) => {
-        expect(response.status).to.eq(200)
-        const kpis = response.body.data.kpis
+      cy.request(`/api/treatments?${reportRange}`).then((treatmentsResponse) => {
+        const treatments: Array<{ status: string; treatment_date: string; patient_id: string }> =
+          treatmentsResponse.body.data
+        const attended = treatments.filter((treatment) => treatment.status === 'completed')
+        const attendedDays = new Set(attended.map((treatment) => treatment.treatment_date.slice(0, 10))).size
+        // The averages divide by the days that the clinic worked, not by the ones of the calendar: its
+        // schedule, or the days with patients when they are more, because the dataset also has Sundays.
+        const workedDays = Math.max(oracles.time.workingDays, attendedDays)
 
-        // Both KPIs must be exposed by the API. Regression guard: a missing field means the dashboard
-        // would fall back to undefined and silently mis-render the card (the bug reported on 2026-05-12).
-        expect(kpis, 'kpis payload').to.have.property('avgPatientsPerDay')
-        expect(kpis, 'kpis payload').to.have.property('avgNewPatientsPerDay')
+        cy.request(`/api/reports/summary?${reportRange}`).then((response) => {
+          expect(response.status).to.eq(200)
+          const kpis = response.body.data.kpis
 
-        const expectedSeen = oracles.kpis.uniquePatientsSeenInPeriod / oracles.kpis.periodDaysInclusive
-        const expectedNew = oracles.kpis.newPatientsAcquiredInPeriod / oracles.kpis.periodDaysInclusive
+          // Both KPIs must be exposed by the API. Regression guard: a missing field means the dashboard
+          // would fall back to undefined and silently mis-render the card (the bug reported on 2026-05-12).
+          expect(kpis, 'kpis payload').to.have.property('avgPatientsPerDay')
+          expect(kpis, 'kpis payload').to.have.property('avgNewPatientsPerDay')
 
-        expect(Math.abs(kpis.avgPatientsPerDay - expectedSeen), 'avgPatientsPerDay matches seen/day')
-          .to.be.lessThan(tolerance)
-        expect(Math.abs(kpis.avgNewPatientsPerDay - expectedNew), 'avgNewPatientsPerDay matches acquisition/day')
-          .to.be.lessThan(tolerance)
+          // Who comes back on another day counts again: each patient on each day is one visit
+          const visits = new Set(attended.map((item) => `${item.patient_id} ${item.treatment_date.slice(0, 10)}`)).size
+          const expectedSeen = visits / workedDays
+          const expectedNew = oracles.kpis.newPatientsAcquiredInPeriod / workedDays
 
-        // Invariant that does not depend on the dataset: patients SEEN cannot exceed completed_paid + partial
-        // treatments divided by period days (each treatment is at most one patient-visit).
-        const clinicallyCompleted =
-          oracles.treatments.byStatus.completed_paid + oracles.treatments.byStatus.partial
-        const upperBound = clinicallyCompleted / oracles.kpis.periodDaysInclusive
-        expect(kpis.avgPatientsPerDay, 'seen/day upper bound (≤ completed treatments / days)')
-          .to.be.lte(upperBound + tolerance)
+          expect(Math.abs(kpis.avgPatientsPerDay - expectedSeen), 'avgPatientsPerDay matches visits/day')
+            .to.be.lessThan(tolerance)
+          expect(Math.abs(kpis.avgNewPatientsPerDay - expectedNew), 'avgNewPatientsPerDay matches acquisition/day')
+            .to.be.lessThan(tolerance)
+
+          // Invariant that does not depend on the dataset: patients SEEN cannot exceed completed_paid + partial
+          // treatments divided by worked days (each treatment is at most one patient-visit).
+          const clinicallyCompleted =
+            oracles.treatments.byStatus.completed_paid + oracles.treatments.byStatus.partial
+          const upperBound = clinicallyCompleted / workedDays
+          expect(kpis.avgPatientsPerDay, 'seen/day upper bound (≤ completed treatments / worked days)')
+            .to.be.lte(upperBound + tolerance)
+        })
       })
     })
   })

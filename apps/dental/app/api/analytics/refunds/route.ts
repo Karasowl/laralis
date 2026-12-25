@@ -5,6 +5,8 @@ import { resolveClinicContext } from '@/lib/clinic';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
+import { treatmentFixedCostCents } from '@/lib/calc/treatment-cost';
+import { toClinicDateISO } from '@/lib/date-utils';
 
 export const dynamic = 'force-dynamic'
 
@@ -174,13 +176,8 @@ export async function GET(request: NextRequest) {
     let totalOriginalPrice = 0;
 
     for (const treatment of refundedTreatments) {
-      const variableCost = treatment.variable_cost_cents || 0;
-      const fixedCostPerMinute = treatment.fixed_cost_per_minute_cents || 0;
-      const minutes = treatment.duration_minutes || 0;
-      const fixedCost = fixedCostPerMinute * minutes;
-
-      totalMaterialLoss += variableCost;
-      totalTimeLoss += fixedCost;
+      totalMaterialLoss += treatment.variable_cost_cents || 0;
+      totalTimeLoss += treatmentFixedCostCents(treatment);
       totalOriginalPrice += treatment.price_cents || 0;
     }
 
@@ -193,15 +190,12 @@ export async function GET(request: NextRequest) {
     const monthlyTrend: Record<string, { count: number; loss: number }> = {};
     for (const treatment of trendData || []) {
       if (treatment.refunded_at) {
-        const monthKey = treatment.refunded_at.substring(0, 7); // YYYY-MM
+        const monthKey = toClinicDateISO(treatment.refunded_at).slice(0, 7); // YYYY-MM
         if (!monthlyTrend[monthKey]) {
           monthlyTrend[monthKey] = { count: 0, loss: 0 };
         }
         monthlyTrend[monthKey].count += 1;
-        const variableCost = treatment.variable_cost_cents || 0;
-        const fixedCostPerMinute = treatment.fixed_cost_per_minute_cents || 0;
-        const minutes = treatment.duration_minutes || 0;
-        monthlyTrend[monthKey].loss += variableCost + (fixedCostPerMinute * minutes);
+        monthlyTrend[monthKey].loss += (treatment.variable_cost_cents || 0) + treatmentFixedCostCents(treatment);
       }
     }
 

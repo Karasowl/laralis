@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { detectWorkingDayPattern, type TreatmentRecord } from '@/lib/calc/dates'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { clinicToday, formatDateToISO } from '@/lib/date-utils'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,9 +56,10 @@ export const GET = withPermission('break_even.view', async (request, context) =>
     }
 
     // Calculate cutoff date
-    const cutoffDate = new Date()
+    const today = clinicToday()
+    const cutoffDate = clinicToday()
     cutoffDate.setDate(cutoffDate.getDate() - lookbackDays)
-    const cutoffDateStr = cutoffDate.toISOString().split('T')[0]
+    const cutoffDateStr = formatDateToISO(cutoffDate)
 
     if (shouldReturnConvexData('treatments')) {
       const treatmentRecords = await getCompletedTreatmentDatesFromConvex(
@@ -67,7 +69,8 @@ export const GET = withPermission('break_even.view', async (request, context) =>
 
       const detectedPattern = detectWorkingDayPattern(
         treatmentRecords,
-        lookbackDays
+        lookbackDays,
+        today
       )
 
       return NextResponse.json({
@@ -100,7 +103,8 @@ export const GET = withPermission('break_even.view', async (request, context) =>
 
     const detectedPattern = detectWorkingDayPattern(
       treatmentRecords,
-      lookbackDays
+      lookbackDays,
+      today
     )
 
     return NextResponse.json({

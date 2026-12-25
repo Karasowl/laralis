@@ -21,11 +21,15 @@ interface MessageContentProps {
 export function MessageContent({ text, role }: MessageContentProps) {
   // User messages render as plain text
   if (role === 'user') {
-    return <p className="text-sm whitespace-pre-wrap">{text}</p>
+    return <p className="whitespace-pre-wrap text-sm [overflow-wrap:anywhere]">{text}</p>
   }
 
   // Custom components for markdown rendering
   const components: Components = {
+    // A stranger can write in the booking form and Lara reads it: the address of an image would load by
+    // itself and could take data of the clinic with it
+    img: ({ alt }) => <>{alt}</>,
+
     // Headings
     h1: ({ children }: { children?: React.ReactNode }) => (
       <h1 className="text-lg font-semibold mt-4 mb-2 text-foreground">
@@ -87,7 +91,7 @@ export function MessageContent({ text, role }: MessageContentProps) {
 
       if (isInline) {
         return (
-          <code className="px-1.5 py-0.5 bg-muted text-foreground rounded font-mono text-xs">
+          <code className="px-1.5 py-0.5 bg-muted text-foreground rounded font-mono text-xs [overflow-wrap:anywhere]">
             {children}
           </code>
         )
@@ -102,7 +106,7 @@ export function MessageContent({ text, role }: MessageContentProps) {
 
     // Pre (code blocks)
     pre: ({ children }: { children?: React.ReactNode }) => (
-      <pre className="mb-2 overflow-hidden">
+      <pre className="mb-2 overflow-x-auto rounded-lg bg-muted p-3 text-foreground [&_code]:whitespace-pre [&_code]:bg-transparent [&_code]:p-0" tabIndex={0}>
         {children}
       </pre>
     ),
@@ -125,7 +129,7 @@ export function MessageContent({ text, role }: MessageContentProps) {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-primary hover:text-primary/80 underline underline-offset-2 transition-colors"
+        className="text-primary hover:text-primary/80 underline underline-offset-2 transition-colors [overflow-wrap:anywhere]"
       >
         {children}
       </a>
@@ -133,7 +137,7 @@ export function MessageContent({ text, role }: MessageContentProps) {
 
     // Tables (GFM)
     table: ({ children }: { children?: React.ReactNode }) => (
-      <div className="overflow-x-auto mb-2">
+      <div className="overflow-x-auto overscroll-x-contain mb-2" tabIndex={0}>
         <table className="min-w-full border-collapse border border-border rounded-lg">
           {children}
         </table>
@@ -174,7 +178,7 @@ export function MessageContent({ text, role }: MessageContentProps) {
   }
 
   return (
-    <div className="prose prose-sm dark:prose-invert max-w-none">
+    <div className="prose prose-sm dark:prose-invert max-w-none [overflow-wrap:break-word]">
       <Markdown
         remarkPlugins={[remarkGfm]}
         components={components}

@@ -3,9 +3,34 @@ describe('Stage permission boundaries', () => {
   const stamp = `qa-permission-${Date.now()}-${Cypress._.random(1000, 9999)}`
   const patientEmail = `${stamp}@laralis.test`
   let ownerCreatedPatientId: string | undefined
+  let translatedRefusals: string[] = []
+
+  before(() => {
+    cy.readFile('messages/es.json').then((es) => {
+      cy.readFile('messages/en.json').then((en) => {
+        translatedRefusals = [es, en].map((messages) => messages.permissions.denied.description)
+      })
+    })
+  })
 
   function rowsFromBody(body: any) {
     return Array.isArray(body) ? body : (body.data || [])
+  }
+
+  /** The screens of costs show the answer as it comes, so their routes refuse in the language of the person. */
+  function refusesInTheirLanguage(method: string, url: string) {
+    return (
+      /^\/api\/(categories|services|supplies|tariffs)\b/.test(url) ||
+      (method === 'POST' && url === '/api/settings/time')
+    )
+  }
+
+  function expectRefusal(response: Cypress.Response<{ error?: string }>, method: string, url: string) {
+    if (refusesInTheirLanguage(method, url)) {
+      expect(response.body.error, `translated refusal of ${method} ${url}`).to.be.oneOf(translatedRefusals)
+    } else {
+      expect(response.body.error, `refusal of ${method} ${url}`).to.eq('Forbidden')
+    }
   }
 
   function selectClinicA() {
@@ -31,7 +56,7 @@ describe('Stage permission boundaries', () => {
       failOnStatusCode: false,
     }).then((response) => {
       expect(response.status, label).to.eq(403)
-      expect(response.body.error).to.eq('Forbidden')
+      expectRefusal(response, 'GET', url)
     })
   }
 
@@ -43,7 +68,7 @@ describe('Stage permission boundaries', () => {
       failOnStatusCode: false,
     }).then((response) => {
       expect(response.status, label).to.eq(403)
-      expect(response.body.error).to.eq('Forbidden')
+      expectRefusal(response, 'POST', url)
     })
   }
 
@@ -60,7 +85,7 @@ describe('Stage permission boundaries', () => {
       failOnStatusCode: false,
     }).then((response) => {
       expect(response.status, label).to.eq(403)
-      expect(response.body.error).to.eq('Forbidden')
+      expectRefusal(response, method, url)
     })
   }
 
@@ -196,7 +221,7 @@ describe('Stage permission boundaries', () => {
         },
       }).then((response) => {
         expect(response.status, 'viewer cannot create supplies').to.eq(403)
-        expect(response.body.error).to.eq('Forbidden')
+        expectRefusal(response, 'POST', '/api/supplies')
       })
 
       cy.request({
@@ -212,7 +237,7 @@ describe('Stage permission boundaries', () => {
         },
       }).then((response) => {
         expect(response.status, 'viewer cannot edit supplies').to.eq(403)
-        expect(response.body.error).to.eq('Forbidden')
+        expectRefusal(response, 'PUT', `/api/supplies/${supply.id}`)
       })
 
       cy.request({
@@ -221,7 +246,7 @@ describe('Stage permission boundaries', () => {
         failOnStatusCode: false,
       }).then((response) => {
         expect(response.status, 'viewer cannot delete supplies').to.eq(403)
-        expect(response.body.error).to.eq('Forbidden')
+        expectRefusal(response, 'DELETE', `/api/supplies/${supply.id}`)
       })
 
       cy.request('/api/services').then((servicesResponse) => {
@@ -249,7 +274,7 @@ describe('Stage permission boundaries', () => {
           },
         }).then((response) => {
           expect(response.status, 'viewer cannot create services').to.eq(403)
-          expect(response.body.error).to.eq('Forbidden')
+          expectRefusal(response, 'POST', '/api/services')
         })
 
         cy.request({
@@ -267,7 +292,7 @@ describe('Stage permission boundaries', () => {
           },
         }).then((response) => {
           expect(response.status, 'viewer cannot edit services').to.eq(403)
-          expect(response.body.error).to.eq('Forbidden')
+          expectRefusal(response, 'PUT', `/api/services/${service.id}`)
         })
 
         cy.request({
@@ -276,7 +301,7 @@ describe('Stage permission boundaries', () => {
           failOnStatusCode: false,
         }).then((response) => {
           expect(response.status, 'viewer cannot delete services').to.eq(403)
-          expect(response.body.error).to.eq('Forbidden')
+          expectRefusal(response, 'DELETE', `/api/services/${service.id}`)
         })
 
         cy.request('/api/patients').then((patientsResponse) => {
@@ -1006,12 +1031,16 @@ describe('Stage permission boundaries', () => {
         { dryRun: true }
       )
 
-      expectForbiddenGet(`/api/reset?clinicId=${clinicId}`, 'viewer cannot read reset status')
+      // There is nothing to read here any more, not even for the owner.
+      cy.request({ url: `/api/reset?clinicId=${clinicId}`, failOnStatusCode: false }).then((response) => {
+        expect(response.status, 'viewer cannot read reset status').to.eq(405)
+        expect(response.body, 'reset status without data').to.be.oneOf(['', null, undefined])
+      })
       expectForbiddenRequest(
         'POST',
         '/api/reset',
         'viewer cannot reset clinic data',
-        { resetType: 'patients' }
+        { resetType: 'all_data', clinicId }
       )
     })
   })

@@ -109,8 +109,8 @@ describe('Stage navigation and session regressions', () => {
       loadSeedClinic('clinicB').then((clinicB) => {
         expect(clinicA.id, 'seed clinic ids').not.to.eq(clinicB.id)
 
-        selectClinic(clinicB.id)
         assertProtectedShell('/patients', /Pacientes|Patients/i)
+        cy.openClinic(clinicB.name)
         assertActiveClinicIsEmpty()
 
         cy.reload()
@@ -124,7 +124,7 @@ describe('Stage navigation and session regressions', () => {
         cy.assertAppShell()
         assertActiveClinicIsEmpty()
 
-        selectClinic(clinicA.id)
+        cy.openClinic(clinicA.name)
       })
     })
   })

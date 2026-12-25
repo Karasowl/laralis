@@ -5,11 +5,14 @@
  * Calculates break-even point and profitability metrics
  */
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
 import { withPermission } from '@/lib/middleware/with-permission'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
+import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
+import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
+import { completedBilledRevenueCents } from '@/lib/calc/metrics'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -24,6 +27,12 @@ function normalizeConvexRecord(row: ImportedRecord) {
 type BreakEvenTreatmentRow = {
   price_cents: number | null
   variable_cost_cents: number | null
+  is_refunded?: boolean | null
+}
+
+type BreakEvenAssetRow = {
+  purchase_price_cents: number | null
+  depreciation_months: number | null
 }
 
 type BreakEvenFixedCostRow = {
@@ -31,25 +40,24 @@ type BreakEvenFixedCostRow = {
 }
 
 /**
- * Mirrors the Supabase read path:
- *   treatments.select('price_cents, variable_cost_cents, fixed_cost_per_minute_cents, minutes')
- *     .eq('clinic_id').gte('treatment_date', start).lte('treatment_date', end)
+ * Completed treatments of the range, fixed costs and assets of the clinic.
  * Date bounds are lexicographic-safe on YYYY-MM-DD strings (gte/lte = >=/<=).
- * No status filter is applied (the Supabase path uses ALL treatments in range).
  */
 async function getBreakEvenDataFromConvex(
   clinicId: string,
   startDate: string | null,
   endDate: string | null
-): Promise<{ treatments: BreakEvenTreatmentRow[]; fixedCosts: BreakEvenFixedCostRow[] }> {
-  const [treatmentRows, fixedCostRows] = await Promise.all([
+): Promise<{ treatments: BreakEvenTreatmentRow[]; fixedCosts: BreakEvenFixedCostRow[]; assets: BreakEvenAssetRow[] }> {
+  const [treatmentRows, fixedCostRows, assetRows] = await Promise.all([
     listConvexDocumentsByClinic('treatments', clinicId, 10000) as Promise<ImportedRecord[]>,
     listConvexDocumentsByClinic('fixed_costs', clinicId, 10000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('assets', clinicId, 10000) as Promise<ImportedRecord[]>,
   ])
 
   const treatments = (treatmentRows || [])
     .map(normalizeConvexRecord)
     .filter((row) => {
+      if (row.status !== 'completed') return false
       const treatmentDate = String(row.treatment_date || '')
       if (startDate && treatmentDate < startDate) return false
       if (endDate && treatmentDate > endDate) return false
@@ -58,13 +66,14 @@ async function getBreakEvenDataFromConvex(
     .map((row) => ({
       price_cents: row.price_cents ?? null,
       variable_cost_cents: row.variable_cost_cents ?? null,
+      is_refunded: row.is_refunded === true,
     }))
 
   const fixedCosts = (fixedCostRows || [])
     .map(normalizeConvexRecord)
     .map((row) => ({ amount_cents: row.amount_cents ?? null }))
 
-  return { treatments, fixedCosts }
+  return { treatments, fixedCosts, assets: (assetRows || []).map(normalizeAssetRecord) }
 }
 
 export const GET = withPermission('break_even.view', async (request, context) => {
@@ -76,17 +85,20 @@ export const GET = withPermission('break_even.view', async (request, context) =>
 
     let treatments: BreakEvenTreatmentRow[] | null
     let fixedCosts: BreakEvenFixedCostRow[] | null
+    let assets: BreakEvenAssetRow[] | null
 
     if (shouldReturnConvexData('treatments')) {
       const convexData = await getBreakEvenDataFromConvex(clinicId, startDate, endDate)
       treatments = convexData.treatments
       fixedCosts = convexData.fixedCosts
+      assets = convexData.assets
     } else {
       // Get revenue from treatments
       let treatmentsQuery = supabaseAdmin
         .from('treatments')
-        .select('price_cents, variable_cost_cents, fixed_cost_per_minute_cents, minutes')
+        .select('price_cents, variable_cost_cents, is_refunded')
         .eq('clinic_id', clinicId)
+        .eq('status', 'completed')
 
       if (startDate) treatmentsQuery = treatmentsQuery.gte('treatment_date', startDate)
       if (endDate) treatmentsQuery = treatmentsQuery.lte('treatment_date', endDate)
@@ -102,22 +114,30 @@ export const GET = withPermission('break_even.view', async (request, context) =>
 
       if (fixedCostsError) throw fixedCostsError
 
+      const { data: assetsData, error: assetsError } = await supabaseAdmin
+        .from('assets')
+        .select('purchase_price_cents, depreciation_months')
+        .eq('clinic_id', clinicId)
+
+      if (assetsError) throw assetsError
+
       treatments = treatmentsData
       fixedCosts = fixedCostsData
+      assets = assetsData
     }
 
     // Calculate totals
-    const totalRevenue = treatments?.reduce((sum, t) => sum + (t.price_cents || 0), 0) || 0
+    const sales = (treatments || []).filter(row => row.is_refunded !== true)
+    const totalRevenue = sales.reduce(
+      (sum, row) => sum + completedBilledRevenueCents({ ...row, status: 'completed' }),
+      0
+    )
 
     const totalVariableCosts =
       treatments?.reduce((sum, t) => sum + (t.variable_cost_cents || 0), 0) || 0
 
-    const totalFixedCosts =
-      fixedCosts?.reduce((sum, fc) => {
-        const monthlyCost = fc.amount_cents || 0
-        // Simple conversion: assume all frequencies are monthly for now
-        return sum + monthlyCost
-      }, 0) || 0
+    const totalFixedCosts = (fixedCosts || []).reduce((sum, fc) => sum + (fc.amount_cents || 0), 0)
+      + calculateTotalMonthlyDepreciation(assets || [])
 
     const totalCosts = totalVariableCosts + totalFixedCosts
     const profit = totalRevenue - totalCosts
@@ -132,8 +152,7 @@ export const GET = withPermission('break_even.view', async (request, context) =>
       contributionMarginRatio > 0 ? totalFixedCosts / (contributionMarginRatio / 100) : 0
 
     // Calculate how many treatments needed for break-even
-    const avgRevenuePerTreatment =
-      treatments && treatments.length > 0 ? totalRevenue / treatments.length : 0
+    const avgRevenuePerTreatment = sales.length > 0 ? totalRevenue / sales.length : 0
 
     const breakEvenTreatments =
       avgRevenuePerTreatment > 0 ? Math.ceil(breakEvenRevenue / avgRevenuePerTreatment) : 0

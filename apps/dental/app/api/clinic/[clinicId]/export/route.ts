@@ -7,18 +7,18 @@
  * - full: Complete data (~5MB) - all records from all tables
  * - both: Combines snapshot + full data
  *
+ * QA route contract: @qa-context-route clinicActor checks the clinic and export_import.export.
+ *
  * @example GET /api/clinic/:clinicId/export?type=snapshot
  * @example GET /api/clinic/:clinicId/export?type=full
  * @example GET /api/clinic/:clinicId/export?type=both&period=60
  */
 
 import { NextRequest, NextResponse } from 'next/server'
-import { cookies } from 'next/headers'
 import { ClinicSnapshotService } from '@/lib/ai/ClinicSnapshotService'
-import { resolveClinicContext } from '@/lib/clinic'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
-import { forbiddenIfMissingPermission } from '@/lib/permissions'
-import { ClinicReader } from '@/lib/export/clinic-reader'
+import { getConvexDocumentByLegacyId } from '@/lib/convex/server'
+import { clinicActor } from '@/lib/security/clinic-actor'
 import { countExportRecords, loadFullClinicData, type FullExportData } from '@/lib/export/clinic-ai-export'
 
 interface ExportMetadata {
@@ -29,7 +29,6 @@ interface ExportMetadata {
   exportType: 'snapshot' | 'full' | 'both'
   period?: number
   recordCounts: Record<string, number>
-  warnings?: string[]
 }
 
 interface ExportResponse {
@@ -46,7 +45,7 @@ export async function GET(
     const { clinicId } = await params
     const searchParams = request.nextUrl.searchParams
     const exportType = (searchParams.get('type') || 'snapshot') as 'snapshot' | 'full' | 'both'
-    const period = parseInt(searchParams.get('period') || '30', 10)
+    const period = Number.parseInt(searchParams.get('period') || '30', 10)
 
     // Validate export type
     if (!['snapshot', 'full', 'both'].includes(exportType)) {
@@ -55,37 +54,14 @@ export async function GET(
         { status: 400 }
       )
     }
-
-    // Verify authentication and clinic access using the standard pattern
-    const cookieStore = await cookies()
-    const clinicContext = await resolveClinicContext({
-      requestedClinicId: clinicId,
-      cookieStore,
-    })
-
-    if ('error' in clinicContext) {
-      return NextResponse.json(
-        { error: clinicContext.error.message },
-        { status: clinicContext.error.status }
-      )
+    if (!(period >= 1 && period <= 366)) {
+      return NextResponse.json({ error: 'Invalid period. Use a number of days from 1 to 366' }, { status: 400 })
     }
 
-    // Verify the requested clinicId matches the resolved one
-    if (clinicContext.clinicId !== clinicId) {
-      return NextResponse.json(
-        { error: 'Access denied to this clinic' },
-        { status: 403 }
-      )
-    }
+    const actor = await clinicActor('export_import.export', clinicId)
+    if ('error' in actor) return actor.error
 
-    const forbidden = await forbiddenIfMissingPermission(
-      clinicContext.userId,
-      clinicContext.clinicId,
-      'export_import.export'
-    )
-    if (forbidden) return forbidden
-
-    const clinic = await new ClinicReader(clinicId).clinic()
+    const clinic = (await getConvexDocumentByLegacyId('clinics', clinicId)) as { name?: string } | null
     if (!clinic) throw new Error('Clinic not found in the data backend')
 
     // Initialize response
@@ -118,9 +94,8 @@ export async function GET(
 
     // Generate full data if needed
     if (exportType === 'full' || exportType === 'both') {
-      const { data: fullData, warnings } = await loadFullClinicData(clinicId)
+      const fullData = await loadFullClinicData(clinicId)
       response.data = fullData
-      if (warnings.length > 0) response.metadata.warnings = warnings
 
       response.metadata.recordCounts = {
         ...response.metadata.recordCounts,
@@ -146,7 +121,7 @@ export async function GET(
   } catch (error) {
     console.error('[Clinic Export] Error:', error)
     return NextResponse.json(
-      { error: 'Failed to export clinic data', details: error instanceof Error ? error.message : 'Unknown error' },
+      { error: 'Failed to export clinic data' },
       { status: 500 }
     )
   }

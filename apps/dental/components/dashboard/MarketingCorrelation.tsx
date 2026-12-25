@@ -5,7 +5,8 @@ import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { MarketingROITable, CampaignROI } from './MarketingROITable'
+import type { CampaignROI } from '@/hooks/use-campaign-roi'
+import { MarketingROITable } from './MarketingROITable'
 import { MarketingTimeline, MarketingEvent, RevenueDataPoint } from './MarketingTimeline'
 import { TrendingUp, Megaphone, Target, Lightbulb, AlertTriangle } from 'lucide-react'
 import { formatCurrency } from '@/lib/format'
@@ -45,7 +46,7 @@ export function MarketingCorrelation({
 
     // Find best performing platform
     const platformPerformance = campaigns.reduce((acc, campaign) => {
-      const platform = campaign.platform || 'Unknown'
+      const platform = campaign.platform_name || 'Unknown'
       if (!acc[platform]) {
         acc[platform] = {
           revenue: 0,

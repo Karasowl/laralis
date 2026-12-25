@@ -24,7 +24,7 @@ const desktopPages: PageCase[] = [
   { label: 'fixed costs', path: '/fixed-costs', expected: /Costos fijos|Fixed costs/i },
   { label: 'assets', path: '/assets', expected: /Activos|Assets/i },
   { label: 'time', path: '/time', expected: /Tiempo|Time/i },
-  { label: 'marketing', path: '/marketing', expected: /Marketing|Campanas|Campaigns/i },
+  { label: 'marketing', path: '/marketing', expected: /Mercadotecnia|Marketing|Campañas|Campaigns/i },
   { label: 'team settings', path: '/settings/team', expected: /Equipo|Team|Miembros|Members/i },
   { label: 'notifications', path: '/settings/notifications', expected: /Notificaciones|Notifications/i },
   { label: 'booking settings', path: '/settings/booking', expected: /Reservas|Booking|Citas|Appointments/i },

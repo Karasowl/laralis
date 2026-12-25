@@ -1,9 +1,11 @@
 'use client'
 
 import useSWR, { SWRConfiguration, mutate as globalMutate } from 'swr'
-import { useCallback } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { useToast } from '@/hooks/use-toast'
 import { useTranslations } from 'next-intl'
+import { getJson, getJsonNow } from '@/lib/api/browser'
+import { useOnScreen } from '@/lib/api/browser-cache'
 
 /**
  * SWR-based API hook with caching, revalidation, and mutations
@@ -40,37 +42,6 @@ interface MutationOptions {
   revalidateKeys?: string[]
 }
 
-// Global fetcher function
-const fetcher = async (url: string) => {
-  const response = await fetch(url, {
-    credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-  })
-
-  if (!response.ok) {
-    const text = await response.text()
-    let errorMessage = 'API Error'
-    try {
-      const data = JSON.parse(text)
-      errorMessage = data.error || data.message || errorMessage
-    } catch {
-      errorMessage = response.statusText || errorMessage
-    }
-    throw new Error(errorMessage)
-  }
-
-  const text = await response.text()
-  if (!text) return null
-
-  try {
-    return JSON.parse(text)
-  } catch {
-    return text
-  }
-}
-
 /**
  * SWR-based hook for GET requests with automatic caching
  *
@@ -99,7 +70,7 @@ export function useSwrApi<T = any>(
 
   const { data, error, isLoading, isValidating, mutate } = useSWR<T>(
     endpoint,
-    fetcher,
+    getJson,
     {
       revalidateOnFocus: true,
       revalidateOnReconnect: true,
@@ -118,7 +89,20 @@ export function useSwrApi<T = any>(
     }
   )
 
-  const refresh = useCallback(() => mutate(), [mutate])
+  // So a change made anywhere in the app reaches it too
+  useOnScreen(endpoint)
+
+  const latest = useRef(data)
+  useEffect(() => {
+    latest.current = data
+  }, [data])
+
+  /** Brings it again. When that fails it answers with what was there, and `error` says it. */
+  const refresh = useCallback(async (): Promise<T | undefined> => {
+    if (!endpoint) return undefined
+    void mutate()
+    return getJsonNow<T>(endpoint).catch(() => latest.current)
+  }, [endpoint, mutate])
 
   return {
     data: data ?? null,
@@ -280,7 +264,7 @@ export function invalidateCache(
  */
 export async function prefetchData<T = any>(endpoint: string): Promise<T | null> {
   try {
-    const data = await fetcher(endpoint)
+    const data = await getJson<T>(endpoint)
     globalMutate(endpoint, data, false) // false = don't revalidate
     return data
   } catch {

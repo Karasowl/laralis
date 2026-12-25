@@ -1,361 +1,225 @@
 'use client'
 
-import React from 'react'
+import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { Card, CardContent } from '@/components/ui/card'
+import { DollarSign, Target, UserPlus, Users, type LucideIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
-import {
-  DollarSign,
-  Users,
-  TrendingUp,
-  TrendingDown,
-  Minus,
-  Target
-} from 'lucide-react'
-import { MetricTooltip, type MetricTooltipData } from '@/components/ui/metric-tooltip'
-import { formatCurrency } from '@/lib/format'
+import { Card, CardContent } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
+import type { BreakEvenNumbers } from './panel/break-even'
+import { FitAmount } from './panel/FitAmount'
+import { FormulaHelp, HelpTip, type FormulaHelpData } from './panel/HelpTip'
+import { usePanelCurrency } from './panel/PanelCurrency'
+import { comparePatientPace, perDayText, planPatients } from './panel/monthly-goal'
 
 interface BusinessMetricsGridProps {
-  ticketPromedioCents: number
-  ticketChange?: number
-  pacientesNecesariosPorDia: number
-  pacientesActualesPorDia: number
-  pacientesChange?: number
-  /** New-patient acquisition rate (patients with first_visit_date in period / days). Optional; if omitted, the card is hidden. */
-  nuevosPacientesPorDia?: number
-  gananciaNetaCents: number // Cambio: ingresos - gastos (no duplicar "Ingresos del Mes")
-  gananciaNetaChange?: number
-  workDays?: number
-  monthlyTargetCents?: number
-  daysElapsed?: number
-  /** Hide the Net Profit card to avoid duplicate with Financial Metrics section */
-  hideNetProfit?: boolean
-  /** Breakdown values for tooltips */
-  breakdownValues?: {
-    totalRevenueCents?: number
-    treatmentCount?: number
-    breakEvenCents?: number
-    fixedCostsCents?: number
-    variableCostsCents?: number
-    expensesCents?: number
-  }
+  costs: BreakEvenNumbers
+  averageTicketCents: number
+  billedRevenueCents?: number
+  completedTreatments: number
+  /** Prices of the catalog, for the periods with few treatments. */
+  servicePricesCents: number[]
+  currentRevenueCents: number
+  /** The period ended before today. */
+  isFinished: boolean
+  /** The period begins after today, so there is no pace to judge. */
+  isUpcoming?: boolean
+  /** Each day that each patient came. Missing when the person may not see the patients. */
+  visits?: number
+  patientsPerDay: number
+  newPatientsPerDay: number
+}
+
+type Tone = 'primary' | 'neutral' | 'success' | 'warning' | 'info'
+
+const TONES: Record<Tone, { icon: string; glow: string; border?: string; text: string }> = {
+  primary: { icon: 'bg-primary/10 text-primary dark:bg-primary/20', glow: 'bg-primary/10', text: 'text-muted-foreground' },
+  neutral: { icon: 'bg-muted text-foreground', glow: 'bg-secondary/10', text: 'text-muted-foreground' },
+  success: {
+    icon: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
+    glow: 'bg-emerald-500/10',
+    border: 'border-2 border-emerald-200 dark:border-emerald-900',
+    text: 'font-medium text-emerald-700 dark:text-emerald-400',
+  },
+  warning: {
+    icon: 'bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400',
+    glow: 'bg-amber-500/10',
+    border: 'border-2 border-amber-200 dark:border-amber-900',
+    text: 'font-medium text-amber-700 dark:text-amber-400',
+  },
+  info: {
+    icon: 'bg-sky-100 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400',
+    glow: 'bg-sky-500/10',
+    text: 'text-muted-foreground',
+  },
+}
+
+function BusinessMetric({ tone, icon: Icon, badge, label, help, value, perDay, note }: {
+  tone: Tone
+  icon: LucideIcon
+  badge?: string
+  label: string
+  help: FormulaHelpData
+  value: string
+  perDay?: string
+  note: ReactNode
+}) {
+  const styles = TONES[tone]
+
+  return (
+    <Card className={cn('relative overflow-hidden transition-all duration-200 hover:shadow-lg hover:scale-[1.01]', styles.border)}>
+      <div className={cn('absolute right-0 top-0 h-24 w-24 rounded-full blur-2xl', styles.glow)} aria-hidden="true" />
+      <CardContent className="relative p-4 sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', styles.icon)}>
+            <Icon className="h-5 w-5" aria-hidden="true" />
+          </div>
+          {badge && <Badge variant="outline" className={cn('tabular-nums', styles.text)}>{badge}</Badge>}
+        </div>
+        <div className="space-y-1">
+          <div className="flex items-start justify-between gap-1.5 sm:justify-start sm:gap-1">
+            <h3 className="text-[11px] uppercase tracking-wide text-muted-foreground sm:text-xs">{label}</h3>
+            <HelpTip label={label}>
+              <FormulaHelp {...help} />
+            </HelpTip>
+          </div>
+          <p className="break-words text-lg font-bold tabular-nums sm:text-xl lg:text-2xl">
+            <FitAmount amount={value}>
+              {perDay && <span className="ml-1 text-xs font-normal text-muted-foreground sm:text-sm">/{perDay}</span>}
+            </FitAmount>
+          </p>
+          <p className={cn('text-[11px] sm:text-xs', styles.text)}>{note}</p>
+        </div>
+      </CardContent>
+    </Card>
+  )
 }
 
 export function BusinessMetricsGrid({
-  ticketPromedioCents,
-  ticketChange,
-  pacientesNecesariosPorDia,
-  pacientesActualesPorDia,
-  pacientesChange,
-  nuevosPacientesPorDia,
-  gananciaNetaCents,
-  gananciaNetaChange,
-  workDays = 20,
-  monthlyTargetCents,
-  daysElapsed,
-  hideNetProfit = false,
-  breakdownValues
+  costs,
+  averageTicketCents,
+  billedRevenueCents,
+  completedTreatments,
+  servicePricesCents,
+  currentRevenueCents,
+  isFinished,
+  isUpcoming = false,
+  visits,
+  patientsPerDay,
+  newPatientsPerDay,
 }: BusinessMetricsGridProps) {
   const t = useTranslations('dashboardComponents.businessMetrics')
+  const tCommon = useTranslations('common')
+  const tEquilibrium = useTranslations('equilibrium.sections')
+  const tPanel = useTranslations('dashboardComponents.panel')
+  const { format } = usePanelCurrency()
+  const { status, breakEvenCents, workDays, workedDays, remainingWorkDays } = costs
 
-  // Build tooltip data with actual values
-  const avgTicketTooltip: MetricTooltipData = {
-    formula: t('tooltips.avgTicket.formula'),
-    values: breakdownValues?.totalRevenueCents !== undefined && breakdownValues?.treatmentCount !== undefined ? [
-      { label: t('tooltips.avgTicket.formula').split('÷')[0].trim(), amount: breakdownValues.totalRevenueCents },
-      { label: t('tooltips.avgTicket.formula').split('÷')[1]?.trim() || '', amount: breakdownValues.treatmentCount, isCount: true }
-    ] : undefined,
-    explanation: t('tooltips.avgTicket.explanation')
-  }
+  const plan = status !== 'ready' ? null : planPatients({
+    breakEvenCents,
+    currentRevenueCents,
+    averageTicketCents,
+    completedTreatments,
+    servicePricesCents,
+    workDays,
+    remainingWorkDays,
+    finished: isFinished,
+  })
+  const pace = comparePatientPace({
+    visits,
+    workedDays,
+    neededPerDay: isUpcoming ? undefined : plan?.perDay,
+    isCovered: plan?.isCovered,
+  })
+  // The explanation always gives the number on the card, over the whole period or per day worked
+  const perWorkedDay = pace.perWorkedDay === null ? undefined : perDayText(pace.perWorkedDay)
+  const isPerWorkedDay = perWorkedDay === perDayText(patientsPerDay)
 
-  const patientsNeededTooltip: MetricTooltipData = {
-    formula: t('tooltips.patientsNeeded.formula'),
-    values: breakdownValues?.breakEvenCents !== undefined ? [
-      { label: 'Break-Even', amount: breakdownValues.breakEvenCents }
-    ] : undefined,
-    explanation: t('tooltips.patientsNeeded.explanation')
-  }
-
-  const currentPatientsTooltip: MetricTooltipData = {
-    formula: t('tooltips.currentPatients.formula'),
-    explanation: t('tooltips.currentPatients.explanation')
-  }
-
-  const newPatientsTooltip: MetricTooltipData = {
-    formula: t('tooltips.newPatients.formula'),
-    explanation: t('tooltips.newPatients.explanation')
-  }
-
-  const netProfitTooltip: MetricTooltipData = {
-    formula: t('tooltips.netProfit.formula'),
-    values: breakdownValues ? [
-      ...(breakdownValues.totalRevenueCents !== undefined ? [{ label: t('tooltips.netProfit.labels.revenue'), amount: breakdownValues.totalRevenueCents }] : []),
-      ...(breakdownValues.fixedCostsCents !== undefined ? [{ label: t('tooltips.netProfit.labels.fixedCosts'), amount: -breakdownValues.fixedCostsCents }] : []),
-      ...(breakdownValues.variableCostsCents !== undefined ? [{ label: t('tooltips.netProfit.labels.variableCosts'), amount: -breakdownValues.variableCostsCents }] : []),
-      ...(breakdownValues.expensesCents !== undefined ? [{ label: t('tooltips.netProfit.labels.expenses'), amount: -breakdownValues.expensesCents }] : [])
-    ] : undefined,
-    explanation: t('tooltips.netProfit.explanation')
-  }
-
-  // Calculate if we're on track based on patients/day
-  const pacientesStatus: 'success' | 'warning' = pacientesActualesPorDia >= pacientesNecesariosPorDia ? 'success' : 'warning'
-
-  // Determine net profit status
-  const netProfitStatus: 'success' | 'warning' | 'danger' =
-    gananciaNetaCents > 0 ? 'success'
-    : gananciaNetaCents === 0 ? 'warning'
-    : 'danger'
-
-  const pacientesDiff = pacientesActualesPorDia - pacientesNecesariosPorDia
-  const pacientesDiffPercent = pacientesNecesariosPorDia > 0
-    ? ((pacientesDiff / pacientesNecesariosPorDia) * 100)
-    : 0
-
-  const getTrendIcon = (change?: number) => {
-    if (change === undefined || change === 0) return Minus
-    return change > 0 ? TrendingUp : TrendingDown
-  }
-
-  const getTrendColor = (change?: number) => {
-    if (change === undefined || change === 0) return 'text-muted-foreground'
-    return change > 0 ? 'text-emerald-600 dark:text-emerald-500' : 'text-destructive'
-  }
-
-  const showNewPatientsCard = typeof nuevosPacientesPorDia === 'number'
-
-  const totalVisibleCards = 3 + (showNewPatientsCard ? 1 : 0) + (hideNetProfit ? 0 : 1)
-
-  const gridColsClass =
-    totalVisibleCards >= 5 ? 'lg:grid-cols-3 xl:grid-cols-5'
-    : totalVisibleCards === 4 ? 'lg:grid-cols-4'
-    : 'lg:grid-cols-3'
+  const neededNote = plan === null
+    ? status === 'unreachable' ? tEquilibrium('unreachable') : t('needsFixedCosts')
+    : plan.isCovered
+      ? t('breakEvenCovered')
+      : plan.ticketSource === 'treatments'
+        ? isFinished ? t('toCoverPeriod') : t('toReachBreakEven')
+        : t(`ticketFrom.${plan.ticketSource}`, { amount: format(plan.ticketCents) })
 
   return (
-    <div className={cn('grid gap-3 sm:gap-4 md:gap-6 grid-cols-2', gridColsClass)}>
-      {/* Ticket Promedio */}
-      <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-lg hover:scale-[1.01]">
-        <div className="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl" />
-        <CardContent className="p-4 sm:p-6 relative">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 dark:bg-primary/20 backdrop-blur-sm flex items-center justify-center">
-              <DollarSign className="h-5 w-5 text-primary dark:text-primary/80" />
-            </div>
-            {ticketChange !== undefined && (
-              <Badge variant="outline" className={cn('gap-1', getTrendColor(ticketChange))}>
-                {React.createElement(getTrendIcon(ticketChange), { className: 'h-3 w-3' })}
-                {Math.abs(ticketChange).toFixed(1)}%
-              </Badge>
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 xl:grid-cols-4">
+      <BusinessMetric
+        tone="primary"
+        icon={DollarSign}
+        label={t('avgTicket')}
+        help={{
+          formula: t('tooltips.avgTicket.formula'),
+          values: billedRevenueCents === undefined ? undefined : [
+            { label: t('tooltips.avgTicket.labels.billed'), amount: billedRevenueCents },
+            { label: t('tooltips.avgTicket.labels.treatments'), amount: completedTreatments, isCount: true },
+          ],
+          explanation: t('tooltips.avgTicket.explanation'),
+        }}
+        value={format(averageTicketCents)}
+        note={t('perTreatment')}
+      />
+      <BusinessMetric
+        tone="neutral"
+        icon={Target}
+        label={t('patientsNeeded')}
+        help={{
+          formula: isFinished ? t('tooltips.patientsNeeded.formulaFinished') : t('tooltips.patientsNeeded.formula'),
+          values: plan === null ? undefined : [
+            { label: t('tooltips.patientsNeeded.labels.breakEven'), amount: breakEvenCents },
+            ...(isFinished ? [] : [{ label: t('tooltips.patientsNeeded.labels.pending'), amount: plan.pendingCents }]),
+            { label: t('tooltips.patientsNeeded.labels.workDays'), amount: plan.days, isCount: true },
+            { label: t(`tooltips.patientsNeeded.ticketFrom.${plan.ticketSource}`), amount: plan.ticketCents },
+          ],
+          explanation: !plan || plan.ticketSource === 'treatments'
+            ? t('tooltips.patientsNeeded.explanation')
+            : t(`tooltips.patientsNeeded.whyFrom.${plan.ticketSource}`),
+        }}
+        value={plan === null ? tCommon('notAvailable') : plan.perDay === 0 ? '0' : perDayText(plan.perDay)}
+        perDay={plan === null ? undefined : t('workDay')}
+        note={neededNote}
+      />
+      <BusinessMetric
+        tone={pace.status === 'behind' ? 'warning' : pace.status === 'ontrack' ? 'success' : 'info'}
+        icon={Users}
+        badge={pace.differencePercent ? `${pace.differencePercent > 0 ? '+' : ''}${pace.differencePercent}%` : undefined}
+        label={t('currentPatients')}
+        help={{
+          formula: t(isPerWorkedDay ? 'tooltips.currentPatients.formulaWorked' : 'tooltips.currentPatients.formula'),
+          values: visits === undefined ? undefined : [
+            { label: t('tooltips.currentPatients.labels.visits'), amount: visits, isCount: true },
+            ...(isPerWorkedDay ? [] : [
+              { label: t('tooltips.currentPatients.labels.workDays'), amount: workDays, isCount: true },
+            ]),
+            { label: t('tooltips.currentPatients.labels.workedDays'), amount: pace.workedDays, isCount: true },
+          ],
+          explanation: t('tooltips.currentPatients.explanation'),
+        }}
+        value={perDayText(patientsPerDay)}
+        perDay={t('day')}
+        note={isUpcoming ? tPanel('periodUpcoming') : (
+          <>
+            {perWorkedDay && !isPerWorkedDay && <span>{t('perWorkedDay', { value: perWorkedDay })}</span>}
+            {pace.status === 'ontrack' && <span className="block">{t('onTrack')}</span>}
+            {pace.status === 'behind' && (
+              <span className="block">{t('belowTarget', { diff: perDayText(-pace.difference) })}</span>
             )}
-          </div>
-
-          <div className="space-y-1">
-            <MetricTooltip data={avgTicketTooltip}>
-              <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">
-                {t('avgTicket')}
-              </p>
-            </MetricTooltip>
-            <p className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground tabular-nums">
-              {formatCurrency(ticketPromedioCents)}
-            </p>
-            <p className="text-[10px] sm:text-xs text-muted-foreground">
-              {t('perTreatment')}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Pacientes Necesarios */}
-      <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-lg hover:scale-[1.01]">
-        <div className="absolute top-0 right-0 w-24 h-24 bg-secondary/10 rounded-full blur-2xl" />
-        <CardContent className="p-4 sm:p-6 relative">
-          <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-lg bg-secondary/10 dark:bg-secondary/20 backdrop-blur-sm flex items-center justify-center">
-              <Target className="h-5 w-5 text-secondary dark:text-secondary/80" />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <MetricTooltip data={patientsNeededTooltip}>
-              <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">
-                {t('patientsNeeded')}
-              </p>
-            </MetricTooltip>
-            <p className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground tabular-nums">
-              {pacientesNecesariosPorDia}
-              <span className="text-xs sm:text-sm text-muted-foreground font-normal ml-1">
-                /{t('day')}
-              </span>
-            </p>
-            <p className="text-[10px] sm:text-xs text-muted-foreground">
-              {t('toReachBreakEven')}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Pacientes Actuales */}
-      <Card className={cn(
-        'relative overflow-hidden border-2 transition-all duration-200 hover:shadow-lg hover:scale-[1.01]',
-        pacientesStatus === 'success'
-          ? 'border-emerald-200 dark:border-emerald-900'
-          : 'border-amber-200 dark:border-amber-900'
-      )}>
-        <div className={cn(
-          'absolute top-0 right-0 w-24 h-24 rounded-full blur-2xl',
-          pacientesStatus === 'success' ? 'bg-emerald-500/10' : 'bg-amber-500/10'
-        )} />
-        <CardContent className="p-4 sm:p-6 relative">
-          <div className="flex items-center justify-between mb-4">
-            <div className={cn(
-              'w-10 h-10 rounded-lg flex items-center justify-center',
-              pacientesStatus === 'success'
-                ? 'bg-emerald-100 dark:bg-emerald-950/30'
-                : 'bg-amber-100 dark:bg-amber-950/30'
-            )}>
-              <Users className={cn(
-                'h-5 w-5',
-                pacientesStatus === 'success'
-                  ? 'text-emerald-600 dark:text-emerald-400'
-                  : 'text-amber-600 dark:text-amber-400'
-              )} />
-            </div>
-            {pacientesDiff !== 0 && (
-              <Badge
-                variant="outline"
-                className={cn(
-                  'gap-1',
-                  pacientesStatus === 'success' ? 'text-emerald-600' : 'text-amber-600'
-                )}
-              >
-                {pacientesDiff > 0 ? '+' : ''}
-                {pacientesDiffPercent.toFixed(0)}%
-              </Badge>
-            )}
-          </div>
-
-          <div className="space-y-1">
-            <MetricTooltip data={currentPatientsTooltip}>
-              <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">
-                {t('currentPatients')}
-              </p>
-            </MetricTooltip>
-            <p className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground tabular-nums">
-              {pacientesActualesPorDia.toFixed(1)}
-              <span className="text-xs sm:text-sm text-muted-foreground font-normal ml-1">
-                /{t('day')}
-              </span>
-            </p>
-            <p className={cn(
-              'text-[10px] sm:text-xs font-medium',
-              pacientesStatus === 'success' ? 'text-emerald-600' : 'text-amber-600'
-            )}>
-              {pacientesStatus === 'success'
-                ? t('onTrack')
-                : t('belowTarget', { diff: Math.abs(pacientesDiff).toFixed(1) })
-              }
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Nuevos Pacientes / día (acquisition rate) */}
-      {showNewPatientsCard && (
-        <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-lg hover:scale-[1.01]">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-sky-500/10 rounded-full blur-2xl" />
-          <CardContent className="p-4 sm:p-6 relative">
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-10 h-10 rounded-lg bg-sky-100 dark:bg-sky-950/30 flex items-center justify-center">
-                <Users className="h-5 w-5 text-sky-600 dark:text-sky-400" />
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <MetricTooltip data={newPatientsTooltip}>
-                <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">
-                  {t('newPatients')}
-                </p>
-              </MetricTooltip>
-              <p className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground tabular-nums">
-                {(nuevosPacientesPorDia ?? 0).toFixed(1)}
-                <span className="text-xs sm:text-sm text-muted-foreground font-normal ml-1">
-                  /{t('day')}
-                </span>
-              </p>
-              <p className="text-[10px] sm:text-xs text-muted-foreground">
-                {t('newPatientsAcquired')}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Ganancia Neta - conditionally hidden to avoid duplicate with Financial Metrics */}
-      {!hideNetProfit && (
-        <Card className={cn(
-          'relative overflow-hidden border-2 transition-all duration-200 hover:shadow-lg hover:scale-[1.01]',
-          netProfitStatus === 'success'
-            ? 'border-emerald-200 dark:border-emerald-900'
-            : netProfitStatus === 'warning'
-            ? 'border-amber-200 dark:border-amber-900'
-            : 'border-red-200 dark:border-red-900'
-        )}>
-          <div className={cn(
-            'absolute top-0 right-0 w-24 h-24 rounded-full blur-2xl',
-            netProfitStatus === 'success' ? 'bg-emerald-500/10'
-            : netProfitStatus === 'warning' ? 'bg-amber-500/10'
-            : 'bg-red-500/10'
-          )} />
-          <CardContent className="p-4 sm:p-6 relative">
-            <div className="flex items-center justify-between mb-4">
-              <div className={cn(
-                'w-10 h-10 rounded-lg flex items-center justify-center',
-                netProfitStatus === 'success'
-                  ? 'bg-emerald-100 dark:bg-emerald-950/30'
-                  : netProfitStatus === 'warning'
-                  ? 'bg-amber-100 dark:bg-amber-950/30'
-                  : 'bg-red-100 dark:bg-red-950/30'
-              )}>
-                <DollarSign className={cn(
-                  'h-5 w-5',
-                  netProfitStatus === 'success'
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : netProfitStatus === 'warning'
-                    ? 'text-amber-600 dark:text-amber-400'
-                    : 'text-red-600 dark:text-red-400'
-                )} />
-              </div>
-              {gananciaNetaChange !== undefined && (
-                <Badge variant="outline" className={cn('gap-1', getTrendColor(gananciaNetaChange))}>
-                  {React.createElement(getTrendIcon(gananciaNetaChange), { className: 'h-3 w-3' })}
-                  {Math.abs(gananciaNetaChange).toFixed(1)}%
-                </Badge>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <MetricTooltip data={netProfitTooltip}>
-                <p className="text-[10px] sm:text-xs text-muted-foreground uppercase tracking-wide">
-                  {t('netProfit')}
-                </p>
-              </MetricTooltip>
-              <p className="text-lg sm:text-xl lg:text-2xl font-bold text-foreground tabular-nums">
-                {formatCurrency(gananciaNetaCents)}
-              </p>
-              <p className={cn(
-                'text-[10px] sm:text-xs font-medium',
-                netProfitStatus === 'success' ? 'text-emerald-600'
-                : netProfitStatus === 'warning' ? 'text-amber-600'
-                : 'text-red-600'
-              )}>
-                {netProfitStatus === 'success' ? t('profitable')
-                 : netProfitStatus === 'warning' ? t('breakEven')
-                 : t('losses')}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      )}
+          </>
+        )}
+      />
+      <BusinessMetric
+        tone="info"
+        icon={UserPlus}
+        label={t('newPatients')}
+        help={{
+          formula: t(isPerWorkedDay ? 'tooltips.newPatients.formulaWorked' : 'tooltips.newPatients.formula'),
+          explanation: t('tooltips.newPatients.explanation'),
+        }}
+        value={perDayText(newPatientsPerDay)}
+        perDay={t('day')}
+        note={t('newPatientsAcquired')}
+      />
     </div>
   )
 }

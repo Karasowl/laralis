@@ -2,58 +2,22 @@ import { NextRequest, NextResponse } from 'next/server';
 import { supabaseAdmin } from '@/lib/supabaseAdmin';
 import { cookies } from 'next/headers';
 import { resolveClinicContext } from '@/lib/clinic';
-import { z } from 'zod';
 import { withRouteContext } from '@/lib/api/route-handler';
 import { createRouteLogger } from '@/lib/api/logger';
 import { readJsonBody } from '@/lib/api/validation';
 import { forbiddenIfMissingPermission } from '@/lib/permissions';
-import { ACQUISITION_TYPES, buildAcquisitionUpdate } from '@/lib/patients/acquisition';
+import { NO_ORIGIN } from '@/lib/patients/acquisition';
+import { toListedPatient } from '@/lib/patients/listed-patient';
+import { summarizePatientActivity } from '@/lib/patients/patient-activity';
+import { findDuplicatePatient, matchesPatientSearch } from '@/lib/patients/patient-lookup';
+import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { listConvexDocumentsByClinic, listConvexTable, upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
 import { shouldCompareConvexData, shouldReturnConvexData, shouldUseConvexOnlyWritePath, shouldWriteConvexData } from '@/lib/data-backend';
+import { patientError } from './errors';
+import { readPatientBody, refuseDuplicate, refuseForeignOrigin } from './request-body';
 
 export const dynamic = 'force-dynamic'
 
-
-const patientSchema = z.object({
-  first_name: z.string().min(1, 'First name is required'),
-  last_name: z.string().min(1, 'Last name is required'),
-  email: z.union([z.string().email(), z.literal(''), z.null()]).optional(),
-  phone: z.string().optional().nullable(),
-  birth_date: z.string().optional().nullable(),
-  first_visit_date: z.string().optional().nullable(),
-  gender: z.union([z.enum(['male', 'female', 'other']), z.literal(''), z.null()]).optional(),
-  address: z.string().optional().nullable(),
-  city: z.string().optional().nullable(),
-  postal_code: z.string().optional().nullable(),
-  notes: z.string().optional().nullable(),
-  source_id: z.string().optional().nullable(),
-  referred_by_patient_id: z.string().optional().nullable(),
-  campaign_id: z.string().optional().nullable(),
-  platform_id: z.string().optional().nullable(),
-  acquisition_type: z.enum(ACQUISITION_TYPES).optional().nullable(),
-  acquisition_date: z.string().optional().nullable(),
-});
-
-type PatientRequestBody = {
-  clinic_id?: string
-  first_name?: string
-  last_name?: string
-  email?: string | null
-  phone?: string | null
-  birth_date?: string | null
-  first_visit_date?: string | null
-  gender?: 'male' | 'female' | 'other' | '' | null
-  address?: string | null
-  city?: string | null
-  postal_code?: string | null
-  notes?: string | null
-  source_id?: string | null
-  referred_by_patient_id?: string | null
-  campaign_id?: string | null
-  platform_id?: string | null
-  acquisition_type?: string | null
-  acquisition_date?: string | null
-}
 
 export async function GET(request: NextRequest) {
   return withRouteContext(request, async ({ requestId }) => {
@@ -79,8 +43,22 @@ export async function GET(request: NextRequest) {
       const search = searchParams.get('search');
 
       if (shouldReturnConvexData('patients')) {
-        const data = await getPatientsFromConvex(clinicId, search);
-        return NextResponse.json({ data });
+        // Only the Patients screen asks for it. The others go on receiving the whole record
+        const isPatientsScreen = searchParams.get('include_activity') === 'true';
+        // What each patient did and owes comes from treatments, so it needs its permission
+        const withActivity =
+          isPatientsScreen && !(await forbiddenIfMissingPermission(userId, clinicId, 'treatments.view'));
+        const [data, treatments] = await Promise.all([
+          getPatientsFromConvex(clinicId, search),
+          withActivity ? listConvexDocumentsByClinic('treatments', clinicId) as Promise<ImportedRecord[]> : null,
+        ]);
+        const rows = isPatientsScreen ? data.map(toListedPatient) : data;
+        if (!treatments) return NextResponse.json({ data: rows });
+
+        const activity = summarizePatientActivity(treatments);
+        return NextResponse.json({
+          data: rows.map((patient) => ({ ...patient, activity: activity.get(String(patient.id)) ?? null })),
+        });
       }
 
       let query = supabaseAdmin
@@ -128,30 +106,24 @@ export async function GET(request: NextRequest) {
 
 type ImportedRecord = Record<string, any>
 
-async function getPatientsFromConvex(clinicId: string, search: string | null) {
+async function getPatientsFromConvex(clinicId: string, search: string | null): Promise<ImportedRecord[]> {
   const [patientRows, sourceRows, campaignRows, categoryRows] = await Promise.all([
-    listConvexDocumentsByClinic('patients', clinicId, 500) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('patient_sources', clinicId, 500) as Promise<ImportedRecord[]>,
-    listConvexDocumentsByClinic('marketing_campaigns', clinicId, 500) as Promise<ImportedRecord[]>,
-    listConvexTable('categories', 1000) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('patients', clinicId) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('patient_sources', clinicId) as Promise<ImportedRecord[]>,
+    listConvexDocumentsByClinic('marketing_campaigns', clinicId) as Promise<ImportedRecord[]>,
+    listConvexTable('categories') as Promise<ImportedRecord[]>,
   ]);
 
   const sourceById = byId(sourceRows);
   const campaignById = byId(campaignRows);
   const categoryById = byId(categoryRows);
   const patientById = byId(patientRows);
-  const normalizedSearch = search?.trim().toLowerCase();
 
   return patientRows
-    .filter((row) => {
-      if (!normalizedSearch) return true;
-      return [row.first_name, row.last_name, row.email]
-        .filter(Boolean)
-        .some((value) => String(value).toLowerCase().includes(normalizedSearch));
-    })
+    .filter((row) => matchesPatientSearch(row, search))
     .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')))
     .map((row) => {
-      const patient = normalizeConvexRecord(row);
+      const patient = normalizeConvexRecord(row) as ImportedRecord;
       const referredBy = row.referred_by_patient_id ? patientById.get(String(row.referred_by_patient_id)) : null;
 
       return {
@@ -209,33 +181,12 @@ async function comparePatientsWithConvex(
   }
 }
 
-async function findConvexPatientConflict(
-  clinicId: string,
-  patient: { first_name?: string | null; last_name?: string | null; email?: string | null },
-  excludeId?: string
-): Promise<ImportedRecord | null> {
-  const rows = await getPatientsFromConvex(clinicId, null);
-  const normalizedName = `${patient.first_name || ''} ${patient.last_name || ''}`.trim().toLowerCase();
-  const normalizedEmail = patient.email?.trim().toLowerCase();
-
-  return rows.find((row: any) => {
-    if (excludeId && row.id === excludeId) return false;
-    const rowName = `${row.first_name || ''} ${row.last_name || ''}`.trim().toLowerCase();
-    const rowEmail = row.email?.trim().toLowerCase();
-
-    return (
-      (normalizedName.length > 0 && rowName === normalizedName) ||
-      (normalizedEmail && rowEmail === normalizedEmail)
-    );
-  }) ?? null;
-}
-
 async function createPatientInConvex(
+  id: string,
   clinicId: string,
   patientData: Record<string, unknown>
 ) {
   const now = new Date().toISOString();
-  const id = crypto.randomUUID();
   const row = {
     active: true,
     ...patientData,
@@ -271,7 +222,7 @@ export async function POST(request: NextRequest) {
     const logger = createRouteLogger(requestId);
 
     try {
-      const bodyResult = await readJsonBody<PatientRequestBody>(request);
+      const bodyResult = await readJsonBody<Record<string, unknown> & { clinic_id?: string }>(request);
       if ('error' in bodyResult) {
         return bodyResult.error;
       }
@@ -291,65 +242,38 @@ export async function POST(request: NextRequest) {
       const forbidden = await forbiddenIfMissingPermission(userId, clinicId, 'patients.create');
       if (forbidden) return forbidden;
 
-      const cleanedBody = {
-        first_name: body.first_name,
-        last_name: body.last_name,
-        ...(body.email && body.email.trim() && { email: body.email.trim() }),
-        ...(body.phone && { phone: body.phone }),
-        ...(body.birth_date && { birth_date: body.birth_date }),
-        ...(body.first_visit_date && { first_visit_date: body.first_visit_date }),
-        ...(body.gender && { gender: body.gender }),
-        ...(body.address && { address: body.address }),
-        ...(body.city && { city: body.city }),
-        ...(body.postal_code && { postal_code: body.postal_code }),
-        ...(body.notes && { notes: body.notes }),
-        ...(body.source_id && { source_id: body.source_id }),
-        ...buildAcquisitionUpdate(body),
-        ...(
-          (body.acquisition_date || body.first_visit_date)
-            ? { acquisition_date: (body.acquisition_date || body.first_visit_date) }
-            : {}
-        ),
-      };
+      const read = readPatientBody(body);
+      if ('invalid' in read) return read.invalid;
 
-      const validationResult = patientSchema.safeParse(cleanedBody);
-      if (!validationResult.success) {
-        logger.warn('patients.post.validation_failed', {
-          details: validationResult.error.errors,
-        });
-        return NextResponse.json(
-          {
-            error: 'Validation failed',
-            message: validationResult.error.errors.map(e => e.message).join(', '),
-          },
-          { status: 400 }
-        );
-      }
-
+      const acquisitionDate = read.update.acquisition_date || read.update.first_visit_date;
       const patientData = {
-        ...validationResult.data,
+        ...read.update,
+        ...(acquisitionDate && { acquisition_date: acquisitionDate }),
         clinic_id: clinicId,
       };
 
       if (shouldUseConvexOnlyWritePath('patients')) {
-        const conflict = await findConvexPatientConflict(clinicId, patientData);
-        if (conflict) {
-          const fullName = `${patientData.first_name || ''} ${patientData.last_name || ''}`.trim();
-          return NextResponse.json(
-            {
-              error: conflict.email && patientData.email && conflict.email === patientData.email
-                ? 'DUPLICATE_PATIENT_EMAIL'
-                : 'DUPLICATE_PATIENT_NAME',
-              data: {
-                name: fullName || 'Unknown',
-                email: patientData.email || 'Unknown',
-              },
-            },
-            { status: 409 }
-          );
+        // The same form sent again is the same patient, not another one with their name
+        const id = idFromRequest(clinicId, body.request_id);
+        const [patients, foreignOrigin] = await Promise.all([
+          listConvexDocumentsByClinic('patients', clinicId) as Promise<ImportedRecord[]>,
+          refuseForeignOrigin(read.update, clinicId),
+        ]);
+        if (foreignOrigin) return foreignOrigin;
+        const savedBefore = patients.find((patient) => patient.id === id);
+        if (wasChangedSinceSaved(savedBefore)) {
+          return patientError(409, 'already_saved', 'This form was saved before, and the patient was changed since.');
         }
+        const sameAs = findDuplicatePatient(patients, patientData, {
+          excludeId: id,
+          allowSameName: body.allow_same_name === true,
+        });
+        const duplicate = await refuseDuplicate(sameAs, userId, clinicId);
+        if (duplicate) return duplicate;
 
-        const data = await createPatientInConvex(clinicId, patientData);
+        // It writes over what the first try saved, so what was cleared since then has to go
+        const cleared = savedBefore && { ...NO_ORIGIN, acquisition_date: null };
+        const data = await createPatientInConvex(id, clinicId, { ...cleared, ...patientData });
         return NextResponse.json({
           data,
           message: 'Patient created successfully',

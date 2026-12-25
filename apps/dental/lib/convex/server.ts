@@ -1,35 +1,15 @@
-import { ConvexHttpClient } from 'convex/browser'
-import { makeFunctionReference } from 'convex/server'
 import { createHash } from 'crypto'
 import { api } from '@/convex/_generated/api'
+import { hasPermission, isClinicMember } from '@/convex/lib/accessRules'
+import { buildTreatmentPage, type TreatmentPageRequest } from '@/convex/lib/treatmentPage'
+import { forgetRequestAccess, getSignedInAccess, getUserAccess } from '@/lib/auth/request-access'
+import { getConvexBridgeSecret, getConvexHttpClient } from './client'
 import { encodeConvexValue, prepareConvexRow } from './legacy'
+import { readConvexRows } from './reads'
 
-// String-based reference so this typechecks before `convex/_generated/api` includes
-// the authMigration module (the operator deploys it with the Convex Auth schema).
-const currentUserLegacyIdRef = makeFunctionReference<'query'>('authMigration:currentUserLegacyId')
-
+export { extractConvexAuthUserId } from '@/lib/auth/request-access'
+export { getConvexHttpClient } from './client'
 export { getLegacyIdForTable, prepareConvexRow, decodeConvexValue } from './legacy'
-
-let client: ConvexHttpClient | null = null
-let clientUrl: string | null = null
-
-export function getConvexHttpClient() {
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL
-
-  if (!convexUrl) {
-    throw new Error('NEXT_PUBLIC_CONVEX_URL is required to use Convex server queries')
-  }
-
-  if (!client || clientUrl !== convexUrl) {
-    client = new ConvexHttpClient(convexUrl, {
-      fetch: noStoreFetch,
-      logger: false,
-    })
-    clientUrl = convexUrl
-  }
-
-  return client
-}
 
 export function getConvexUrlHostForDiagnostics() {
   const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL
@@ -40,24 +20,6 @@ export function getConvexUrlHostForDiagnostics() {
   } catch {
     return 'invalid-convex-url'
   }
-}
-
-function noStoreFetch(input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) {
-  return fetch(input, {
-    ...init,
-    cache: 'no-store',
-    headers: {
-      ...headersToObject(init?.headers),
-      'cache-control': 'no-cache',
-    },
-  } as RequestInit)
-}
-
-function headersToObject(headers: HeadersInit | undefined) {
-  if (!headers) return {}
-  if (headers instanceof Headers) return Object.fromEntries(headers.entries())
-  if (Array.isArray(headers)) return Object.fromEntries(headers)
-  return headers
 }
 
 export async function getConvexTableCounts(tables?: string[]) {
@@ -98,53 +60,42 @@ export async function getConvexDocumentByLegacyId(table: string, legacyId: strin
   })
 }
 
+/** Every row of a clinic, oldest first. Only a limit under 500 cuts the list, see readConvexRows. */
 export async function listConvexDocumentsByClinic(table: string, clinicId: string, limit = 10000) {
-  return getConvexHttpClient().query(api.migration.listByClinic, {
-    secret: getConvexBridgeSecret(),
-    table,
-    clinicId,
-    limit,
-  })
+  return readConvexRows(table, { clinicId }, limit)
 }
 
-export async function getConvexTreatmentsPage(args: {
-  clinicId: string
-  page: number
-  pageSize: number
-  patientId?: string
-  dateFrom?: string
-  dateTo?: string
-  statuses?: string[]
-  serviceIds?: string[]
-  patientIds?: string[]
-  priceFrom?: number
-  priceTo?: number
-  hasBalance?: boolean
-  typeFilter?: 'all' | 'appointments' | 'treatments'
-  today: string
-  search?: string
-}) {
-  return getConvexHttpClient().query(api.migration.treatmentsPageByClinic, {
+export async function getConvexTreatmentsPage(args: TreatmentPageRequest & { clinicId: string }) {
+  const result = await getConvexHttpClient().query(api.migration.treatmentsPageByClinic, {
     secret: getConvexBridgeSecret(),
     ...args,
   })
+  if (!result.pagination.truncated) return result
+
+  // The clinic does not fit in one query. Its totals and its search need every row.
+  const { clinicId, ...request } = args
+  const [treatments, patients, services] = await Promise.all([
+    listConvexDocumentsByClinic('treatments', clinicId),
+    request.search?.trim() ? listConvexDocumentsByClinic('patients', clinicId) : [],
+    request.search?.trim() ? listConvexDocumentsByClinic('services', clinicId) : [],
+  ])
+  return buildTreatmentPage({ request, treatments, patients, services, truncated: false })
 }
 
 export async function listConvexTable(table: string, limit = 10000) {
-  return getConvexHttpClient().query(api.migration.listTable, {
-    secret: getConvexBridgeSecret(),
-    table,
-    limit,
-  })
+  return readConvexRows(table, {}, limit)
+}
+
+/**
+ * Accounts of @convex-dev/auth. It is not a mirrored table, so listConvexTable refuses it and would
+ * take the refusal for a deployment without pages.
+ */
+export async function listConvexAccounts(): Promise<Array<Record<string, unknown>>> {
+  return getConvexHttpClient().query(api.migration.listTable, { secret: getConvexBridgeSecret(), table: 'users', limit: 8000 })
 }
 
 export async function listConvexDocumentsByWorkspace(table: string, workspaceId: string, limit = 10000) {
-  return getConvexHttpClient().query(api.migration.listByWorkspace, {
-    secret: getConvexBridgeSecret(),
-    table,
-    workspaceId,
-    limit,
-  })
+  return readConvexRows(table, { workspaceId }, limit)
 }
 
 export async function getConvexAuthContext(userId: string) {
@@ -192,27 +143,14 @@ export async function consumeConvexPasswordReset(params: {
   })
 }
 
+/** Same rule as the SQL function check_user_permission. Asking several times in a request is free. */
 export async function convexUserHasPermission(userId: string, clinicId: string, permission: string) {
-  const secret = process.env.CONVEX_AUTH_BRIDGE_SECRET
-  if (!secret) throw new Error('CONVEX_AUTH_BRIDGE_SECRET is required')
-
-  return getConvexHttpClient().query(api.authBridge.userHasPermission, {
-    secret,
-    userId,
-    clinicId,
-    permission,
-  })
+  return hasPermission(await getUserAccess(userId), clinicId, permission)
 }
 
+/** Same rule as the SQL function is_clinic_member. */
 export async function convexUserHasClinicAccess(userId: string, clinicId: string) {
-  const secret = process.env.CONVEX_AUTH_BRIDGE_SECRET
-  if (!secret) throw new Error('CONVEX_AUTH_BRIDGE_SECRET is required')
-
-  return getConvexHttpClient().query(api.authBridge.userHasClinicAccess, {
-    secret,
-    userId,
-    clinicId,
-  })
+  return isClinicMember(await getUserAccess(userId), clinicId)
 }
 
 /**
@@ -230,58 +168,23 @@ export async function userHasActiveWorkspaceMembershipFromConvex(
   workspaceId: string,
   userId: string
 ): Promise<boolean> {
-  const rows = (await listConvexDocumentsByWorkspace('workspace_users', workspaceId)) as Array<
-    Record<string, any>
-  >
-  return rows.some(
-    (row) =>
-      String(row.workspace_id) === String(workspaceId) &&
-      String(row.user_id) === String(userId) &&
-      row.is_active === true
+  const access = await getUserAccess(userId)
+  return access.workspaceUsers.some(
+    (row) => String(row.workspace_id) === String(workspaceId) && row.is_active === true
   )
 }
 
 /**
- * Resolve the application user id of the currently-authenticated Convex Auth user
- * by reading the @convex-dev/auth token and querying authMigration:currentUserLegacyId.
- * Migrated users retain their Supabase UUID. Native Convex registrations use the
- * Convex user id embedded in the already-verified access token.
- * Meaningful under AUTH_BACKEND=convex or dual. Callers gate on Convex auth being
- * enabled. The dynamic import keeps @convex-dev/auth out of the Supabase-only graph.
+ * Application user id of the person signed in with @convex-dev/auth, or null without a session.
+ * Migrated users retain their Supabase UUID. Native Convex registrations use the Convex user id
+ * embedded in the already-verified access token.
  */
 export async function getConvexAuthUserLegacyId(): Promise<{
   legacyId: string | null
   email: string | null
 } | null> {
-  const convexUrl = process.env.NEXT_PUBLIC_CONVEX_URL
-  if (!convexUrl) return null
-  const { convexAuthNextjsToken } = await import('@convex-dev/auth/nextjs/server')
-  const token = await convexAuthNextjsToken()
-  if (!token) return null
-  const client = new ConvexHttpClient(convexUrl, { fetch: noStoreFetch, logger: false })
-  client.setAuth(token)
-  const result = (await client.query(currentUserLegacyIdRef, {})) as {
-    legacyId: string | null
-    email: string | null
-  } | null
-  if (!result) return null
-  return {
-    legacyId: result.legacyId ?? extractConvexAuthUserId(token),
-    email: result.email,
-  }
-}
-
-export function extractConvexAuthUserId(token: string): string | null {
-  try {
-    const payloadPart = token.split('.')[1]
-    if (!payloadPart) return null
-    const payload = JSON.parse(Buffer.from(payloadPart, 'base64url').toString('utf8')) as { sub?: unknown }
-    if (typeof payload.sub !== 'string') return null
-    const userId = payload.sub.split('|')[0]
-    return userId || null
-  } catch {
-    return null
-  }
+  const access = await getSignedInAccess()
+  return access ? { legacyId: access.userId, email: access.email } : null
 }
 
 /**
@@ -304,24 +207,25 @@ export async function convexCheckSlotAvailable(params: {
   return Boolean(result)
 }
 
-/**
- * The shared Next.js <-> Convex server secret. Server-only: the variable has no
- * NEXT_PUBLIC_ prefix, so it never reaches the browser bundle. Reads use it too
- * (not just writes) since the mirror queries became secret-gated, hence the name.
- */
-function getConvexBridgeSecret() {
-  const secret = process.env.CONVEX_AUTH_BRIDGE_SECRET
-  if (!secret) throw new Error('CONVEX_AUTH_BRIDGE_SECRET is required')
-  return secret
+/** Rows that decide who can do what. Writing one makes the answer kept for this request obsolete. */
+const ACCESS_TABLES = new Set([
+  'workspaces', 'clinics', 'workspace_users', 'workspace_members', 'clinic_users',
+  'role_permissions', 'custom_role_templates', 'supabase_auth_users',
+])
+
+function noteWrite(table: string) {
+  if (ACCESS_TABLES.has(table)) forgetRequestAccess()
 }
 
 export async function upsertConvexDocumentByLegacyId(table: string, legacyId: string, row: Record<string, unknown>) {
-  return getConvexHttpClient().mutation(api.migration.upsertByLegacyId, {
+  const result = await getConvexHttpClient().mutation(api.migration.upsertByLegacyId, {
     secret: getConvexBridgeSecret(),
     table,
     legacyId,
     row: prepareConvexRow(row, table, legacyId),
   })
+  noteWrite(table)
+  return result
 }
 
 export async function replaceConvexTableSnapshot(table: string, rows: Array<Record<string, unknown>>, source?: string) {
@@ -334,20 +238,24 @@ export async function replaceConvexTableSnapshot(table: string, rows: Array<Reco
 }
 
 export async function patchConvexDocumentByLegacyId(table: string, legacyId: string, patch: Record<string, unknown>) {
-  return getConvexHttpClient().mutation(api.migration.patchByLegacyId, {
+  const result = await getConvexHttpClient().mutation(api.migration.patchByLegacyId, {
     secret: getConvexBridgeSecret(),
     table,
     legacyId,
     patch: encodeConvexValue(patch) as Record<string, unknown>,
   })
+  noteWrite(table)
+  return result
 }
 
 export async function deleteConvexDocumentByLegacyId(table: string, legacyId: string) {
-  return getConvexHttpClient().mutation(api.migration.deleteByLegacyId, {
+  const result = await getConvexHttpClient().mutation(api.migration.deleteByLegacyId, {
     secret: getConvexBridgeSecret(),
     table,
     legacyId,
   })
+  noteWrite(table)
+  return result
 }
 
 export async function uploadConvexStorageObject(params: {

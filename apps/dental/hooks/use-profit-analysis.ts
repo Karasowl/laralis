@@ -1,6 +1,6 @@
 'use client'
 
-import { useApi } from './use-api'
+import { useAnalyticsQuery } from './use-analytics-query'
 
 export interface ProfitCosts {
   expenses_cents: number               // Registered expenses (what you actually paid)
@@ -74,14 +74,12 @@ export function useProfitAnalysis(options: UseProfitAnalysisOptions = {}) {
     ? `/api/analytics/profit-analysis?${params.toString()}`
     : null
 
-  const { data, loading, error, get } = useApi<ProfitAnalysisData>(endpoint, {
-    autoFetch
-  })
+  const { data, loading, error, refetch } = useAnalyticsQuery<ProfitAnalysisData>(endpoint, autoFetch)
 
   return {
     data,
     loading,
     error,
-    refetch: get
+    refetch
   }
 }

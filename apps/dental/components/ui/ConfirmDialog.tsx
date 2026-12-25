@@ -1,6 +1,7 @@
 'use client'
 
-import { ReactNode } from 'react'
+import { ReactNode, useRef } from 'react'
+import { useTranslations } from 'next-intl'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,7 +19,7 @@ export interface ConfirmDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
-  description?: string
+  description?: ReactNode
   onConfirm: () => void | Promise<void>
   onCancel?: () => void
   confirmText?: string
@@ -26,6 +27,8 @@ export interface ConfirmDialogProps {
   variant?: 'default' | 'destructive' | 'warning'
   icon?: ReactNode
   loading?: boolean
+  /** Keeps the confirm button off, for example until the person types a word. */
+  confirmDisabled?: boolean
 }
 
 const variantConfig = {
@@ -40,9 +43,9 @@ const variantConfig = {
     iconBg: 'bg-destructive/10',
   },
   warning: {
-    icon: <AlertTriangle className="h-5 w-5 text-amber-500" />,
-    buttonClass: 'bg-amber-500 text-white hover:bg-amber-600',
-    iconBg: 'bg-amber-50',
+    icon: <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-500" />,
+    buttonClass: 'bg-amber-500 text-amber-950 hover:bg-amber-400',
+    iconBg: 'bg-amber-500/10',
   },
 }
 
@@ -53,16 +56,22 @@ export function ConfirmDialog({
   description,
   onConfirm,
   onCancel,
-  confirmText = 'Confirmar',
-  cancelText = 'Cancelar',
+  confirmText,
+  cancelText,
   variant = 'default',
   icon,
   loading = false,
+  confirmDisabled = false,
 }: ConfirmDialogProps) {
+  const t = useTranslations('common')
   const config = variantConfig[variant]
   const displayIcon = icon || config.icon
+  // The dialog takes a moment to fade out. A second tap in that time must not confirm twice.
+  const confirming = useRef(false)
 
   const handleConfirm = async () => {
+    if (confirming.current || confirmDisabled) return
+    confirming.current = true
     try {
       await onConfirm()
       // Don't close here - let the parent component handle it
@@ -70,6 +79,8 @@ export function ConfirmDialog({
     } catch (error) {
       console.error('Error in confirm action:', error)
       // Still don't close on error - let parent handle it
+    } finally {
+      setTimeout(() => { confirming.current = false }, 300)
     }
   }
 
@@ -80,48 +91,47 @@ export function ConfirmDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-md">
+      <AlertDialogContent
+        className="max-w-md"
+        {...(description ? {} : { 'aria-describedby': undefined })}
+      >
         <AlertDialogHeader>
           <div className="flex items-start gap-4">
             <div className={cn('rounded-lg p-2', config.iconBg)}>
               {displayIcon}
             </div>
-            <div className="flex-1">
+            {/* A long name without spaces takes more lines instead of leaving the window */}
+            <div className="min-w-0 flex-1 text-left [overflow-wrap:anywhere]">
               <AlertDialogTitle className="text-lg">
                 {title}
               </AlertDialogTitle>
-              {description ? (
-                <AlertDialogDescription className="mt-2">
-                  {description}
-                </AlertDialogDescription>
-              ) : (
-                // Provide an accessible description even when visually hidden
-                <AlertDialogDescription className="sr-only">
-                  Dialog confirmation
+              {description && (
+                <AlertDialogDescription className="mt-2" asChild>
+                  <div>{description}</div>
                 </AlertDialogDescription>
               )}
             </div>
           </div>
         </AlertDialogHeader>
         <AlertDialogFooter className="mt-6">
-          <AlertDialogCancel 
+          <AlertDialogCancel
             onClick={handleCancel}
             disabled={loading}
           >
-            {cancelText}
+            {cancelText || t('cancel')}
           </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleConfirm}
             className={cn(config.buttonClass)}
-            disabled={loading}
+            disabled={loading || confirmDisabled}
           >
             {loading ? (
               <span className="flex items-center gap-2">
                 <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Procesando...
+                {t('processing')}
               </span>
             ) : (
-              confirmText
+              confirmText || t('confirm')
             )}
           </AlertDialogAction>
         </AlertDialogFooter>
@@ -129,43 +139,3 @@ export function ConfirmDialog({
     </AlertDialog>
   )
 }
-
-// Preset creators for common use cases
-export const createDeleteConfirm = (
-  onConfirm: () => void | Promise<void>,
-  itemName?: string
-): Partial<ConfirmDialogProps> => ({
-  title: '¿Eliminar registro?',
-  description: itemName 
-    ? `Esta acción no se puede deshacer. Se eliminará permanentemente "${itemName}".`
-    : 'Esta acción no se puede deshacer. El registro será eliminado permanentemente.',
-  confirmText: 'Eliminar',
-  cancelText: 'Cancelar',
-  variant: 'destructive',
-  onConfirm,
-})
-
-export const createArchiveConfirm = (
-  onConfirm: () => void | Promise<void>,
-  itemName?: string
-): Partial<ConfirmDialogProps> => ({
-  title: '¿Archivar registro?',
-  description: itemName 
-    ? `"${itemName}" será movido al archivo. Podrás restaurarlo más tarde si lo necesitas.`
-    : 'El registro será archivado. Podrás restaurarlo más tarde si lo necesitas.',
-  confirmText: 'Archivar',
-  cancelText: 'Cancelar',
-  variant: 'warning',
-  onConfirm,
-})
-
-export const createSaveConfirm = (
-  onConfirm: () => void | Promise<void>
-): Partial<ConfirmDialogProps> => ({
-  title: '¿Guardar cambios?',
-  description: 'Se guardarán todos los cambios realizados.',
-  confirmText: 'Guardar',
-  cancelText: 'Cancelar',
-  variant: 'default',
-  onConfirm,
-})

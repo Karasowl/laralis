@@ -1,149 +1,44 @@
 /**
- * POST /api/export/generate
- *
- * Generates a complete export bundle for a workspace.
- * Only workspace owners and super_admins can export.
+ * POST /api/export/generate: the whole workspace in one file.
  */
+import { NextRequest, NextResponse } from 'next/server'
+import { cookies } from 'next/headers'
+import { z } from 'zod'
+import { getCurrentUser } from '@/lib/auth/current-user'
+import { exportWorkspace } from '@/lib/export/exporter'
+import { readJson, validateSchema } from '@/lib/validation'
+import { forbiddenIfMissingWorkspacePermission } from '@/lib/workspace-access'
+import { recordTransfer } from '../activity'
 
-import { NextRequest, NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { createClient } from '@/lib/supabase/server';
-import { WorkspaceExporter, ExportError } from '@/lib/export/exporter';
-import { upsertConvexDocumentByLegacyId } from '@/lib/convex/server';
-import { shouldUseConvexOnlyWritePath } from '@/lib/data-backend';
-import { supabaseAdmin } from '@/lib/supabaseAdmin';
-import { z } from 'zod';
-import { readJson, validateSchema } from '@/lib/validation';
-import { forbiddenIfMissingWorkspacePermission } from '@/lib/workspace-access';
+export const dynamic = 'force-dynamic'
+export const maxDuration = 300
 
-export const dynamic = 'force-dynamic';
-export const maxDuration = 300; // 5 minutes timeout for large exports
+const requestSchema = z.object({ workspaceId: z.string().uuid() })
 
-const exportRequestSchema = z.object({
-  workspaceId: z.string().uuid(),
-  options: z
-    .object({
-      includeAuditLogs: z.boolean().optional(),
-      includeHistorical: z.boolean().optional(),
-      compress: z.boolean().optional(),
-    })
-    .optional(),
-});
-
-/**
- * POST handler
- */
 export async function POST(request: NextRequest) {
-  const startTime = Date.now();
-
+  const startedAt = Date.now()
   try {
-    // Parse request body
-    const bodyResult = await readJson(request);
-    if ('error' in bodyResult) {
-      return bodyResult.error;
-    }
-    const parsed = validateSchema(exportRequestSchema, bodyResult.data);
-    if ('error' in parsed) {
-      return parsed.error;
-    }
-    const { workspaceId, options = {} } = parsed.data;
+    const { user } = await getCurrentUser(cookies())
+    if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    const body = await readJson(request)
+    if ('error' in body) return body.error
+    const parsed = validateSchema(requestSchema, body.data)
+    if ('error' in parsed) return parsed.error
+    const { workspaceId } = parsed.data
+    const forbidden = await forbiddenIfMissingWorkspacePermission(user.id, workspaceId, 'export_import.export')
+    if (forbidden) return forbidden
 
-    const cookieStore = cookies();
-    const supabase = createClient(cookieStore);
-
-    // Verify authentication
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const forbidden = await forbiddenIfMissingWorkspacePermission(
-      user.id,
-      workspaceId,
-      'export_import.export'
-    );
-    if (forbidden) return forbidden;
-
-    // Create exporter and generate bundle
-    const exporter = new WorkspaceExporter(supabaseAdmin, workspaceId, {
-      userId: user.id,
-      userEmail: user.email || 'unknown',
-      includeAuditLogs: options.includeAuditLogs,
-      includeHistorical: options.includeHistorical,
-      compress: options.compress,
-    });
-
-    const { bundle, stats } = await exporter.export();
-
-    // Log export activity
-    const exportActivity = {
-      workspace_id: workspaceId,
-      user_id: user.id,
-      user_email: user.email,
-      action: 'export',
-      entity_type: 'workspace',
-      entity_id: workspaceId,
-      details: {
-        recordCount: stats.totalRecords,
-        exportDuration: stats.exportDuration,
-        bundleSize: stats.bundleSize,
-        tables: stats.recordsByTable,
-      },
-    };
-    if (shouldUseConvexOnlyWritePath('workspace_activity')) {
-      const activityId = crypto.randomUUID();
-      await upsertConvexDocumentByLegacyId('workspace_activity', activityId, {
-        id: activityId,
-        ...exportActivity,
-        created_at: new Date().toISOString(),
-      });
-    } else {
-      await supabaseAdmin.from('workspace_activity').insert(exportActivity);
-    }
-
-    // Return bundle with stats
-    return NextResponse.json(
-      {
-        success: true,
-        bundle,
-        stats: {
-          totalRecords: stats.totalRecords,
-          recordsByTable: stats.recordsByTable,
-          exportDuration: Date.now() - startTime,
-          bundleSize: stats.bundleSize,
-        },
-      },
-      {
-        headers: {
-          'Content-Type': 'application/json',
-          'Content-Disposition': `attachment; filename="laralis-backup-${workspaceId}-${Date.now()}.json"`,
-        },
-      }
-    );
+    const bundle = await exportWorkspace(workspaceId, { userId: user.id, userEmail: user.email ?? '' })
+    const recordsByTable = bundle.metadata.recordCounts
+    const totalRecords = Object.values(recordsByTable).reduce((sum, count) => sum + count, 0)
+    await recordTransfer('export', workspaceId, user, { recordCount: totalRecords, tables: recordsByTable })
+    return NextResponse.json({
+      success: true,
+      bundle,
+      stats: { totalRecords, recordsByTable, exportDuration: Date.now() - startedAt },
+    })
   } catch (error) {
-    console.error('Export error:', error);
-
-    if (error instanceof ExportError) {
-      return NextResponse.json(
-        {
-          error: error.message,
-          code: error.code,
-          details: error.details,
-        },
-        { status: 500 }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        error: 'Export failed',
-        message: error instanceof Error ? error.message : String(error),
-      },
-      { status: 500 }
-    );
+    console.error('Export error:', error)
+    return NextResponse.json({ error: 'Export failed' }, { status: 500 })
   }
 }

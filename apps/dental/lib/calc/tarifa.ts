@@ -104,7 +104,8 @@ export function calculateTariff(params: TariffParams): TariffResult {
 }
 
 /**
- * Calculates required margin percentage to achieve target price
+ * Calculates required margin percentage to achieve target price.
+ * Negative when the price does not cover the cost.
  */
 export function calculateRequiredMargin(
   baseCostCents: number,
@@ -113,10 +114,6 @@ export function calculateRequiredMargin(
   if (baseCostCents <= 0) {
     throw new Error('Base cost must be positive');
   }
-  if (targetPriceCents < baseCostCents) {
-    return 0; // Cannot achieve target price below cost
-  }
-  
   return (targetPriceCents - baseCostCents) / baseCostCents;
 }
 
@@ -141,6 +138,24 @@ export function calcularPrecioFinal(
   const marginDecimal = marginPercentage / 100; // Convert percentage to decimal
   const marginCents = calculateMargin(baseCostCents, marginDecimal);
   return calculateFinalPrice(baseCostCents, marginCents);
+}
+
+/** What is added to the cost of a new service until the person writes something else, in percent */
+export const PROPOSED_MARKUP_PCT = 40;
+
+/** Nobody charges 480.48 at the counter, so a proposed price goes to the nearest 50 pesos */
+export const PROPOSED_PRICE_STEP_CENTS = 5000;
+
+/**
+ * Price that the app proposes for a service with this cost. Every screen that creates services uses
+ * this one, and the person can always write another price.
+ */
+export function proposedPriceCents(
+  baseCostCents: number,
+  markupPct: number = PROPOSED_MARKUP_PCT,
+  stepCents: number = PROPOSED_PRICE_STEP_CENTS
+): number {
+  return roundToNearestStepCents(calcularPrecioFinal(baseCostCents, markupPct), stepCents);
 }
 
 /**

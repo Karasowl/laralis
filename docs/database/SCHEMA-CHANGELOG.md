@@ -4,9 +4,21 @@ This file tracks all changes to the database schema across versions.
 
 ---
 
-## Version 7 (2026-11-23)
+## Version 8 (2026-12-24)
 
 **Status:** ✅ Current
+**Migration:** none (Convex only)
+**File:** [SCHEMA-v8-2026-12-24.md](schemas/SCHEMA-v8-2026-12-24.md)
+
+- New table `patient_credits`: the money that a patient has in favor, one row for each movement.
+- New optional fields: `categories.replaces_id`, `clinics.no_own_equipment`, `services.discount_is_general`, `fixed_costs.frequency`, `fixed_costs.payment_cents`, `fixed_costs.effective_from`, `fixed_costs.previous_amounts`, `supplies.stock_counted`, `supplies.last_stock_expense_id`, `expenses.portions_per_presentation`, `expenses.arrival_pending`, `expenses.bought_asset`, `expenses.returned_boxes`, `prescriptions.item_ids`, `treatments.credit_used_cents`, `treatments.credit_left_cents`, `public_bookings.quoted_price_cents`, `public_bookings.request_attempt` and `public_bookings.last_retry`.
+- New indexes: `workspaces.by_owner`, `by_user` on `workspace_users`, `workspace_members` and `clinic_users`, and `role_permissions.by_role`.
+
+---
+
+## Version 7 (2026-11-23)
+
+**Status:** Superseded by v8
 **Migration:** none (Convex only)
 **File:** [SCHEMA-v7-2026-11-23.md](schemas/SCHEMA-v7-2026-11-23.md)
 

@@ -1,261 +1,175 @@
 'use client'
 
+import { useId } from 'react'
 import { useTranslations } from 'next-intl'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from 'recharts'
-import { useClinicCurrency } from '@/hooks/use-clinic-currency'
-import { DollarSign, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
+import { AlertTriangle, CheckCircle, DollarSign } from 'lucide-react'
+import { Area, AreaChart, CartesianGrid, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
-import { calculatePercentageChange } from '@/lib/calc/metrics'
-
-interface CACMonthlyData {
-  month: string
-  cac_cents: number
-}
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { compareWithTargetCAC } from '@/lib/calc/marketing'
+import { cn } from '@/lib/utils'
+import { AXIS_TICK, ChartEmptyNote, ChartLegend, ChartTooltip, unbrokenLabel } from '../panel/ChartTooltip'
+import { FitAmount } from '../panel/FitAmount'
+import { HelpTip } from '../panel/HelpTip'
+import { KeyboardChart } from '../panel/KeyboardChart'
+import { usePanelCurrency } from '../panel/PanelCurrency'
+import { BADGE_TONES, NOTE_TONES, TEXT_TONES, type Tone } from '../panel/tones'
+import { isLonePoint, type CacView } from './marketing-view'
 
 interface CACTrendChartProps {
-  data: CACMonthlyData[]
-  targetCAC: number // Target CAC in cents
-  loading?: boolean
+  view: CacView
+  /** A third of what each patient leaves. Zero when that is still unknown. */
+  targetCents: number
+  /** Days of the period are still to come, and so are their patients. */
+  isOpen: boolean
 }
 
-export function CACTrendChart({ data, targetCAC, loading }: CACTrendChartProps) {
+const LEVELS = {
+  within: { tone: 'good', badge: 'within_target', note: 'cac_within_note' },
+  near: { tone: 'info', badge: 'near_target', note: 'cac_near_note' },
+  above: { tone: 'warning', badge: 'above_target', note: 'cac_above_note' },
+} as const
+
+const CAC_COLOR = 'hsl(217 91% 60%)'
+const TARGET_COLOR = 'hsl(142 71% 40%)'
+
+export function CACTrendChart({ view, targetCents, isOpen }: CACTrendChartProps) {
   const t = useTranslations('dashboard.marketing')
   const tCommon = useTranslations('common')
-  const { format: formatCurrency } = useClinicCurrency()
+  const gradientId = useId()
+  const { format, formatCompact, formatPercent, axisWidth } = usePanelCurrency()
 
-  if (loading) {
-    return (
-      <Card>
-        <CardHeader>
-          <div className="h-6 bg-muted rounded w-48 animate-pulse" />
-          <div className="h-4 bg-muted rounded w-64 animate-pulse mt-2" />
-        </CardHeader>
-        <CardContent>
-          <div className="h-64 md:h-72 lg:h-80 bg-muted rounded animate-pulse" />
-        </CardContent>
-      </Card>
-    )
-  }
-
-  if (!data || data.length === 0) {
-    return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <DollarSign className="h-5 w-5" />
-            {t('cac_evolution')}
-          </CardTitle>
-          <CardDescription>{t('cac_evolution_description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex flex-col items-center justify-center h-64 md:h-72 lg:h-80 text-muted-foreground">
-            <DollarSign className="h-8 w-8 mb-2" />
-            <p>{t('no_data')}</p>
-          </div>
-        </CardContent>
-      </Card>
-    )
-  }
-
-  // Calculate statistics
-  const currentCAC = data[data.length - 1]?.cac_cents || 0
-  const previousCAC = data[data.length - 2]?.cac_cents || currentCAC
-  const changePercent = calculatePercentageChange(currentCAC, previousCAC)
-
-  const avgCAC = data.reduce((sum, d) => sum + d.cac_cents, 0) / data.length
-
-  // FIXED: Lower CAC is better - inverted logic
-  // If current CAC is ABOVE target → bad (need attention)
-  // If current CAC is BELOW target → good (optimal/excellent)
-  const isAboveTarget = currentCAC > targetCAC
-  const targetDiff = calculatePercentageChange(currentCAC, targetCAC)
-
-  // Determine trend - Lower CAC is better
-  const isImproving = changePercent !== null && changePercent < 0
-
-  // FIXED: Inverted status logic - lower CAC is better
-  const trendStatus = isAboveTarget
-    ? { label: t('needs_attention'), color: 'bg-amber-500', icon: AlertTriangle, iconColor: 'text-amber-600' }
-    : currentCAC < avgCAC * 0.8 // 20% below average = excellent
-    ? { label: t('excellent'), color: 'bg-emerald-500', icon: TrendingDown, iconColor: 'text-emerald-600' }
-    : { label: t('good'), color: 'bg-blue-500', icon: TrendingDown, iconColor: 'text-blue-600' }
-
-  const TrendIcon = trendStatus.icon
-
-  // Format data for display
-  const chartData = data.map(d => ({
-    ...d,
-    cac: d.cac_cents / 100, // Convert to dollars for easier chart reading
-    target: targetCAC / 100
-  }))
-
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div data-testid="cac-trend-tooltip" className="bg-card p-3 border border-border rounded-lg shadow-lg">
-          <p className="font-medium text-foreground mb-1">{label}</p>
-          <p className="text-sm text-muted-foreground">
-            CAC: {formatCurrency(Math.round(Number(payload[0].value || 0) * 100))}
-          </p>
-        </div>
-      )
-    }
-
-    return null
-  }
+  const hasSpend = view.spendCents > 0
+  const comparison = hasSpend ? compareWithTargetCAC(view.cacCents, targetCents) : null
+  const level = comparison && LEVELS[comparison.level]
+  const tone: Tone = level?.tone ?? 'neutral'
 
   return (
     <Card data-testid="cac-trend-chart-card">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5" />
+      <CardHeader className="p-4 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1.5">
+            <CardTitle className="flex items-center gap-2 text-base sm:text-lg">
+              <DollarSign className="h-5 w-5 shrink-0" aria-hidden="true" />
               {t('cac_evolution')}
             </CardTitle>
-            <CardDescription>{t('cac_evolution_description')}</CardDescription>
+            <CardDescription>
+              {view.accumulated ? t('cac_evolution_accumulated') : t('cac_evolution_monthly')}
+            </CardDescription>
           </div>
-          <Badge variant="outline" className={trendStatus.color + ' text-white'}>
-            <TrendIcon className="h-3 w-3 mr-1" />
-            {trendStatus.label}
-          </Badge>
+          {level && (
+            <Badge variant="outline" className={cn('shrink-0', BADGE_TONES[tone])}>{t(level.badge)}</Badge>
+          )}
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Chart */}
-        <div data-testid="cac-trend-chart" className="h-64 md:h-72 lg:h-80">
-          <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-              <defs>
-                <linearGradient id="cacGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="5%"
-                    stopColor={isAboveTarget ? 'hsl(0 84% 60%)' : 'hsl(217 91% 60%)'}
-                    stopOpacity={0.3}
+      <CardContent className="space-y-4 p-4 pt-0 sm:p-6 sm:pt-0">
+        <div>
+          <ChartLegend
+            items={[
+              { name: t('cac'), color: CAC_COLOR },
+              ...(targetCents > 0 && hasSpend ? [{ name: t('cac_target'), color: TARGET_COLOR, dashed: true }] : []),
+            ]}
+          />
+          <div data-testid="cac-trend-chart" className="relative h-56 text-muted-foreground md:h-64">
+            <KeyboardChart>
+              <AreaChart
+                data={view.points}
+                margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
+                accessibilityLayer
+                aria-label={t('cac_evolution')}
+              >
+                <defs>
+                  <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor={CAC_COLOR} stopOpacity={0.3} />
+                    <stop offset="95%" stopColor={CAC_COLOR} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                <XAxis dataKey="label" tick={AXIS_TICK} tickFormatter={unbrokenLabel} minTickGap={16} />
+                <YAxis tick={AXIS_TICK} tickFormatter={formatCompact} width={axisWidth} />
+                <Tooltip
+                  filterNull={false}
+                  content={({ active, payload, label }) => {
+                    const cacCents = payload?.[0]?.payload?.cacCents as number | null | undefined
+                    if (!active || !payload?.length) return null
+                    return (
+                      <ChartTooltip
+                        testId="cac-trend-tooltip"
+                        title={label}
+                        rows={[{
+                          name: t('cac'),
+                          value: cacCents === null || cacCents === undefined ? tCommon('notAvailable') : format(cacCents),
+                          color: CAC_COLOR,
+                        }]}
+                      />
+                    )
+                  }}
+                />
+                {targetCents > 0 && hasSpend && (
+                  <ReferenceLine
+                    y={targetCents}
+                    ifOverflow="extendDomain"
+                    stroke={TARGET_COLOR}
+                    strokeDasharray="5 5"
+                    strokeWidth={2}
                   />
-                  <stop
-                    offset="95%"
-                    stopColor={isAboveTarget ? 'hsl(0 84% 60%)' : 'hsl(217 91% 60%)'}
-                    stopOpacity={0}
-                  />
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis
-                dataKey="month"
-                className="text-xs"
-                tick={{ fill: 'hsl(var(--muted-foreground))' }}
-              />
-              <YAxis
-                className="text-xs"
-                tick={{ fill: 'hsl(var(--muted-foreground))' }}
-                tickFormatter={(value) => `$${value}`}
-              />
-              <Tooltip content={<CustomTooltip />} />
-
-              {/* Target reference line */}
-              <ReferenceLine
-                y={targetCAC / 100}
-                stroke="hsl(142 76% 36%)"
-                strokeDasharray="5 5"
-                strokeWidth={2}
-                label={{
-                  value: t('target'),
-                  position: 'right',
-                  fill: 'hsl(142 76% 36%)',
-                  fontSize: 12,
-                  fontWeight: 500
-                }}
-              />
-
-              {/* CAC area and line */}
-              <Area
-                type="monotone"
-                dataKey="cac"
-                stroke={isAboveTarget ? 'hsl(0 84% 60%)' : 'hsl(217 91% 60%)'}
-                strokeWidth={2}
-                fill="url(#cacGradient)"
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </div>
-
-        {/* Statistics */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4 border-t">
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">{t('current_cac')}</p>
-            <p className={`text-2xl font-bold ${trendStatus.iconColor}`}>
-              {formatCurrency(currentCAC)}
-            </p>
-            <div className="flex items-center justify-center gap-1 mt-1">
-              {isImproving ? (
-                <TrendingDown className="h-3 w-3 text-emerald-600" />
-              ) : (
-                <TrendingUp className="h-3 w-3 text-red-600" />
-              )}
-              <span className={`text-xs ${isImproving ? 'text-emerald-600' : 'text-red-600'}`}>
-                {changePercent === null ? tCommon('notAvailable') : `${Math.abs(changePercent).toFixed(1)}%`}
-              </span>
-            </div>
-          </div>
-
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">{t('target_cac')}</p>
-            <p className="text-2xl font-bold text-emerald-600">
-              {formatCurrency(targetCAC)}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {targetDiff === null
-                ? tCommon('notAvailable')
-                : `${isAboveTarget ? t('above') : t('below')} ${Math.abs(targetDiff).toFixed(0)}%`}
-            </p>
-          </div>
-
-          <div className="text-center">
-            <p className="text-sm text-muted-foreground">{t('avg_cac')}</p>
-            <p className="text-2xl font-bold">{formatCurrency(Math.round(avgCAC))}</p>
-            <p className="text-xs text-muted-foreground mt-1">{t('last_12_months')}</p>
+                )}
+                <Area
+                  type="monotone"
+                  dataKey="cacCents"
+                  stroke={CAC_COLOR}
+                  strokeWidth={2}
+                  fill={`url(#${gradientId})`}
+                  dot={({ key, cx, cy, index }) => (isLonePoint(view.points, index)
+                    ? <circle key={key} cx={cx} cy={cy} r={4} fill={CAC_COLOR} />
+                    : <g key={key} />)}
+                />
+              </AreaChart>
+            </KeyboardChart>
+            {!hasSpend && <ChartEmptyNote>{t('cac_no_spend')}</ChartEmptyNote>}
           </div>
         </div>
 
-        {/* Alert - FIXED: Show warning when CAC is ABOVE target (bad) */}
-        {isAboveTarget && targetDiff !== null && (
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20">
-            <AlertTriangle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm text-amber-900 dark:text-amber-100">
-                <span className="font-medium">{t('cac_alert_title')}</span>
-                {' '}{t('cac_alert_desc', { diff: Math.abs(targetDiff).toFixed(0) })}
-              </p>
-            </div>
+        <dl className="grid grid-cols-1 gap-4 border-t pt-4 text-center sm:grid-cols-3 md:grid-cols-1 2xl:grid-cols-3">
+          <div className="min-w-0">
+            <dt className="text-sm text-muted-foreground">{t('ad_spend')}</dt>
+            <dd className="break-words text-xl font-bold tabular-nums"><FitAmount amount={format(view.spendCents)} /></dd>
+            <dd className="mt-1 text-xs text-muted-foreground">
+              {t('new_patients_count', { count: view.newPatients })}
+            </dd>
           </div>
-        )}
+          <div className="min-w-0">
+            <dt className="text-sm text-muted-foreground">{t('period_cac')}</dt>
+            <dd className={cn('break-words text-xl font-bold tabular-nums', TEXT_TONES[tone])}>
+              <FitAmount amount={view.cacCents === null ? tCommon('notAvailable') : format(view.cacCents)} />
+            </dd>
+            <dd className="mt-1 text-xs text-muted-foreground">{t('period_cac_formula')}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="flex items-center justify-center gap-1.5 text-sm text-muted-foreground">
+              {t('cac_target')}
+              <HelpTip label={t('cac_target')}>{t('cac_target_help')}</HelpTip>
+            </dt>
+            <dd className="break-words text-xl font-bold tabular-nums">
+              <FitAmount amount={targetCents > 0 ? format(targetCents) : tCommon('notAvailable')} />
+            </dd>
+            {comparison && (
+              <dd className="mt-1 text-xs text-muted-foreground">
+                {comparison.percent > 0
+                  ? t('cac_above_by', { percent: formatPercent(comparison.percent) })
+                  : t('cac_below_by', { percent: formatPercent(-comparison.percent) })}
+              </dd>
+            )}
+          </div>
+        </dl>
 
-        {/* Success message - Show when CAC is BELOW target and improving */}
-        {!isAboveTarget && isImproving && (
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20">
-            <TrendingDown className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm text-emerald-900 dark:text-emerald-100">
-                <span className="font-medium">{t('cac_improving')}</span>
-                {' '}{t('cac_improving_desc')}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Excellent message - Show when CAC is significantly below target */}
-        {!isAboveTarget && !isImproving && currentCAC < avgCAC * 0.8 && (
-          <div className="flex items-start gap-2 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20">
-            <TrendingDown className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-            <div className="flex-1">
-              <p className="text-sm text-emerald-900 dark:text-emerald-100">
-                <span className="font-medium">{t('excellent_cac')}</span>
-                {' '}{t('excellent_cac_desc')}
-              </p>
-            </div>
-          </div>
+        {level && (
+          <p className={cn('flex items-start gap-2 rounded-lg border p-3 text-sm', NOTE_TONES[level.tone])}>
+            {level.tone === 'warning'
+              ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              : <CheckCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />}
+            <span>{t(level.tone === 'warning' && isOpen ? 'cac_above_open_note' : level.note)}</span>
+          </p>
         )}
       </CardContent>
     </Card>

@@ -10,6 +10,7 @@ import { createClient } from '@/lib/supabase/server'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { verifyClinicAccess } from '@/lib/auth/verify-clinic-access'
+import { forbiddenIfMissingPermission } from '@/lib/permissions'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -64,7 +65,7 @@ async function getPatientStatsFromConvex(
   const patientIdSet = new Set(patientIds)
   const treatments = convexTreatments
     .map((row) => normalizeConvexRecord(row))
-    .filter((t) => patientIdSet.has(t.patient_id))
+    .filter((t) => patientIdSet.has(t.patient_id) && t.status !== 'cancelled')
 
   const totalPatients = patients.length
   const newPatients = patients.filter((p) => {
@@ -133,6 +134,8 @@ export async function GET(request: NextRequest) {
     if (!(await verifyClinicAccess(user.id, clinicId))) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
+    const forbidden = await forbiddenIfMissingPermission(user.id, clinicId, 'patients.view')
+    if (forbidden) return forbidden
 
     if (shouldReturnConvexData('patients')) {
       const data = await getPatientStatsFromConvex(clinicId, startDate, endDate)
@@ -167,6 +170,7 @@ export async function GET(request: NextRequest) {
       .from('treatments')
       .select('patient_id')
       .eq('clinic_id', clinicId)
+      .neq('status', 'cancelled')
       .in('patient_id', patientIds)
 
     if (treatmentsError) {

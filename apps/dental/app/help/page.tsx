@@ -19,6 +19,9 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { CONTACT_EMAIL } from '@/lib/contact'
+import packageJson from '@/package.json'
+import { matchesSearch } from '@/lib/utils'
 import {
   Accordion,
   AccordionContent,
@@ -76,31 +79,28 @@ const FAQ_KEYS = [
   'whatIfINeedHelp',
 ]
 
+const CHAT_IS_ON = Boolean(process.env.NEXT_PUBLIC_TAWK_PROPERTY_ID && process.env.NEXT_PUBLIC_TAWK_WIDGET_ID)
+
+const openChat = () =>
+  (window as unknown as { Tawk_API?: { maximize?: () => void } }).Tawk_API?.maximize?.()
+
 export default function HelpPage() {
   const t = useTranslations('helpPage')
   const [searchQuery, setSearchQuery] = useState('')
 
   // Filter guides based on search
-  const filteredGuides = useMemo(() => {
-    if (!searchQuery.trim()) return GUIDES
-    const query = searchQuery.toLowerCase()
-    return GUIDES.filter(guide => {
-      const title = t(`guides.${guide.key}.title`).toLowerCase()
-      const description = t(`guides.${guide.key}.description`).toLowerCase()
-      return title.includes(query) || description.includes(query)
-    })
-  }, [searchQuery, t])
+  const filteredGuides = useMemo(
+    () => GUIDES.filter((guide) =>
+      matchesSearch(`${t(`guides.${guide.key}.title`)} ${t(`guides.${guide.key}.description`)}`, searchQuery)),
+    [searchQuery, t]
+  )
 
   // Filter FAQs based on search
-  const filteredFaqs = useMemo(() => {
-    if (!searchQuery.trim()) return FAQ_KEYS
-    const query = searchQuery.toLowerCase()
-    return FAQ_KEYS.filter(faqKey => {
-      const question = t(`faq.${faqKey}.question`).toLowerCase()
-      const answer = t(`faq.${faqKey}.answer`).toLowerCase()
-      return question.includes(query) || answer.includes(query)
-    })
-  }, [searchQuery, t])
+  const filteredFaqs = useMemo(
+    () => FAQ_KEYS.filter((faqKey) =>
+      matchesSearch(`${t(`faq.${faqKey}.question`)} ${t(`faq.${faqKey}.answer`)}`, searchQuery)),
+    [searchQuery, t]
+  )
 
   const hasResults = filteredGuides.length > 0 || filteredFaqs.length > 0
 
@@ -116,6 +116,7 @@ export default function HelpPage() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
         <Input
           placeholder={t('searchPlaceholder')}
+          aria-label={t('searchPlaceholder')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10"
@@ -136,7 +137,7 @@ export default function HelpPage() {
             <h2 className="text-xl font-semibold mb-4">{t('quickGuides')}</h2>
             <div className="grid gap-4 md:grid-cols-2">
               {filteredGuides.map((guide) => (
-                <Link key={guide.key} href={guide.href}>
+                <Link key={guide.key} href={guide.href} className="min-w-0">
                   <Card className="hover:shadow-md transition-all cursor-pointer group h-full">
                     <CardHeader className="pb-2">
                       <div className="flex items-start gap-4">
@@ -188,59 +189,65 @@ export default function HelpPage() {
           </section>
         )}
 
-        {/* Contact Support */}
-        <section>
-          <h2 className="text-xl font-semibold mb-4">{t('needMoreHelp')}</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-blue-500/10">
-                    <Mail className="h-5 w-5 text-blue-500" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">{t('contact.email.title')}</CardTitle>
-                    <CardDescription>{t('contact.email.description')}</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" className="w-full" asChild>
-                  <a href="mailto:soporte@laralis.com">
-                    soporte@laralis.com
-                    <ExternalLink className="h-4 w-4 ml-2" />
-                  </a>
-                </Button>
-              </CardContent>
-            </Card>
+        {/* Nothing to offer while there is no email and no chat */}
+        {(CONTACT_EMAIL || CHAT_IS_ON) && (
+          <section>
+            <h2 className="text-xl font-semibold mb-4">{t('needMoreHelp')}</h2>
+            <div className="grid gap-4 md:grid-cols-2">
+              {CONTACT_EMAIL && (
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-blue-500/10">
+                        <Mail className="h-5 w-5 text-blue-500" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base">{t('contact.email.title')}</CardTitle>
+                        <CardDescription>{t('contact.email.description')}</CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Button variant="outline" className="w-full" asChild>
+                      <a href={`mailto:${CONTACT_EMAIL}`}>
+                        {CONTACT_EMAIL}
+                        <ExternalLink className="h-4 w-4 ml-2" />
+                      </a>
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
 
-            <Card>
-              <CardHeader>
-                <div className="flex items-center gap-3">
-                  <div className="p-2 rounded-lg bg-green-500/10">
-                    <MessageSquare className="h-5 w-5 text-green-500" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">{t('contact.chat.title')}</CardTitle>
-                    <CardDescription>{t('contact.chat.description')}</CardDescription>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" className="w-full">
-                  <span className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
-                    {t('contact.chat.available')}
-                  </span>
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        </section>
+              {CHAT_IS_ON && (
+                <Card>
+                  <CardHeader>
+                    <div className="flex items-center gap-3">
+                      <div className="p-2 rounded-lg bg-green-500/10">
+                        <MessageSquare className="h-5 w-5 text-green-500" />
+                      </div>
+                      <div>
+                        <CardTitle className="text-base">{t('contact.chat.title')}</CardTitle>
+                        <CardDescription>{t('contact.chat.description')}</CardDescription>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <Button variant="outline" className="w-full" onClick={openChat}>
+                      <span className="flex items-center gap-2">
+                        <span className="h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+                        {t('contact.chat.available')}
+                      </span>
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+            </div>
+          </section>
+        )}
 
         {/* Version Info */}
         <section className="text-center text-sm text-muted-foreground pt-8 border-t">
-          <p>Laralis v1.0.0</p>
+          <p>Laralis v{packageJson.version}</p>
           <p className="mt-1">{t('madeWith')}</p>
         </section>
       </div>

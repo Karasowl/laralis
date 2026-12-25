@@ -2,27 +2,28 @@
 
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { AlertCircle, CheckCircle, Lock } from 'lucide-react'
-import { toast } from 'sonner'
+import { CALM_MESSAGES } from '@/app/treatments/components/window-helpers'
 import { AuthLayout } from '@/components/auth/AuthLayout'
 import { AuthForm } from '@/components/auth/AuthForm'
 import { InputField } from '@/components/ui/form-field'
 import { Button } from '@/components/ui/button'
 
 const resetPasswordSchema = z.object({
-  password: z.string().min(6, 'La contraseña debe tener al menos 6 caracteres'),
+  password: z.string().min(8),
   confirmPassword: z.string(),
 }).refine((data) => data.password === data.confirmPassword, {
-  message: 'Las contraseñas no coinciden',
   path: ['confirmPassword'],
 })
 
 type ResetPasswordForm = z.infer<typeof resetPasswordSchema>
 
 function ConvexResetPasswordContent() {
+  const t = useTranslations('auth.resetPassword')
   const router = useRouter()
   const searchParams = useSearchParams()
   const token = searchParams.get('token') ?? ''
@@ -38,35 +39,27 @@ function ConvexResetPasswordContent() {
       password: '',
       confirmPassword: '',
     },
-    mode: 'onBlur',
+    ...CALM_MESSAGES,
   })
 
   useEffect(() => {
     async function verifyToken() {
       if (!token) {
-        setError('El enlace no contiene token de migracion.')
-        setChecking(false)
+        setError(t('noCode'))
         return
       }
 
       const response = await fetch(`/api/auth/convex-password-reset/verify?token=${encodeURIComponent(token)}`)
       const body = await response.json().catch(() => null)
 
-      if (!response.ok || !body?.ok) {
-        setError(body?.error || 'El enlace expiro o no es valido.')
-        setChecking(false)
-        return
-      }
-
-      setEmail(body.email)
-      setChecking(false)
+      if (response.ok && body?.ok) setEmail(body.email)
+      else setError(t('invalidCode'))
     }
 
-    verifyToken().catch((error) => {
-      setError(error instanceof Error ? error.message : 'No se pudo verificar el enlace.')
-      setChecking(false)
-    })
-  }, [token])
+    verifyToken()
+      .catch(() => setError(t('verificationError')))
+      .finally(() => setChecking(false))
+  }, [token, t])
 
   const onSubmit = async (data: ResetPasswordForm) => {
     setLoading(true)
@@ -82,21 +75,15 @@ function ConvexResetPasswordContent() {
         }),
       })
       const body = await response.json().catch(() => null)
-
-      if (!response.ok || !body?.ok) {
-        throw new Error(body?.error || 'No se pudo guardar la nueva contraseña.')
-      }
+      if (!response.ok || !body?.ok) throw new Error(body?.error)
 
       setSuccess(true)
-      toast.success('Contraseña actualizada')
       setTimeout(() => {
         router.push('/')
       }, 1000)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'No se pudo guardar la nueva contraseña.'
-      setError(message)
-      toast.error(message)
-    } finally {
+    } catch (reason) {
+      console.error('[convex-reset-password] Failed to save the new password', reason)
+      setError(t('updateError'))
       setLoading(false)
     }
   }
@@ -104,9 +91,9 @@ function ConvexResetPasswordContent() {
   if (checking) {
     return (
       <AuthLayout showLogo={false}>
-        <div className="text-center space-y-3 sm:space-y-4">
+        <div className="text-center space-y-3 sm:space-y-4" role="status">
           <div className="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-b-2 border-primary mx-auto" />
-          <p className="text-xs sm:text-sm text-muted-foreground">Verificando enlace...</p>
+          <p className="text-xs sm:text-sm text-muted-foreground">{t('verifying')}</p>
         </div>
       </AuthLayout>
     )
@@ -115,13 +102,13 @@ function ConvexResetPasswordContent() {
   if (success) {
     return (
       <AuthLayout showLogo={false}>
-        <div className="text-center space-y-4 sm:space-y-6">
+        <div className="text-center space-y-4 sm:space-y-6" role="status">
           <div className="inline-flex p-3 sm:p-4 bg-green-100 dark:bg-green-900/20 rounded-full">
             <CheckCircle className="h-6 w-6 sm:h-8 sm:w-8 text-green-600 dark:text-green-400" />
           </div>
           <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-xl sm:text-2xl font-bold">Contraseña actualizada</h2>
-            <p className="text-xs sm:text-sm text-muted-foreground">Entrando a Laralis...</p>
+            <h2 className="text-xl sm:text-2xl font-bold">{t('successTitle')}</h2>
+            <p className="text-xs sm:text-sm text-muted-foreground">{t('redirecting')}</p>
           </div>
         </div>
       </AuthLayout>
@@ -133,14 +120,14 @@ function ConvexResetPasswordContent() {
       <AuthLayout showLogo={false}>
         <div className="text-center space-y-4 sm:space-y-6">
           <div className="inline-flex p-3 sm:p-4 bg-destructive/15 dark:bg-destructive/20 rounded-full">
-            <AlertCircle className="h-6 w-6 sm:h-8 sm:w-8 text-destructive dark:text-destructive/80" />
+            <AlertCircle className="h-6 w-6 sm:h-8 sm:w-8 text-destructive" />
           </div>
           <div className="space-y-1 sm:space-y-2">
-            <h2 className="text-xl sm:text-2xl font-bold">Enlace no valido</h2>
+            <h2 className="text-xl sm:text-2xl font-bold">{t('errorTitle')}</h2>
             <p className="text-xs sm:text-sm text-muted-foreground">{error}</p>
           </div>
-          <Button variant="outline" className="w-full" onClick={() => router.push('/auth/login')}>
-            Volver al login
+          <Button variant="outline" className="w-full" onClick={() => router.push('/auth/forgot-password')}>
+            {t('tryAgain')}
           </Button>
         </div>
       </AuthLayout>
@@ -150,40 +137,34 @@ function ConvexResetPasswordContent() {
   return (
     <AuthLayout showLogo={false}>
       <AuthForm
-        title="Crear contraseña"
-        description={email ? `Cuenta: ${email}` : 'Define tu contraseña de acceso'}
+        title={t('title')}
+        description={email || t('description')}
         form={form}
         onSubmit={onSubmit}
         isSubmitting={loading}
-        submitLabel="Guardar contraseña"
+        submitLabel={t('submit')}
         error={error}
       >
-        <div className="space-y-3 sm:space-y-4">
-          <div className="relative">
-            <Lock className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <InputField
-              label="Contraseña"
-              type="password"
-              placeholder="Nueva contraseña"
-              {...form.register('password')}
-              error={form.formState.errors.password?.message}
-              required
-              className="pl-10"
-            />
-          </div>
-          <div className="relative">
-            <Lock className="absolute left-3 top-7 sm:top-8 h-4 w-4 text-muted-foreground pointer-events-none" />
-            <InputField
-              label="Confirmar contraseña"
-              type="password"
-              placeholder="Repite la contraseña"
-              {...form.register('confirmPassword')}
-              error={form.formState.errors.confirmPassword?.message}
-              required
-              className="pl-10"
-            />
-          </div>
-        </div>
+        <InputField
+          label={t('passwordLabel')}
+          type="password"
+          placeholder={t('passwordPlaceholder')}
+          icon={<Lock />}
+          autoComplete="new-password"
+          {...form.register('password')}
+          error={form.formState.errors.password && t('passwordTooShort')}
+          required
+        />
+        <InputField
+          label={t('confirmPasswordLabel')}
+          type="password"
+          placeholder={t('confirmPasswordPlaceholder')}
+          icon={<Lock />}
+          autoComplete="new-password"
+          {...form.register('confirmPassword')}
+          error={form.formState.errors.confirmPassword && t('passwordsDontMatch')}
+          required
+        />
       </AuthForm>
     </AuthLayout>
   )
