@@ -61,6 +61,8 @@ interface ExpenseAlerts {
 interface UseExpensesOptions {
   clinicId?: string
   filters?: Partial<ExpenseFilters>
+  /** The ones it opens with, which the person can change */
+  initialFilters?: ExpenseFilters
   limit?: number
   autoLoad?: boolean
 }
@@ -108,7 +110,7 @@ export function useExpenses(options: UseExpensesOptions = {}) {
   const tSession = useTranslations('auth.errors')
 
   const effectiveClinicId = providedClinicId ?? workspaceClinic?.id ?? currentClinic?.id ?? getClientClinicId() ?? null
-  const [filtersState, setFiltersState] = useState<ExpenseFilters>({})
+  const [filtersState, setFiltersState] = useState<ExpenseFilters>(options.initialFilters ?? {})
   const [searchTerm, setSearchTerm] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 

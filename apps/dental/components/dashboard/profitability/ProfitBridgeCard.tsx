@@ -26,7 +26,7 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
   if (bridge.real_profit_cents === bridge.treatments_profit_cents) return null
 
   const isUnregistered = bridge.unregistered_cents > 0
-  const missingOutside = Math.min(profit.outside_work.missing_cents, bridge.unregistered_cents)
+  const missingOutside = isUnregistered ? profit.outside_work.missing_cents : 0
   const amounts = {
     calculated: format(bridge.calculated_costs_cents),
     registered: format(profit.costs.expenses_cents),
@@ -39,6 +39,7 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
       note: [
         t(isUnregistered ? 'unregisteredNote' : 'otherExpensesNote', amounts),
         missingOutside > 0 && t('outsideNote', { amount: format(missingOutside) }),
+        missingOutside > bridge.unregistered_cents && t('offsetNote'),
       ].filter(Boolean).join(' '),
     },
     { key: 'receivable', cents: -bridge.receivable_cents, note: t('receivableNote') },

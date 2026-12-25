@@ -197,27 +197,34 @@ export function compareWithAverageCAC(cacCents: number | null, averageCents: num
 
 type DatedExpense = { expense_date?: string | null; amount_cents?: number | null }
 
+const monthOf = (date: string | null | undefined) => String(date || '').slice(0, 7)
+
 /**
- * First day of the month of the first advertising. Who came in the years before it cost nothing, and
- * would make every month since look expensive. It is the whole month because ads are paid at its end.
+ * Months (YYYY-MM) with advertising written down. Who came in the others looks free, because nobody
+ * advertised or nobody wrote it, and would make every month with ads look expensive.
  */
-export function advertisingStart(expenses: DatedExpense[]): string | null {
-  const days = expenses
-    .filter(expense => Number(expense.amount_cents) > 0)
-    .map(expense => String(expense.expense_date || '').slice(0, 10))
-    .filter(day => day >= ALL_TIME_START)
-  return days.length > 0 ? `${days.sort()[0].slice(0, 7)}-01` : null
+export function advertisedMonths(expenses: DatedExpense[]): Set<string> {
+  return new Set(expenses
+    .filter(expense => Number(expense.amount_cents) > 0 && String(expense.expense_date || '') >= ALL_TIME_START)
+    .map(expense => monthOf(expense.expense_date)))
 }
 
 /** With fewer, one person more or less turns the average around. */
 const MIN_PATIENTS_FOR_AVERAGE = 5
 
-/** Whether the clinic had spent and received enough patients before a day to compare what comes after it. */
-export function hasCACHistory(expenses: DatedExpense[], firstVisitDates: Iterable<string>, day: string): boolean {
-  const start = advertisingStart(expenses)
-  if (!start || !expenses.some(expense =>
-    Number(expense.amount_cents) > 0 && String(expense.expense_date || '') >= start && String(expense.expense_date) < day)) return false
-  return Array.from(firstVisitDates).filter(date => date >= start && date < day).length >= MIN_PATIENTS_FOR_AVERAGE
+/**
+ * Whether a period can be compared with the average: enough patients came before it in months with
+ * advertising, and so did all of its own.
+ */
+export function hasCACHistory(
+  expenses: DatedExpense[],
+  firstVisitDates: Iterable<string>,
+  period: { from: string; to: string }
+): boolean {
+  const months = advertisedMonths(expenses)
+  const visits = Array.from(firstVisitDates)
+  return visits.filter(date => date < period.from && months.has(monthOf(date))).length >= MIN_PATIENTS_FOR_AVERAGE
+    && visits.every(date => date < period.from || date > period.to || months.has(monthOf(date)))
 }
 
 /**

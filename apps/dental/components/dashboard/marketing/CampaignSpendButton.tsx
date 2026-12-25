@@ -9,5 +9,5 @@ import { TOUCH_BUTTON } from '../panel/touch'
 export function CampaignSpendButton({ className, ...button }: ButtonProps) {
   const { loading, allowed } = useAccess()
   if (loading || !allowed('expenses.view') || !allowed('expenses.edit')) return null
-  return <Button type="button" variant="outline" size="sm" className={cn(TOUCH_BUTTON, className)} {...button} />
+  return <Button type="button" variant="outline" size="sm" className={cn(TOUCH_BUTTON, 'shrink-0', className)} {...button} />
 }

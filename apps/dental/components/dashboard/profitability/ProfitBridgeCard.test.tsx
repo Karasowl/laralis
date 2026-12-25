@@ -15,9 +15,16 @@ it('goes from the profit of the treatments to the real one', () => {
 
   expect(screen.getByText('$9,000.00')).toBeTruthy()
   expect(screen.getByText('+$11,000.00')).toBeTruthy()
-  expect(screen.getByText(/outsideNote/)).toBeTruthy()
+  expect(screen.getByText(/outsideNote$/)).toBeTruthy()
   expect(screen.getByText('$20,000.00')).toBeTruthy()
   expect(screen.queryByText('receivable')).toBeNull()
+})
+
+it('says the same missing amount as the summary, even when other expenses hide part of it', () => {
+  render(<ProfitBridgeCard treatmentsProfitCents={900_000} profit={answer(3_000_000, 1_000_000, 1_200_000)} />)
+
+  expect(screen.getByText('+$11,000.00')).toBeTruthy()
+  expect(screen.getByText(/outsideNote offsetNote$/)).toBeTruthy()
 })
 
 it('takes away the other expenses and what is still to be collected', () => {

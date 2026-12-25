@@ -43,8 +43,9 @@ que nombran a alguien de las recetas. Es una estimación y la tarjeta lo dice as
 - Un gasto se liga entero a una campaña (`campaign_id`) o se reparte (`campaign_shares`). El gasto sigue siendo uno solo y la suma no
   puede pasar de su monto. Esquema v10.
 - La pestaña abre con la respuesta, en palabras.
-- El costo por paciente nuevo se compara con el promedio de la propia clínica, contado desde el mes de su primer gasto en publicidad.
-  Contar también a quien llegó en los años de antes, que no costó nada, haría ver caro cualquier mes.
+- El costo por paciente nuevo se compara con el promedio de la propia clínica, y el promedio solo mira los meses con publicidad
+  anotada. Quien llegó en los demás parece gratis y haría ver caro cualquier mes. Si el período tiene pacientes nuevos en un mes sin
+  publicidad anotada, no se compara. Un mes así tampoco se dibuja en cero, que se leería como el mejor de todos.
 - El retorno total cuenta también la publicidad sin ligar.
 
 ### Datos de pacientes

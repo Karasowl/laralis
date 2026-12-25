@@ -103,10 +103,20 @@ describe('buildCacView', () => {
     const view = buildCacView([bucket(1, 0, 1), bucket(2, 660000, 0), bucket(3, 0, 2)], may, may20)
 
     expect(view.accumulated).toBe(true)
-    expect(view.points.map((point) => point.cacCents)).toEqual([0, 660000, 220000])
+    expect(view.points.map((point) => point.cacCents)).toEqual([null, 660000, 220000])
     expect(view.cacCents).toBe(220000)
     expect(view.spendCents).toBe(660000)
     expect(view.newPatients).toBe(3)
+  })
+
+  it('has no cost in a month without spending, instead of the best one of all', () => {
+    const trend = [
+      { month: 'Abr 2026', period: '2026-04-01', expensesCents: 0, newPatients: 9 },
+      { month: 'May 2026', period: '2026-05-01', expensesCents: 3000, newPatients: 1 },
+    ]
+    const view = buildCacView(trend, { from: '2025-04-01', to: '2026-05-20' }, may20)
+    expect(view.points.map((point) => point.cacCents)).toEqual([null, 3000])
+    expect(buildCacView(trend.slice(0, 1), { from: '2025-04-01', to: '2026-04-30' }, may20).cacCents).toBeNull()
   })
 
   it('has no cost while nobody new came, instead of a cost of zero', () => {

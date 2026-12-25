@@ -141,6 +141,11 @@ export function CampaignSpendSplit({ expense, campaigns, saving, onSave, onWhole
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={saving || isOver}>{tCommon('save')}</Button>
         <Button type="button" variant="outline" disabled={saving} onClick={onCancel}>{tCommon('cancel')}</Button>
+        {expense.shares.length > 0 && (
+          <Button type="button" variant="link" className="px-2" disabled={saving} onClick={() => onSave([])}>
+            {t('leaveWithout')}
+          </Button>
+        )}
         <Button type="button" variant="link" className="h-auto min-h-11 whitespace-normal px-2 text-left" disabled={saving} onClick={onWhole}>
           {t('whole')}
         </Button>

@@ -8,6 +8,7 @@ vi.mock('next-intl', () => {
   const t = Object.assign((key: string) => key, { has: () => true })
   return { useTranslations: () => t, useLocale: () => 'es' }
 })
+vi.mock('next/navigation', () => ({ useSearchParams: () => new URLSearchParams(window.location.search) }))
 vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentClinic: { id: 'norte' } }) }))
 vi.mock('@/hooks/use-current-clinic', () => ({ useCurrentClinic: () => ({ currentClinic: { id: 'norte' } }) }))
 vi.mock('@/hooks/use-permissions', () => ({ usePermissions: () => ({ can: () => true, loading: false, error: null }) }))
@@ -173,5 +174,18 @@ describe('what could not be read', () => {
     await screen.findByText('messages.outdated')
     expect(screen.queryByText('Gas')).toBeNull()
     expect(screen.queryAllByText('Renta')).not.toHaveLength(0)
+  })
+})
+
+describe('coming from the panel', () => {
+  it('opens with the dates of the panel, and only with those expenses', async () => {
+    window.history.replaceState(null, '', '/expenses?from=2026-10-01&to=2026-10-31')
+    expenses = []
+    await open()
+    window.history.replaceState(null, '', '/expenses')
+
+    const asked = vi.mocked(fetch).mock.calls.map(([address]) => String(address)).find((address) => address.startsWith('/api/expenses?'))!
+    const query = new URL(asked, 'http://localhost').searchParams
+    expect([query.get('start_date'), query.get('end_date')]).toEqual(['2026-10-01', '2026-10-31'])
   })
 })

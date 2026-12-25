@@ -123,7 +123,10 @@ export async function GET(request: NextRequest) {
       summary: {
         ...summary,
         // Without it the average only has the period itself, and there is nothing to compare
-        hasHistory: hasCACHistory(marketingExpenses, firstVisitDates, formatDateToISO(rangeStart)),
+        hasHistory: hasCACHistory(marketingExpenses, firstVisitDates, {
+          from: formatDateToISO(rangeStart),
+          to: formatDateToISO(rangeEnd),
+        }),
       },
     })
   } catch (error: any) {

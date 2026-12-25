@@ -211,7 +211,6 @@ describe('linking the advertising to its campaigns', () => {
     expect(stored('Ads of the first week')).toEqual({ campaign_id: null, campaign_shares: [part('autumn', 90000)] })
 
     await press('change', expense('Ads of the first week'))
-    await press(/^whole/)
     await press('leaveWithout')
     expect(stored('Ads of the first week')).toEqual({ campaign_id: null, campaign_shares: null })
     await waitFor(() => expect(['Autumn', 'withoutCampaign'].map(inTable)).toEqual(['$0.00', '$1,400.00']))

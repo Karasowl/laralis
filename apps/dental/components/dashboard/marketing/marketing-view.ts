@@ -100,9 +100,9 @@ interface CacOptions extends ViewOptions {
   spentCents?: number
 }
 
-/** Money spent with nobody new has no cost per patient, and that is not a cost of zero. */
+/** Without spending or without anybody new there is no cost per patient, and that is not a cost of zero. */
 export function costPerNewPatient(spendCents: number, newPatients: number): number | null {
-  return newPatients > 0 ? calculateCAC(spendCents, newPatients) : null
+  return spendCents > 0 && newPatients > 0 ? calculateCAC(spendCents, newPatients) : null
 }
 
 /**

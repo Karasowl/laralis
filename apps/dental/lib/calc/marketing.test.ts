@@ -231,25 +231,27 @@ describe('Marketing Calculations', () => {
 
   describe('hasCACHistory', () => {
     const april = ['2026-04-02', '2026-04-08', '2026-04-15', '2026-04-20', '2026-04-29']
-    const spent = [{ expense_date: '2026-04-01', amount_cents: 90000 }]
+    const ad = (expense_date: string) => ({ expense_date, amount_cents: 90000 })
+    const ads = [ad('2026-04-30'), ad('2026-05-01')]
+    const may = { from: '2026-05-01', to: '2026-05-31' }
 
-    it('needs spending and five new patients before the period', () => {
-      expect(hasCACHistory(spent, april, '2026-05-01')).toBe(true)
-      expect(hasCACHistory(spent, april.slice(1), '2026-05-01')).toBe(false)
-      expect(hasCACHistory([], april, '2026-05-01')).toBe(false)
+    it('needs five new patients before the period, in months with advertising', () => {
+      expect(hasCACHistory(ads, [...april, '2026-05-10'], may)).toBe(true)
+      expect(hasCACHistory(ads, april.slice(1), may)).toBe(false)
+      expect(hasCACHistory([ad('2026-05-01')], april, may)).toBe(false)
+      expect(hasCACHistory([], april, may)).toBe(false)
     })
 
-    it('does not count what happened in the period itself', () => {
-      expect(hasCACHistory(spent, april, '2026-04-01')).toBe(false)
-      expect(hasCACHistory([{ expense_date: '2026-05-01', amount_cents: 90000 }], april, '2026-05-01')).toBe(false)
-    })
-
-    it('does not count the patients from before the first advertising', () => {
-      expect(hasCACHistory([{ expense_date: '2026-05-03', amount_cents: 90000 }], april, '2026-06-01')).toBe(false)
+    it('does not compare a period with patients in a month without advertising', () => {
+      const spring = { from: '2026-05-01', to: '2026-06-30' }
+      expect(hasCACHistory(ads, [...april, '2026-05-10'], spring)).toBe(true)
+      expect(hasCACHistory(ads, [...april, '2026-05-10', '2026-06-02'], spring)).toBe(false)
+      // What comes after the period does not matter
+      expect(hasCACHistory(ads, [...april, '2026-05-10', '2026-06-02'], may)).toBe(true)
     })
 
     it('does not trust a year that was typed wrong', () => {
-      expect(hasCACHistory([{ expense_date: '0026-04-01', amount_cents: 90000 }], april, '2026-05-01')).toBe(false)
+      expect(hasCACHistory([ad('0026-04-01')], april, may)).toBe(false)
     })
   })
 

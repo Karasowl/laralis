@@ -76,7 +76,7 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
               ? t('noMovement')
               : t('sentence', { collected: format(collected), spent: format(costs.expenses_cents) })}
             {collected > 0 && ` ${profit >= 0
-              ? t('keptOfHundred', { kept: format(Math.round(profits.real_margin_pct) * 100), hundred: format(10_000) })
+              ? t('keptOfHundred', { kept: format(Math.round((profit / collected) * 10_000)), hundred: format(10_000) })
               : t('spentMore')}`}
           </p>
         </div>
@@ -103,7 +103,10 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
                 <MissingPiece
                   icon={Stethoscope}
                   title={t('missing.outside.title', { amount: format(outside.missing_cents) })}
-                  link={canOpen.expenses ? { href: '/expenses', label: t('missing.outside.action') } : null}
+                  link={canOpen.expenses ? {
+                      href: `/expenses?from=${range.from}&to=${range.to}`,
+                      label: t('missing.outside.action'),
+                    } : null}
                 >
                   <p>
                     {t('missing.outside.detail', {

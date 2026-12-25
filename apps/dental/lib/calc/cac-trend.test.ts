@@ -47,12 +47,13 @@ describe('evolution of the cost per new patient', () => {
         // After the period
         { expense_date: '2026-12-02', amount_cents: 999999 },
       ],
-      firstVisitDates: ['2026-09-10', '2026-10-03', '2026-10-20', '2026-10-28', '2026-11-12', '2026-11-20', '2026-12-04'],
+      // Nothing was advertised in October
+      firstVisitDates: ['2026-09-10', '2026-09-12', '2026-10-20', '2026-10-28', '2026-11-12', '2026-11-20', '2026-12-04'],
     })
 
     expect(summary.currentCACCents).toBe(300000)
-    // 900,000 between the six patients who arrived until 30 November
-    expect(summary.averageCACCents).toBe(150000)
+    // 900,000 between the four patients of September and November
+    expect(summary.averageCACCents).toBe(225000)
   })
 
   it('leaves out of the average who came before the clinic began to advertise', () => {

@@ -36,7 +36,8 @@ describe('EarningsCard', () => {
     expect(screen.getByText('$13,000.00')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'missing.open.action' }).getAttribute('href'))
       .toBe('/treatments?status=pending&from=2026-10-01&to=2026-10-31')
-    expect(screen.getByRole('link', { name: 'missing.outside.action' }).getAttribute('href')).toBe('/expenses')
+    expect(screen.getByRole('link', { name: 'missing.outside.action' }).getAttribute('href'))
+      .toBe('/expenses?from=2026-10-01&to=2026-10-31')
   })
 
   it('asks to close appointments without money, and does not repeat the same number', () => {

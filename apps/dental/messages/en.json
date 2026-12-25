@@ -878,7 +878,7 @@
     },
     "marketing": {
       "cac": "Cost per new patient",
-      "cac_description": "What you spent on advertising for each one",
+      "cac_description": "What you spent divided by your {count, plural, one {one new patient} other {# new patients}}, with or without a campaign",
       "cac_tooltip": "It is everything you spent on advertising divided by all the new patients, whether they came through an ad or not. A person counts as new on the day of their first completed treatment.",
       "ltv": "What a patient pays in total",
       "ltv_description": "On average, since they came to the clinic",
@@ -1021,14 +1021,14 @@
       "times": "{value} times",
       "cac_lower_is_better": "The lower, the better: each new patient costs you less.",
       "cac_average": "Your average",
-      "cac_average_help": "What each new patient has cost you on average since your first recorded ad spend: all of that spend divided by all the new patients who arrived since then, up to the last day of these dates. It is not a goal that somebody set.",
+      "cac_average_help": "What each new patient has cost you on average in the months with recorded advertising: all of that spending divided by all the new patients of those months, up to the last day of these dates. It is not a goal that somebody set.",
       "cac_zone_pricier": "More expensive than your average (above)",
       "cac_zone_cheaper": "Cheaper than your average (below)",
       "cac_result_cheaper": "In this period each new patient cost you {cost}, {percent} less than your average of {average}.",
       "cac_result_same": "In this period each new patient cost you {cost}, almost the same as your average of {average}.",
       "cac_result_pricier": "In this period each new patient cost you {cost}, {percent} more than your average of {average}.",
       "cac_result_alone": "In this period each new patient cost you {cost}.",
-      "cac_no_history": "There is nothing to compare it with, because before these dates there are very few new patients or no advertising spending recorded."
+      "cac_no_history": "It is not compared with your average, because these dates include months with no advertising recorded, or there are very few new patients before them."
     },
     "quick_actions": "Quick actions",
     "common_tasks": "Common tasks",
@@ -5350,7 +5350,7 @@
           "detail": "According to your services, these treatments cost {expected} in work done by someone else. Your expenses have {registered}. If you already paid the rest, record it so it is subtracted.",
           "list": "See which work it is",
           "work": "{name} ({count})",
-          "action": "Go to Expenses"
+          "action": "See expenses of these dates"
         },
         "estimate": "With everything recorded, your real profit would be about"
       }
@@ -5379,13 +5379,14 @@
       "treatmentsNote": "The price of each treatment minus what it should cost: {calculated} of materials, lab, specialists and chair time.",
       "unregistered": "Costs that are not in Expenses",
       "unregisteredNote": "The treatments subtract {calculated}, but Expenses only has {registered}. The real profit does not subtract what is not recorded.",
-      "outsideNote": "Of that, {amount} is lab and specialist work.",
+      "outsideNote": "Lab and specialist work alone is missing {amount}.",
       "otherExpenses": "Expenses that do not belong to a treatment",
       "otherExpensesNote": "You spent {registered}, more than the {calculated} that the treatments subtract. This includes what you pay even without patients, such as rent, salaries or advertising.",
       "receivable": "What is still to be collected",
       "receivableNote": "The real profit only counts what you were already paid.",
       "real": "Real profit",
-      "realNote": "What you collected minus the expenses you recorded."
+      "realNote": "What you collected minus the expenses you recorded.",
+      "offsetNote": "The difference is smaller because Expenses also has payments that do not belong to a treatment, such as advertising."
     },
     "campaignSpend": {
       "title": "Which campaign was each expense for?",

@@ -275,7 +275,7 @@ es la unica cuenta que debe usarse.
 | Numero | Que significa | Cuenta | Donde |
 | --- | --- | --- | --- |
 | CAC | Lo que costo en publicidad cada paciente nuevo | Gastos de marketing hasta hoy / pacientes nuevos | `lib/calc/marketing-summary.ts` |
-| Tu promedio | Lo mismo, desde el mes del primer gasto en publicidad hasta el final del periodo. Pide 5 pacientes nuevos antes del periodo para comparar | Igual, desde ese mes | `lib/calc/cac-trend.ts`, `advertisingStart` y `hasCACHistory` |
+| Tu promedio | Lo mismo, en todos los meses con publicidad anotada hasta el final del periodo. Compara si antes del periodo hay 5 pacientes nuevos en meses asi, y si el periodo no tiene pacientes nuevos en un mes sin publicidad | Gasto de esos meses / pacientes nuevos de esos meses | `lib/calc/cac-trend.ts`, `advertisedMonths` y `hasCACHistory` |
 | LTV | Lo que deja una persona en promedio en toda su historia, sin importar las fechas elegidas | Facturado historico / pacientes atendidos | `lib/calc/marketing-summary.ts` |
 | Tasa de conversion | De los que escribieron sin ser pacientes, cuantos vinieron despues | Contactos cuyo paciente, o alguien con su mismo telefono, completo un tratamiento. Registrarlo como paciente no basta. Un contacto viejo marcado como convertido sin decir que paciente es se queda como estaba. Sin contactos, registrados que vinieron | `lib/calc/lead-conversion.ts` |
 | ROI por campana | Cuanto regreso por cada $100 invertidos en ella | Lo que pagaron en el periodo los pacientes que fueron nuevos en el periodo, contra los gastos de marketing ligados a la campana. Quien ya habia venido y regresa no cuenta. Sin gasto no hay ROI | `lib/calc/channel-roi.ts` |
