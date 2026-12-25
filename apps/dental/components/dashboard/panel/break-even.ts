@@ -43,7 +43,7 @@ export interface BreakEvenNumbers {
   /** Fixed costs plus depreciation for the days of the period. */
   fixedCostsCents: number
   breakEvenCents: number
-  /** Break-even point plus the safety margin the app suggests. */
+  /** What the month is measured against without a goal: the break-even point, nothing made up on top. */
   suggestedTargetCents: number
   safetyMarginPercentage: number
   variableCostPercentage: number
@@ -52,14 +52,26 @@ export interface BreakEvenNumbers {
   variableCostSampleSize: number
   variableCostDays: number
   workDays: number
+  /** weekdays: the ones marked. detected: the usual ones. monthly: a typed number. assumed: nothing was set. */
+  workDaysSource?: 'weekdays' | 'detected' | 'monthly' | 'assumed'
   workedDays: number
   remainingWorkDays: number
 }
 
 const DEFAULT_WORK_DAYS = 20
 const DEFAULT_VARIABLE_COST_PERCENTAGE = 35
-const SAFETY_MARGIN_PERCENTAGE = 20
+/** Only the clinic decides how much to ask for above its costs, and the simulator lets it try. */
+const SAFETY_MARGIN_PERCENTAGE = 0
 const VARIABLE_COST_DAYS = 90
+
+type TimeAnswer = BreakEvenAnswers['time']['data']
+
+/** Where the working days of the month come from, so the screens can tell it. */
+function sourceOfWorkDays(time: TimeAnswer): BreakEvenNumbers['workDaysSource'] {
+  const week = time?.working_days_config
+  if (week) return getEffectivePattern(week) === week.manual ? 'weekdays' : 'detected'
+  return Number(time?.work_days) > 0 ? 'monthly' : 'assumed'
+}
 
 export function buildBreakEven(
   answers: BreakEvenAnswers,
@@ -116,6 +128,7 @@ export function buildBreakEven(
     variableCostSampleSize: sampleSize,
     variableCostDays: period?.days ?? VARIABLE_COST_DAYS,
     workDays: days.workingDays,
+    workDaysSource: sourceOfWorkDays(time),
     // A clinic can open more days than its settings say, and they were days of work
     workedDays: elapsedTo
       ? Math.max(countDays(elapsedFrom, elapsedTo).workingDays, activity.worked_days ?? 0)

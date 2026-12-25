@@ -318,9 +318,7 @@
   "recent_activity": "Actividad reciente",
   "record_expense": "Registrar gasto",
   "equilibrium": {
-    "settings": "Configuración",
-    "with_safety_margin": "con margen de seguridad",
-    "real_time": "Tiempo real"
+    "with_safety_margin": "Lo necesario para no perder más el extra que estás probando"
   },
   "acquisition_information": "Información de Adquisición",
   "acquisition_source_help": "Ayuda sobre el Origen del Paciente",

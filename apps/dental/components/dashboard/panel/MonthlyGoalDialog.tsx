@@ -111,12 +111,13 @@ export function MonthlyGoalDialog({ clinicId, breakEvenCents, onClose, onSaved, 
             </p>
           </div>
 
-          <div className="rounded-lg bg-muted/50 p-3 text-sm">
-            <p className="text-muted-foreground">{t('breakEvenReference')}:</p>
-            <p className="font-medium tabular-nums">
-              {format(breakEvenCents)} ({t('minimumRequired')})
-            </p>
-          </div>
+          {/* Without fixed costs nobody knows how much it is */}
+          {breakEvenCents > 0 && (
+            <div className="rounded-lg bg-muted/50 p-3 text-sm">
+              <p className="text-muted-foreground">{t('breakEvenReference')}:</p>
+              <p className="font-medium tabular-nums">{format(breakEvenCents)}</p>
+            </div>
+          )}
 
           {goalCents !== null && goalCents > 0 && goalCents < breakEvenCents && (
             <p className={cn('flex items-start gap-2 text-sm', TEXT_TONES.warning)}>

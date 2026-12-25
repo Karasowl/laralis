@@ -46,14 +46,14 @@ export function GoalSection({ clinicId, numbers, goalCents, onGoalSaved, current
       <div className="min-w-0 flex-1 basis-48">
         <h3 className="font-semibold">{t('title')}</h3>
         <p className="text-sm text-muted-foreground">
-          {isUnreachable ? tEquilibrium('unreachable') : t('needsFixedCosts')}
+          {isUnreachable ? tEquilibrium('materialsTakeAll') : t('needsFixedCosts')}
         </p>
       </div>
-      {!isUnreachable && (
-        <Button asChild variant="outline" size="sm" className={TOUCH_BUTTON}>
-          <Link href="/fixed-costs">{t('addFixedCosts')}</Link>
-        </Button>
-      )}
+      <Button asChild variant="outline" size="sm" className={TOUCH_BUTTON}>
+        {isUnreachable
+          ? <Link href="/services">{tEquilibrium('reviewServices')}</Link>
+          : <Link href="/fixed-costs">{t('addFixedCosts')}</Link>}
+      </Button>
     </Card>
   )
 }

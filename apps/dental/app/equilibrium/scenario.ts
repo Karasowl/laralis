@@ -6,7 +6,7 @@ export interface Scenario {
   workDays: number
   variableCostPercentage: number
   safetyMarginPercentage: number
-  /** Goal typed by the clinic, zero when the target comes from the safety margin. */
+  /** Goal typed by the clinic. With zero the month is measured against the break-even point, plus the extra tried out. */
   manualTargetCents: number
 }
 
@@ -21,6 +21,9 @@ export type ScenarioField = keyof ScenarioForm
 
 /** noCosts: nothing to reach yet. unreachable: the variable cost takes all the income. */
 export type ScenarioStatus = 'noCosts' | 'unreachable' | 'reached' | 'pending'
+
+/** "$100" and "$65" read better in a sentence, and "$4.40" keeps its cents. */
+export const withoutZeroCents = (amount: string) => amount.replace(/[.,]00(?!\d)/, '')
 
 const round = (value: number) => Number((Number.isFinite(value) ? value : 0).toFixed(1))
 
@@ -64,13 +67,15 @@ export function evaluateScenario(
     : result.monthlyTargetCents <= 0
       ? 'noCosts'
       : revenueGapCents > 0 ? 'pending' : 'reached'
-  const targetSource = manualTargetCents <= 0
-    ? 'margin' as const
-    : manualTargetCents >= result.breakEvenRevenueCents ? 'goal' as const : 'goalBelowBreakEven' as const
+  const targetSource = manualTargetCents > 0
+    ? manualTargetCents >= result.breakEvenRevenueCents ? 'goal' as const : 'goalBelowBreakEven' as const
+    : result.safetyMarginCents > 0 ? 'margin' as const : 'breakEven' as const
 
   return {
     ...result,
     revenueGapCents,
+    /** What is missing to pay the costs of the month, whatever the goal is. */
+    breakEvenGapCents: Math.max(0, result.breakEvenRevenueCents - currentRevenueCents),
     /** Goes over 100 when the month collected more than the target. */
     progressPercentage: result.monthlyTargetCents > 0
       ? (currentRevenueCents / result.monthlyTargetCents) * 100

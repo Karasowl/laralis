@@ -834,10 +834,6 @@
   "patients": {
     "create_new_source": "New source"
   },
-  "equilibrium": {
-    "settings": "Settings",
-    "real_time": "Tiempo real"
-  },
   "dashboardComponents": {
     "marketingROI": {
       "help": {
