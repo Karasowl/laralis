@@ -7,7 +7,7 @@ import { RevenueChart, type ChartGranularity } from '../RevenueChart'
 import { labelPoints, skipEmptyStart } from './chart-points'
 import { PanelBlock } from './PanelBlock'
 import { CHART_HEIGHT, TWO_COLUMNS } from './PanelSkeletons'
-import type { PeriodRange } from './panel-period'
+import { untilToday, type PeriodRange } from './panel-period'
 import { ServiceBreakdownBlock } from './ServiceBreakdownBlock'
 import type { ServiceMetric } from './service-slices'
 import { usePanelQuery } from './use-panel-query'
@@ -29,7 +29,9 @@ export function OverviewCharts({
   clinicId, range, granularity, onGranularityChange, serviceMetric, onServiceMetricChange,
 }: OverviewChartsProps) {
   const locale = useLocale()
-  const query = `clinicId=${clinicId}&period=custom&date_from=${range.from}&date_to=${range.to}`
+  // The days to come have nothing yet, and drawn at zero they look like a business that fell
+  const shown = useMemo(() => untilToday(range), [range])
+  const query = `clinicId=${clinicId}&period=custom&date_from=${shown.from}&date_to=${shown.to}`
   // Another grouping redraws the same period, so the chart stays until the new points arrive
   const income = usePanelQuery<RevenueSeries>(
     `/api/dashboard/charts/revenue?${query}&granularity=${granularity}`,
@@ -41,11 +43,11 @@ export function OverviewCharts({
   if (!income.refreshing && drawn !== granularity) setDrawn(granularity)
 
   const points = useMemo(() => {
-    const labelled = labelPoints(income.data?.revenue ?? [], range, drawn, locale)
+    const labelled = labelPoints(income.data?.revenue ?? [], shown, drawn, locale)
     return range.allTime
       ? skipEmptyStart(labelled, (point) => point.revenue !== 0 || point.expenses !== 0)
       : labelled
-  }, [income.data, range, drawn, locale])
+  }, [income.data, range.allTime, shown, drawn, locale])
 
   return (
     <div className={TWO_COLUMNS}>
@@ -56,6 +58,7 @@ export function OverviewCharts({
             granularity={granularity}
             onGranularityChange={onGranularityChange}
             refreshing={income.refreshing}
+            untilToday={shown.to !== range.to}
           />
         )}
       </PanelBlock>

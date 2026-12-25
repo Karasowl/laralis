@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { DollarSign, Target, UserPlus, Users, type LucideIcon } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
+import { visitValueCents } from '@/lib/calc/visit-value'
 import { cn } from '@/lib/utils'
 import type { BreakEvenNumbers } from './panel/break-even'
 import { FitAmount } from './panel/FitAmount'
@@ -20,61 +20,42 @@ interface BusinessMetricsGridProps {
   /** Prices of the catalog, for the periods with few treatments. */
   servicePricesCents: number[]
   currentRevenueCents: number
-  /** The period ended before today. */
+  /** The period ended before today, so nobody else can come in it. */
   isFinished: boolean
-  /** The period begins after today, so there is no pace to judge. */
+  /** The period begins after today, so there is no pace to show. */
   isUpcoming?: boolean
+  /** The period is the month of the calendar that goes by. */
+  isMonth?: boolean
   /** Each day that each patient came. Missing when the person may not see the patients. */
   visits?: number
   patientsPerDay: number
   newPatientsPerDay: number
+  /** Missing when the person may not see the patients. */
+  newPatients?: number
 }
 
-type Tone = 'primary' | 'neutral' | 'success' | 'warning' | 'info'
-
-const TONES: Record<Tone, { icon: string; glow: string; border?: string; text: string }> = {
-  primary: { icon: 'bg-primary/10 text-primary dark:bg-primary/20', glow: 'bg-primary/10', text: 'text-muted-foreground' },
-  neutral: { icon: 'bg-muted text-foreground', glow: 'bg-secondary/10', text: 'text-muted-foreground' },
-  success: {
-    icon: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400',
-    glow: 'bg-emerald-500/10',
-    border: 'border-2 border-emerald-200 dark:border-emerald-900',
-    text: 'font-medium text-emerald-700 dark:text-emerald-400',
-  },
-  warning: {
-    icon: 'bg-amber-100 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400',
-    glow: 'bg-amber-500/10',
-    border: 'border-2 border-amber-200 dark:border-amber-900',
-    text: 'font-medium text-amber-700 dark:text-amber-400',
-  },
-  info: {
-    icon: 'bg-sky-100 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400',
-    glow: 'bg-sky-500/10',
-    text: 'text-muted-foreground',
-  },
+const TONES = {
+  primary: { icon: 'bg-primary/10 text-primary dark:bg-primary/20', glow: 'bg-primary/10' },
+  neutral: { icon: 'bg-muted text-foreground', glow: 'bg-secondary/10' },
+  info: { icon: 'bg-sky-100 text-sky-700 dark:bg-sky-950/30 dark:text-sky-400', glow: 'bg-sky-500/10' },
 }
 
-function BusinessMetric({ tone, icon: Icon, badge, label, help, value, perDay, note }: {
-  tone: Tone
+function BusinessMetric({ tone, icon: Icon, label, help, value, note }: {
+  tone: keyof typeof TONES
   icon: LucideIcon
-  badge?: string
   label: string
   help: FormulaHelpData
   value: string
-  perDay?: string
-  note: ReactNode
+  note?: ReactNode
 }) {
   const styles = TONES[tone]
 
   return (
-    <Card className={cn('relative overflow-hidden transition-all duration-200 hover:shadow-lg hover:scale-[1.01]', styles.border)}>
+    <Card className="relative overflow-hidden transition-all duration-200 hover:shadow-lg hover:scale-[1.01]">
       <div className={cn('absolute right-0 top-0 h-24 w-24 rounded-full blur-2xl', styles.glow)} aria-hidden="true" />
       <CardContent className="relative p-4 sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-2">
-          <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg', styles.icon)}>
-            <Icon className="h-5 w-5" aria-hidden="true" />
-          </div>
-          {badge && <Badge variant="outline" className={cn('tabular-nums', styles.text)}>{badge}</Badge>}
+        <div className={cn('mb-4 flex h-10 w-10 items-center justify-center rounded-lg', styles.icon)}>
+          <Icon className="h-5 w-5" aria-hidden="true" />
         </div>
         <div className="space-y-1">
           <div className="flex items-start justify-between gap-1.5 sm:justify-start sm:gap-1">
@@ -84,11 +65,9 @@ function BusinessMetric({ tone, icon: Icon, badge, label, help, value, perDay, n
             </HelpTip>
           </div>
           <p className="break-words text-lg font-bold tabular-nums sm:text-xl lg:text-2xl">
-            <FitAmount amount={value}>
-              {perDay && <span className="ml-1 text-xs font-normal text-muted-foreground sm:text-sm">/{perDay}</span>}
-            </FitAmount>
+            <FitAmount amount={value} />
           </p>
-          <p className={cn('text-[11px] sm:text-xs', styles.text)}>{note}</p>
+          {note && <p className="text-[11px] text-muted-foreground sm:text-xs">{note}</p>}
         </div>
       </CardContent>
     </Card>
@@ -104,9 +83,11 @@ export function BusinessMetricsGrid({
   currentRevenueCents,
   isFinished,
   isUpcoming = false,
+  isMonth = false,
   visits,
   patientsPerDay,
   newPatientsPerDay,
+  newPatients,
 }: BusinessMetricsGridProps) {
   const t = useTranslations('dashboardComponents.businessMetrics')
   const tCommon = useTranslations('common')
@@ -115,22 +96,23 @@ export function BusinessMetricsGrid({
   const { format } = usePanelCurrency()
   const { status, breakEvenCents, workDays, workedDays, remainingWorkDays } = costs
 
-  const plan = status !== 'ready' ? null : planPatients({
+  const visitCents = visitValueCents(billedRevenueCents, visits)
+  // A finished period has no visits left to ask for. What it was missing is in the card of the costs
+  const plan = status !== 'ready' || isFinished ? null : planPatients({
     breakEvenCents,
     currentRevenueCents,
-    averageTicketCents,
+    averageTicketCents: visitCents ?? averageTicketCents,
     completedTreatments,
     servicePricesCents,
     workDays,
     remainingWorkDays,
-    finished: isFinished,
+    finished: false,
   })
-  const pace = comparePatientPace({
-    visits,
-    workedDays,
-    neededPerDay: isUpcoming ? undefined : plan?.perDay,
-    isCovered: plan?.isCovered,
-  })
+  // The price of a treatment stands in for the visit when the visits are not known
+  const source = plan?.ticketSource === 'treatments' && visitCents !== null ? 'visits' : plan?.ticketSource ?? 'visits'
+
+  // How the month is going is said once, by the goal. Here only what happened
+  const pace = comparePatientPace({ visits, workedDays })
   // The explanation always gives the number on the card, over the whole period or per day worked
   const perWorkedDay = pace.perWorkedDay === null ? undefined : perDayText(pace.perWorkedDay)
   const isPerWorkedDay = perWorkedDay === perDayText(patientsPerDay)
@@ -139,12 +121,12 @@ export function BusinessMetricsGrid({
     ? status === 'unreachable' ? tEquilibrium('unreachable') : t('needsFixedCosts')
     : plan.isCovered
       ? t('breakEvenCovered')
-      : plan.ticketSource === 'treatments'
-        ? isFinished ? t('toCoverPeriod') : t('toReachBreakEven')
-        : t(`ticketFrom.${plan.ticketSource}`, { amount: format(plan.ticketCents) })
+      : source === 'services' || source === 'assumed'
+        ? t(`ticketFrom.${source}`, { amount: format(plan.ticketCents) })
+        : t(isMonth ? 'toReachBreakEven' : 'toReachBreakEvenInPeriod')
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 md:gap-6 xl:grid-cols-4">
+    <div className={cn('grid gap-3 sm:gap-4 md:gap-6', isFinished ? 'grid-cols-1 sm:grid-cols-3' : 'grid-cols-2 xl:grid-cols-4')}>
       <BusinessMetric
         tone="primary"
         icon={DollarSign}
@@ -158,32 +140,29 @@ export function BusinessMetricsGrid({
           explanation: t('tooltips.avgTicket.explanation'),
         }}
         value={format(averageTicketCents)}
-        note={t('perTreatment')}
       />
+      {!isFinished && (
+        <BusinessMetric
+          tone="neutral"
+          icon={Target}
+          label={t('patientsNeeded')}
+          help={{
+            formula: t('tooltips.patientsNeeded.formula'),
+            values: plan === null ? undefined : [
+              { label: t('tooltips.patientsNeeded.labels.breakEven'), amount: breakEvenCents },
+              { label: t('tooltips.patientsNeeded.labels.pending'), amount: plan.pendingCents },
+              { label: t('tooltips.patientsNeeded.labels.workDays'), amount: plan.days, isCount: true },
+              { label: t(`tooltips.patientsNeeded.ticketFrom.${source}`), amount: plan.ticketCents },
+            ],
+            explanation: t(`tooltips.patientsNeeded.whyFrom.${source}`),
+          }}
+          value={plan === null ? tCommon('notAvailable') : plan.perDay === 0 ? '0' : perDayText(plan.perDay)}
+          note={neededNote}
+        />
+      )}
       <BusinessMetric
-        tone="neutral"
-        icon={Target}
-        label={t('patientsNeeded')}
-        help={{
-          formula: isFinished ? t('tooltips.patientsNeeded.formulaFinished') : t('tooltips.patientsNeeded.formula'),
-          values: plan === null ? undefined : [
-            { label: t('tooltips.patientsNeeded.labels.breakEven'), amount: breakEvenCents },
-            ...(isFinished ? [] : [{ label: t('tooltips.patientsNeeded.labels.pending'), amount: plan.pendingCents }]),
-            { label: t('tooltips.patientsNeeded.labels.workDays'), amount: plan.days, isCount: true },
-            { label: t(`tooltips.patientsNeeded.ticketFrom.${plan.ticketSource}`), amount: plan.ticketCents },
-          ],
-          explanation: !plan || plan.ticketSource === 'treatments'
-            ? t('tooltips.patientsNeeded.explanation')
-            : t(`tooltips.patientsNeeded.whyFrom.${plan.ticketSource}`),
-        }}
-        value={plan === null ? tCommon('notAvailable') : plan.perDay === 0 ? '0' : perDayText(plan.perDay)}
-        perDay={plan === null ? undefined : t('workDay')}
-        note={neededNote}
-      />
-      <BusinessMetric
-        tone={pace.status === 'behind' ? 'warning' : pace.status === 'ontrack' ? 'success' : 'info'}
+        tone="info"
         icon={Users}
-        badge={pace.differencePercent ? `${pace.differencePercent > 0 ? '+' : ''}${pace.differencePercent}%` : undefined}
         label={t('currentPatients')}
         help={{
           formula: t(isPerWorkedDay ? 'tooltips.currentPatients.formulaWorked' : 'tooltips.currentPatients.formula'),
@@ -197,16 +176,9 @@ export function BusinessMetricsGrid({
           explanation: t('tooltips.currentPatients.explanation'),
         }}
         value={perDayText(patientsPerDay)}
-        perDay={t('day')}
-        note={isUpcoming ? tPanel('periodUpcoming') : (
-          <>
-            {perWorkedDay && !isPerWorkedDay && <span>{t('perWorkedDay', { value: perWorkedDay })}</span>}
-            {pace.status === 'ontrack' && <span className="block">{t('onTrack')}</span>}
-            {pace.status === 'behind' && (
-              <span className="block">{t('belowTarget', { diff: perDayText(-pace.difference) })}</span>
-            )}
-          </>
-        )}
+        note={isUpcoming
+          ? tPanel('periodUpcoming')
+          : perWorkedDay && !isPerWorkedDay && t('perWorkedDay', { value: perWorkedDay })}
       />
       <BusinessMetric
         tone="info"
@@ -217,8 +189,7 @@ export function BusinessMetricsGrid({
           explanation: t('tooltips.newPatients.explanation'),
         }}
         value={perDayText(newPatientsPerDay)}
-        perDay={t('day')}
-        note={t('newPatientsAcquired')}
+        note={newPatients !== undefined && t('newPatientsTotal', { count: newPatients })}
       />
     </div>
   )

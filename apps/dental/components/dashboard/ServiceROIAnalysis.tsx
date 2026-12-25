@@ -103,6 +103,7 @@ export function ServiceROIAnalysis({ data, children }: ServiceROIAnalysisProps) 
           label={t('summary.totalTreatments')}
         >
           <p className={value}>{totals.total_sales}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{t('summary.totalTreatmentsNote')}</p>
         </SummaryCard>
         <SummaryCard
           icon={TrendingUp}

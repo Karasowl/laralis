@@ -8,7 +8,9 @@ import { MIN_SALES_TO_CLASSIFY } from '@/lib/calc/service-roi'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { CATEGORY_STYLES, SERVICE_CATEGORIES, categoryOf } from './service-category'
 
-const TEXT_KEYS = { star: 'stars', gem: 'gems', volume: 'volume', review: 'review', few_sales: 'fewSales' } as const
+const TEXT_KEYS = {
+  star: 'stars', gem: 'gems', volume: 'volume', review: 'review', losing: 'losing', few_sales: 'fewSales',
+} as const
 
 /** Services in groups, by what each treatment leaves and how often it is done. */
 export function ServiceMatrix({ services }: { services: ServiceROI[] }) {
@@ -22,7 +24,8 @@ export function ServiceMatrix({ services }: { services: ServiceROI[] }) {
       case 'star':
       case 'few_sales': return `${count} • ${format(service.total_profit_cents)}`
       case 'gem': return `${each} • ${count}`
-      case 'volume': return `${count} • ${each}`
+      case 'volume':
+      case 'losing': return `${count} • ${each}`
       case 'review': return `${count} • ${service.roi_percentage === null
         ? t('noCostBasis')
         : t('roiValue', { value: formatPercent(service.roi_percentage) })}`

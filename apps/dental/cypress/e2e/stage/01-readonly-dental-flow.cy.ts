@@ -118,7 +118,7 @@ describe('Stage read-only dental data integrity flow from demo video', () => {
 
     cy.visit('/marketing')
     cy.assertAppShell()
-    cy.contains(/Marketing/i, { timeout: 30000 }).should('be.visible')
+    cy.contains(/Campañas|Campaigns/i, { timeout: 30000 }).should('be.visible')
     cy.contains(/Plataformas|Platforms/i, { timeout: 30000 }).should('be.visible')
     cy.contains(/Campañas|Campaigns/i, { timeout: 30000 }).should('be.visible')
     cy.contains(/Meta Ads|Google Ads|Instagram|Facebook|Campaña|Campaign/i, { timeout: 30000 })

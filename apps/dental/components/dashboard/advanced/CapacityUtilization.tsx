@@ -1,132 +1,77 @@
 'use client'
 
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
+import { Clock } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { Clock, TrendingUp, AlertCircle } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
+import { useCanDo } from '@/hooks/use-permissions'
 import type { OperationalMetrics } from '@/lib/analytics'
 import { formatDuration } from '../panel/period-text'
-import { BADGE_TONES } from '../panel/tones'
+import { TOUCH_BUTTON } from '../panel/touch'
 
-interface CapacityUtilizationProps {
-  metrics: OperationalMetrics
+/** The hours are set in a screen that not everybody can open. */
+function MissingSchedule() {
+  const t = useTranslations('dashboard.advanced')
+  const canOpenSchedule = useCanDo('settings.view')
+
+  return (
+    <div className="flex flex-col items-center gap-3 py-4 text-center">
+      <p className="text-sm text-muted-foreground">{t('set_working_hours')}</p>
+      {canOpenSchedule && (
+        <Button asChild variant="outline" size="sm" className={TOUCH_BUTTON}>
+          <Link href="/time">{t('open_schedule')}</Link>
+        </Button>
+      )}
+    </div>
+  )
 }
 
-export function CapacityUtilization({ metrics }: CapacityUtilizationProps) {
+/** How much of the time to see patients was used. It says it and does not judge it: how full is enough depends on each clinic. */
+export function CapacityUtilization({ metrics }: { metrics: OperationalMetrics }) {
   const t = useTranslations('dashboard.advanced')
 
-  const utilizationPercentage = metrics.capacity_utilization * 100
-  const theoreticalCapacity = metrics.available_minutes_per_day
-  const remainingMinutes = Math.max(0, theoreticalCapacity - metrics.average_minutes_per_day)
-  const hasHours = theoreticalCapacity > 0
+  const {
+    available_minutes_per_day: available,
+    average_minutes_per_day: used,
+    average_treatment_minutes: perTreatment,
+  } = metrics
+  const percentage = metrics.capacity_utilization * 100
+  const free = Math.max(0, available - used)
 
-  const potentialAdditionalPatients = metrics.average_treatment_minutes > 0
-    ? Math.floor(remainingMinutes / metrics.average_treatment_minutes)
-    : 0
-
-  const tone = utilizationPercentage >= 85 ? 'good' : utilizationPercentage >= 60 ? 'info' : 'warning'
+  const freeTime = () => {
+    if (free === 0) return t('no_free_time')
+    const time = formatDuration(free, true)
+    // Without treatments nobody knows how long one takes
+    return perTreatment > 0
+      ? t('free_time', { time, count: Math.floor(free / perTreatment) })
+      : t('free_time_only', { time })
+  }
 
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <CardTitle className="flex items-center gap-2 text-lg sm:text-2xl">
-              <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
-              {t('capacity_utilization_title')}
-            </CardTitle>
-            <CardDescription>{t('capacity_utilization_description')}</CardDescription>
-          </div>
-          {hasHours && <Badge variant="outline" className={BADGE_TONES[tone]}>{utilizationPercentage.toFixed(0)}%</Badge>}
-        </div>
+        <CardTitle className="flex items-center gap-2 text-lg sm:text-2xl">
+          <Clock className="h-5 w-5 shrink-0" aria-hidden="true" />
+          {t('capacity_utilization_title')}
+        </CardTitle>
+        <CardDescription>{t('capacity_utilization_description')}</CardDescription>
       </CardHeader>
-      {!hasHours ? (
-        <CardContent>
-          <p className="py-4 text-center text-sm text-muted-foreground">{t('set_working_hours')}</p>
-        </CardContent>
-      ) : (
-      <CardContent className="space-y-6">
-        {/* Main Progress */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
-            <span className="text-muted-foreground">{t('average_per_work_day')}</span>
-            <span className="font-medium tabular-nums">
-              {formatDuration(metrics.average_minutes_per_day)} / {formatDuration(theoreticalCapacity, true)} {t('available')}
-            </span>
-          </div>
-          <Progress value={utilizationPercentage} className="h-3" aria-hidden="true" />
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{t('utilized')}</span>
-            <span>{t('available_capacity')}</span>
-          </div>
-        </div>
-
-        {/* Breakdown */}
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 pt-4 border-t">
-          <div className="space-y-1">
-            <p className="text-xs sm:text-sm text-muted-foreground">{t('avg_minutes_per_day')}</p>
-            <p className="text-xl sm:text-2xl font-bold">{Math.round(metrics.average_minutes_per_day)}</p>
-            <p className="text-xs text-muted-foreground">{t('minutes')}</p>
-          </div>
-          <div className="space-y-1">
-            <p className="text-xs sm:text-sm text-muted-foreground">{t('remaining_capacity')}</p>
-            <p className="text-xl sm:text-2xl font-bold">{formatDuration(remainingMinutes)}</p>
-            <p className="text-xs text-muted-foreground">{t('per_day')}</p>
-          </div>
-        </div>
-
-        {/* Insights */}
-        <div className="space-y-3 pt-4 border-t">
-          <p className="text-sm font-medium">{t('insights')}</p>
-
-          {utilizationPercentage >= 85 ? (
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/20">
-              <TrendingUp className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm text-emerald-900 dark:text-emerald-100">
-                  <span className="font-medium">{t('excellent_utilization')}.</span>
-                  {' '}{t('excellent_utilization_desc')}
-                </p>
-              </div>
+      <CardContent>
+        {available === 0 ? <MissingSchedule /> : (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+              <p className="text-3xl font-bold tabular-nums">{percentage.toFixed(0)}%</p>
+              <p className="text-sm text-muted-foreground">
+                {t('time_used', { used: formatDuration(used, true), available: formatDuration(available, true) })}
+              </p>
             </div>
-          ) : utilizationPercentage >= 60 ? (
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/20">
-              <Clock className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm text-blue-900 dark:text-blue-100">
-                  <span className="font-medium">{t('good_balance')}.</span>
-                  {potentialAdditionalPatients > 0 && <span> {t('good_balance_desc', { patients: potentialAdditionalPatients })}</span>}
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/20">
-              <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 flex-shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm text-amber-900 dark:text-amber-100">
-                  <span className="font-medium">{t('low_capacity_alert')}.</span>
-                  {potentialAdditionalPatients > 0 && <span> {t('low_capacity_desc', { patients: potentialAdditionalPatients })}</span>}
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Recommendation */}
-        {utilizationPercentage < 85 && potentialAdditionalPatients > 0 && (
-          <div className="pt-4 border-t">
-            <p className="text-sm font-medium mb-2">{t('recommendation')}</p>
-            <p className="text-sm text-muted-foreground">
-              {t('capacity_recommendation', {
-                patients: potentialAdditionalPatients,
-                time: formatDuration(remainingMinutes, true)
-              })}
-            </p>
+            <Progress value={percentage} className="h-3" aria-hidden="true" />
+            <p className="font-medium">{freeTime()}</p>
           </div>
         )}
       </CardContent>
-      )}
     </Card>
   )
 }

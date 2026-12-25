@@ -32,26 +32,58 @@ const show = (
   />
 )
 
+const openHelp = async (label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: label }))
+  return within(await screen.findByRole('dialog', { name: label }))
+}
+
 describe('BusinessMetricsGrid', () => {
-  it('plans the patients that cover what is missing', () => {
-    show()
+  it('asks for the visits that cover what is missing, with what each visit leaves', () => {
+    // $40,000 are missing in 10 days. The 40 treatments of $500 were done in 20 visits of $1,000
+    show({}, 1, { averageTicketCents: 50_000, completedTreatments: 40, billedRevenueCents: 2_000_000, isMonth: true })
     expect(screen.getByText('4.0')).toBeTruthy()
     expect(screen.getByText('toReachBreakEven')).toBeTruthy()
-    expect(screen.getByText('belowTarget')).toBeTruthy()
   })
 
-  it('says that a finished period covered its costs instead of asking for more patients', () => {
-    show({ breakEvenCents: 3_000_000 }, 1, { isFinished: true, currentRevenueCents: 3_100_000 })
-    expect(screen.getByText('1.5')).toBeTruthy()
+  it('uses the price of each treatment for who can not see the visits', async () => {
+    show({}, 1, { averageTicketCents: 50_000, completedTreatments: 40, billedRevenueCents: 2_000_000, visits: undefined })
+    expect(screen.getByText('8.0')).toBeTruthy()
+    const help = await openHelp('patientsNeeded')
+    expect(help.getByText('tooltips.patientsNeeded.ticketFrom.treatments')).toBeTruthy()
+    expect(help.queryByText('tooltips.patientsNeeded.ticketFrom.visits')).toBeNull()
+  })
+
+  it('keeps the prices of the services while there are few treatments', () => {
+    show({}, 1, { completedTreatments: 9, billedRevenueCents: 900_000, servicePricesCents: [150_000, 250_000] })
+    expect(screen.getByText('2.0')).toBeTruthy()
+    expect(screen.getByText('ticketFrom.services')).toBeTruthy()
+  })
+
+  it('leaves the judgement of the month to the goal', () => {
+    // 1 visit a day out of the 4 that are needed
+    const { container } = show()
+    expect(container.textContent).not.toContain('%')
+    expect(container.innerHTML).not.toMatch(/amber|emerald/)
+  })
+
+  it('asks for nothing in a finished period, where nobody else can come', () => {
+    show({ breakEvenCents: 3_000_000 }, 1, { isFinished: true, currentRevenueCents: 1_000_000 })
+    expect(screen.queryByText('patientsNeeded')).toBeNull()
+    expect(screen.queryByText('toReachBreakEven')).toBeNull()
+    expect(screen.getByText('currentPatients')).toBeTruthy()
+    expect(screen.getByText('1.0')).toBeTruthy()
+  })
+
+  it('says that the costs are already paid', () => {
+    show({}, 1, { currentRevenueCents: 6_100_000 })
     expect(screen.getByText('breakEvenCovered')).toBeTruthy()
-    expect(screen.queryByText('belowTarget')).toBeNull()
+    expect(screen.getByText('0')).toBeTruthy()
   })
 
   it('compares nothing in a period that has not started', () => {
     show({ workedDays: 0 }, 0, { isUpcoming: true, currentRevenueCents: 0, visits: 0 })
     expect(screen.getByText('periodUpcoming')).toBeTruthy()
-    expect(screen.queryByText('belowTarget')).toBeNull()
-    expect(screen.queryByText('-100%')).toBeNull()
+    expect(screen.getByText('toReachBreakEvenInPeriod')).toBeTruthy()
   })
 
   it('asks for the costs only to a clinic that has not typed them', () => {
@@ -66,11 +98,6 @@ describe('BusinessMetricsGrid', () => {
   })
 
   // 20 visits in 10 days worked out of 20
-  const openHelp = async (label: string) => {
-    fireEvent.click(screen.getByRole('button', { name: label }))
-    return within(await screen.findByRole('dialog', { name: label }))
-  }
-
   it('explains a rate over the whole period with the days of the whole period', async () => {
     show()
     expect(screen.getByText('perWorkedDay')).toBeTruthy()
@@ -94,6 +121,14 @@ describe('BusinessMetricsGrid', () => {
     const help = await openHelp('currentPatients')
     const days = help.getByText('tooltips.currentPatients.labels.workedDays').closest('div')
     expect(days?.textContent).toContain('1')
+  })
+
+  it('says how many new patients there were, and only to who can see them', () => {
+    const { unmount } = show({}, 1, { newPatients: 5 })
+    expect(screen.getByText('newPatientsTotal')).toBeTruthy()
+    unmount()
+    show()
+    expect(screen.queryByText('newPatientsTotal')).toBeNull()
   })
 
   it('divides the new patients by the same days', async () => {

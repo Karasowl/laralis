@@ -39,7 +39,7 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
       note: [
         t(isUnregistered ? 'unregisteredNote' : 'otherExpensesNote', amounts),
         missingOutside > 0 && t('outsideNote', { amount: format(missingOutside) }),
-        missingOutside > bridge.unregistered_cents && t('offsetNote'),
+        isUnregistered && missingOutside > bridge.unregistered_cents && t('offsetNote'),
       ].filter(Boolean).join(' '),
     },
     { key: 'receivable', cents: -bridge.receivable_cents, note: t('receivableNote') },

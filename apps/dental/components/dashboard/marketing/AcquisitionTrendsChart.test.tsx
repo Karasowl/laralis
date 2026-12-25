@@ -27,7 +27,7 @@ const renderChart = (props: Partial<Parameters<typeof AcquisitionTrendsChart>[0]
     <AcquisitionTrendsChart view={firstDaysOfMay([1, 0, 2, 1, 0])} growth={null} {...props} />
   </NextIntlClientProvider>
 )
-const growthTile = () => screen.getByText('Tasa de crecimiento', { selector: 'dt' }).parentElement!.textContent
+const growthTile = () => screen.getByText('Contra las fechas anteriores', { selector: 'dt' }).parentElement!.textContent
 
 describe('AcquisitionTrendsChart', () => {
   it('says what the dashed line of the average is', () => {
@@ -49,17 +49,17 @@ describe('AcquisitionTrendsChart', () => {
     const visits = [...repeat('2026-04-02', 4), ...repeat('2026-04-20', 5), ...repeat('2026-05-03', 6)]
     const { unmount } = renderChart({ growth: newPatientGrowth(visits, may, '2026-05-05'), isOpen: true })
     expect(growthTile()).toContain('+50.0%hasta hoy vs 1–5 abr')
-    expect(screen.getByText('Crecimiento fuerte')).toBeTruthy()
+    expect(screen.getByText('Llegaron 50% más pacientes nuevos que en las fechas anteriores.')).toBeTruthy()
     unmount()
 
     renderChart({ growth: newPatientGrowth(visits, may, '2026-06-10') })
     expect(growthTile()).toContain('-33.3%vs 1–30 abr')
-    expect(screen.getByText('En declive')).toBeTruthy()
+    expect(screen.getByText('Llegaron menos pacientes nuevos que en las fechas anteriores.')).toBeTruthy()
   })
 
-  it('gives no growth without a period before, nor calls it stable', () => {
+  it('gives no growth without a period before, nor says if they go up', () => {
     renderChart({ growth: null })
     expect(growthTile()).toMatch(/N\/D$/)
-    expect(screen.queryByText('Estable')).toBeNull()
+    expect(screen.queryByText(/^Llegaron/)).toBeNull()
   })
 })

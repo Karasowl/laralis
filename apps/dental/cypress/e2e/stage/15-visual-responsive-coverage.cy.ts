@@ -158,7 +158,7 @@ describe('Stage visual responsive coverage', () => {
     openDashboardTab(/Resumen|Overview/i)
     assertCharts('dashboard overview', 1)
 
-    openDashboardTab(/Marketing|Mercadotecnia/i)
+    openDashboardTab(/Publicidad|Advertising/i)
     assertCharts('dashboard marketing', 1)
   })
 

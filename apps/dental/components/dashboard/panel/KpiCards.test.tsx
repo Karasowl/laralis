@@ -12,9 +12,9 @@ vi.unmock('next-intl')
 const answer = <T,>(data: T | null, state: Partial<PanelQuery<T>> = {}): PanelQuery<T> => ({
   data, failed: false, loading: false, refreshing: false, retry: vi.fn(), refresh: async () => true, ...state,
 })
-const numbers = (treatments: number | null, state = {}) => ({
+const numbers = (completed: number | null, state = {}, pending = 0) => ({
   revenue: answer(null), expenses: answer(null), patients: answer(null),
-  treatments: answer(treatments === null ? null : { treatments: { total: treatments, completed: treatments } }, state),
+  treatments: answer(completed === null ? null : { treatments: { total: completed + pending, completed, pending } }, state),
 }) as unknown as PeriodNumbers
 
 const month = { from: '2026-12-01', to: '2026-12-31' }
@@ -37,9 +37,22 @@ describe('KpiCards', () => {
     previous: { from: '2026-11-01', to: '2026-11-24' },
   }
 
+  it('counts what was done, and says apart what is booked or was not closed', () => {
+    show(half, numbers(22, {}, 3), numbers(11, {}, 40), numbers(22, {}, 5))
+    expect(screen.getByText('Tratamientos hechos')).toBeTruthy()
+    expect(screen.getByText('22')).toBeTruthy()
+    expect(screen.getByText('5 más agendados o sin cerrar')).toBeTruthy()
+    // 22 against 11: the 40 that were never closed are not in the change
+    expect(screen.getByText('+100.0%')).toBeTruthy()
+  })
+
+  it('does not speak of open ones when there are none', () => {
+    show(null, numbers(null), numbers(null), numbers(22))
+    expect(screen.queryByText(/sin cerrar/)).toBeNull()
+  })
+
   it('compares the days gone by, and says with which ones', () => {
     show(half, numbers(22), numbers(11))
-    // The two booked for the coming days are in the total, not in the change
     expect(screen.getByText('24')).toBeTruthy()
     expect(screen.getByText('+100.0%')).toBeTruthy()
     expect(screen.getByText(/^hasta hoy vs 1.24 nov$/)).toBeTruthy()

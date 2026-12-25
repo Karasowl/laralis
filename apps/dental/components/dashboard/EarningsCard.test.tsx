@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProfitAnalysisData } from '@/hooks/use-profit-analysis'
 import { EarningsCard } from './EarningsCard'
 
@@ -16,6 +16,9 @@ const answer = (changes: object = {}) => ({
 
 const show = (data: ProfitAnalysisData, canOpen = { treatments: true, expenses: true }) =>
   render(<EarningsCard data={data} range={range} canOpen={canOpen} />)
+
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T18:00:00Z') }) })
+afterEach(() => { vi.useRealTimers() })
 
 describe('EarningsCard', () => {
   it('gives one number and nothing else when it is complete', () => {
@@ -38,6 +41,15 @@ describe('EarningsCard', () => {
       .toBe('/treatments?status=pending&from=2026-10-01&to=2026-10-31')
     expect(screen.getByRole('link', { name: 'missing.outside.action' }).getAttribute('href'))
       .toBe('/expenses?from=2026-10-01&to=2026-10-31')
+  })
+
+  it('opens only the appointments that went by, the same ones that it counts', () => {
+    // 9 at night in Mexico City on 15 October: at UTC it is already the 16th
+    vi.setSystemTime(new Date('2026-10-16T03:00:00Z'))
+    show(answer({ open_appointments: { count: 2, collected_cents: 0 } }))
+
+    expect(screen.getByRole('link', { name: 'missing.open.action' }).getAttribute('href'))
+      .toBe('/treatments?status=pending&from=2026-10-01&to=2026-10-14')
   })
 
   it('asks to close appointments without money, and does not repeat the same number', () => {

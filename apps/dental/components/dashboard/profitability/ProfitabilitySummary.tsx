@@ -107,7 +107,7 @@ export function ProfitabilitySummary({ services, loading }: ProfitabilitySummary
         </CardContent>
       </Card>
 
-      {/* Average ROI */}
+      {/* Profit over the cost */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
@@ -125,7 +125,7 @@ export function ProfitabilitySummary({ services, loading }: ProfitabilitySummary
         </CardContent>
       </Card>
 
-      {/* Star Service */}
+      {/* The one that leaves the most per hour */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
           <CardTitle className="text-sm font-medium">
@@ -141,8 +141,8 @@ export function ProfitabilitySummary({ services, loading }: ProfitabilitySummary
             <p className="text-xs text-muted-foreground">
               {formatCurrency(starService.profit_per_hour_cents)}{t('perHour')}
             </p>
-            <Badge variant="secondary" className="text-[10px] sm:text-xs whitespace-nowrap">
-              ROI {starService.roi_percentage.toFixed(0)}%
+            <Badge variant="secondary" className="text-[10px] sm:text-xs">
+              {t('average_roi')}: {starService.roi_percentage.toFixed(0)}%
             </Badge>
           </div>
         </CardContent>
@@ -166,9 +166,9 @@ export function ProfitabilitySummary({ services, loading }: ProfitabilitySummary
             </p>
             <Badge
               variant={highestCostService.roi_percentage < 100 ? "destructive" : "secondary"}
-              className="text-[10px] sm:text-xs whitespace-nowrap"
+              className="text-[10px] sm:text-xs"
             >
-              ROI {highestCostService.roi_percentage.toFixed(0)}%
+              {t('average_roi')}: {highestCostService.roi_percentage.toFixed(0)}%
             </Badge>
           </div>
         </CardContent>

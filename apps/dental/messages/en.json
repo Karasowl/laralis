@@ -216,7 +216,7 @@
     "fixedCosts": "Fixed Costs",
     "tariffs": "Tariffs",
     "time": "Time",
-    "marketing": "Marketing",
+    "marketing": "Campaigns",
     "clinics": "Clinics",
     "workspaces": "Workspaces",
     "setup": "Initial Setup",
@@ -775,8 +775,8 @@
     "latest_clinic_actions": "Latest clinic actions",
     "profitability": {
       "average_margin": "Average Margin",
-      "average_roi": "Average ROI",
-      "star_service": "Star Service",
+      "average_roi": "Profit over the cost",
+      "star_service": "The one that leaves the most per hour",
       "highest_cost": "Highest Cost",
       "last_30_days": "Last 30 days",
       "no_data": "No profitability data available",
@@ -795,69 +795,32 @@
       "select_service_b": "Select service B",
       "profit_margin": "Profit Margin",
       "frequency": "Frequency",
-      "total_revenue": "Billed",
+      "total_revenue": "Price of the completed treatments",
       "profit_per_hour": "Profit/hour",
       "avg_profit_per_sale": "Avg profit",
-      "has_better_roi": "has better ROI",
+      "has_better_roi": "leaves more for every $1 it costs",
       "select_both_services_to_compare": "Select both services to see comparison"
     },
     "advanced": {
       "patient_analysis": "Patient Analysis",
       "patient_analysis_description": "Metrics calculated within the selected period",
-      "period_metric": "Period metric",
       "lifetime_value": "Average income per patient",
       "average_per_patient": "Among patients seen in the period",
       "ltv_insight": "It is the income of the period divided by the patients seen. Each one paid {value} on average.",
-      "retention_rate": "Repeat treatment rate",
-      "patients_returning": "Patients with more than one treatment in the period",
-      "churn_rate": "No repeat treatment in the period",
-      "repeat_rate_explanation": "Shows the share of patients seen who had more than one completed treatment within the selected period.",
-      "retention_excellent": "Excellent retention",
-      "retention_excellent_desc": "Over 70% of your patients return. Keep it up!",
-      "retention_good": "Good retention",
-      "retention_good_desc": "Consider implementing a follow-up program to increase retention",
-      "retention_low": "Low retention",
-      "retention_low_desc": "Implement urgent follow-up program and analyze causes of churn",
-      "acquisition_rate": "Patients acquired",
+      "retention_rate": "Patients with more than one treatment",
+      "repeat_rate_explanation": "They may be two on the same day. To know who comes back, choose several months.",
+      "acquisition_rate": "New patients",
       "new_patients_monthly": "Their first completed treatment was in the period",
       "per_month": "in the period",
       "acquisition_period_explanation": "Counts each person on the day of their first completed treatment. Whoever booked and never came does not count.",
-      "acquisition_strong": "Strong acquisition",
-      "acquisition_strong_desc": "Excellent flow of new patients",
-      "acquisition_moderate": "Moderate acquisition",
-      "acquisition_moderate_desc": "Consider investing more in marketing to increase acquisition",
-      "acquisition_low": "Low acquisition",
-      "acquisition_low_desc": "You need more aggressive marketing strategies",
-      "recommended_actions": "Recommended Actions",
-      "action_retention": "Implement post-treatment follow-up program",
-      "action_acquisition": "Increase marketing and acquisition investment",
-      "capacity_utilization_title": "Capacity Utilization",
-      "capacity_utilization_description": "Time in treatments against the productive hours of your schedule",
-      "high_utilization": "High utilization",
-      "optimal": "Optimal",
-      "low_utilization": "Low utilization",
-      "hours_worked": "Hours worked per day",
-      "available": "productive",
-      "utilized": "Utilized",
-      "available_capacity": "Available capacity",
-      "avg_minutes_per_day": "Avg minutes/day",
-      "minutes": "minutes",
-      "remaining_capacity": "Remaining capacity",
-      "per_day": "per day",
-      "insights": "What it means",
-      "excellent_utilization": "Excellent utilization",
-      "excellent_utilization_desc": "You're making the most of your available time",
-      "good_balance": "Good balance",
-      "good_balance_desc": "You could see about {patients, plural, one {# more patient} other {# more patients}} per day",
-      "low_capacity_alert": "Low utilization",
-      "low_capacity_desc": "You could see about {patients, plural, one {# more patient} other {# more patients}} per day. Consider increasing marketing",
-      "recommendation": "Recommendation",
-      "capacity_recommendation": "With {time} free per day you could see {patients, plural, one {# more patient} other {# more patients}}",
-      "excellent": "Excellent",
-      "good": "Good",
-      "needs_improvement": "Needs improvement",
-      "average_per_work_day": "Average per work day of the period",
-      "set_working_hours": "Set the clinic working hours to measure its capacity"
+      "capacity_utilization_title": "How full is your schedule?",
+      "capacity_utilization_description": "It compares the time in treatments with the hours you can see patients, based on your schedule.",
+      "set_working_hours": "Tell us how many days and hours you open to know how full your schedule is.",
+      "time_used": "{used} of {available} per work day",
+      "free_time": "You have {time} free per day. {count, plural, =0 {No other treatment fits.} one {# more treatment fits.} other {# more treatments fit.}}",
+      "free_time_only": "You have {time} free per day.",
+      "no_free_time": "You have no free time left in the day.",
+      "open_schedule": "Set up my schedule"
     },
     "predictions": {
       "title": "Revenue Predictions",
@@ -882,7 +845,7 @@
       "cac_tooltip": "It is everything you spent on advertising divided by all the new patients, whether they came through an ad or not. A person counts as new on the day of their first completed treatment.",
       "ltv": "What a patient pays in total",
       "ltv_description": "On average, since they came to the clinic",
-      "ltv_tooltip": "It is what each patient has been charged on average for their treatments since they came, even if they still owe a part. It uses their whole history, so it does not change with the dates you choose.",
+      "ltv_tooltip": "It is what each patient has paid on average since they came. What they still owe does not count. It uses their whole history, so it does not change with the dates you choose.",
       "ltv_cac_ratio": "What they pay against what it cost to bring them",
       "ratio_tooltip": "It compares what a patient pays in total with what it cost you to get them, before taking out what it costs to treat them. If it says 3 times, for every $1 you spent to bring them they pay you three.",
       "conversion_rate": "Interested people who came",
@@ -892,30 +855,20 @@
       "good": "Good",
       "acceptable": "Acceptable",
       "critical": "Critical",
-      "high": "High",
       "average": "Average",
-      "low": "Low",
       "ratio_excellent_desc": "Each patient pays 3 times or more what it cost to bring them",
       "ratio_good_desc": "Each patient pays between 2 and 3 times what it cost to bring them",
       "ratio_acceptable_desc": "Each patient pays between 1 and 2 times what it cost to bring them",
       "ratio_critical_desc": "Each patient pays less than what it cost to bring them",
-      "acquisition_trends": "Acquisition Trends",
+      "acquisition_trends": "New patients: are they going up?",
       "acquisition_trends_description": "New patients and projections",
       "no_data": "No data available",
       "actual_patients": "Actual patients",
       "projection": "Projection",
-      "growth_rate": "Growth rate",
+      "growth_rate": "Against the previous dates",
       "avg_monthly": "Avg monthly",
       "last_month": "Last month",
-      "strong_growth": "Strong growth",
-      "moderate_growth": "Moderate growth",
-      "stable": "Stable",
-      "declining": "Declining",
-      "excellent_acquisition": "Excellent acquisition",
-      "excellent_acquisition_desc": "Growing {rate}% - maintain your current strategy",
-      "declining_acquisition": "Declining acquisition",
-      "declining_acquisition_desc": "Review your marketing strategy and optimize channels",
-      "channel_roi": "Return of each campaign (ROI)",
+      "channel_roi": "Return of each campaign",
       "channel_roi_description": "How much came back on top of every $100 you spent. Above 0% you got back what you spent.",
       "no_channel_data": "No marketing channel data",
       "no_campaigns_message": "You don't have any marketing campaigns yet",
@@ -1028,7 +981,9 @@
       "cac_result_same": "In this period each new patient cost you {cost}, almost the same as your average of {average}.",
       "cac_result_pricier": "In this period each new patient cost you {cost}, {percent} more than your average of {average}.",
       "cac_result_alone": "In this period each new patient cost you {cost}.",
-      "cac_no_history": "It is not compared with your average, because these dates include months with no advertising recorded, or there are very few new patients before them."
+      "cac_no_history": "It is not compared with your average, because these dates include months with no advertising recorded, or there are very few new patients before them.",
+      "more_new_patients": "{rate}% more new patients came than in the previous dates.",
+      "fewer_new_patients": "Fewer new patients came than in the previous dates."
     },
     "quick_actions": "Quick actions",
     "common_tasks": "Common tasks",
@@ -1053,22 +1008,22 @@
     "chart_expenses": "Expenses",
     "insufficient_data": "Insufficient data to compare",
     "plannedVsActual": {
-      "title": "Planned vs Actual",
-      "subtitle": "Fixed costs without depreciation or equipment purchases: budget vs actual expenses",
-      "planned": "{months, plural, =0 {Plan for these dates} one {Plan of the whole month} other {Plan of the # whole months}}",
-      "actual": "Fixed costs recorded",
-      "variance": "Variance",
-      "overBudget": "Fixed costs above the plan",
-      "underBudget": "Fixed costs below the plan",
-      "onTrack": "On track with planned",
-      "varianceByCategory": "Variance by category",
-      "noData": "No planned costs or actual expenses data to compare",
-      "noReference": "No budget",
+      "title": "Fixed expenses against the plan",
+      "subtitle": "It compares what you set up in Fixed costs with what you recorded in Expenses.",
+      "planned": "{months, plural, =0 {Planned for these dates} one {Planned for the whole month} other {Planned for the # whole months}}",
+      "actual": "Fixed expenses you recorded",
+      "variance": "Difference",
+      "overBudget": "You recorded {amount} more than planned.",
+      "underBudget": "You recorded {amount} less than you expected.",
+      "onTrack": "Exactly as planned",
+      "varianceByCategory": "Difference by category",
+      "noData": "There are no planned fixed costs or recorded fixed expenses in these dates yet",
+      "noReference": "Not in Fixed costs",
       "categories": {
         "payroll": "Payroll",
         "rent": "Rent",
         "marketing": "Marketing",
-        "utilities": "Utilities",
+        "utilities": "Electricity, water and internet",
         "maintenance": "Maintenance",
         "cleaning": "Cleaning",
         "supplies": "Supplies",
@@ -1077,13 +1032,15 @@
         "none": "No category",
         "uncategorized": "Uncategorized"
       },
-      "overBudgetHint": "You recorded {amount} more than planned in fixed costs. Check that your prices cover them.",
-      "underBudgetHint": "You recorded {amount} less than planned in fixed costs. If an expense is missing, the real profit looks higher than it is.",
-      "periodOpen": "The period is still open",
-      "periodOpenHint": "{amount} left from the plan",
+      "overBudgetHint": "Check that your prices cover that expense.",
+      "underBudgetHint": "Is there a payment missing?",
+      "periodOpen": "These dates are not over yet",
+      "periodOpenHint": "You have not recorded {amount} of the plan yet. It is not money left over.",
       "partialMonth": "These dates do not cover whole months",
       "partialMonthHint": "Rent and salaries are paid by the month. Choose the whole month to know if you spent more or less than planned.",
-      "otherCategories": "{count, plural, one {Another category} other {# other categories}}"
+      "otherCategories": "{count, plural, one {Another category} other {# other categories}}",
+      "plannedNote": "without the wear of your equipment",
+      "seeExpenses": "See the expenses of these dates"
     },
     "metricTooltips": {
       "grossProfit": {
@@ -2337,8 +2294,8 @@
       }
     },
     "marketing": {
-      "title": "Marketing",
-      "subtitle": "Where your patients come from: platforms and their campaigns",
+      "title": "Campaigns",
+      "subtitle": "Your campaigns and the platforms where you advertise",
       "platformsTitle": "Platforms",
       "platformName": "Platform name",
       "platformNamePlaceholder": "e.g., Meta Ads",
@@ -2346,7 +2303,6 @@
       "activate": "Activate",
       "deactivate": "Deactivate",
       "campaignsTitle": "Campaigns",
-      "selectPlatform": "Choose a platform",
       "campaignName": "Campaign name",
       "campaignNamePlaceholder": "e.g., February Promos",
       "addCampaign": "Add campaign",
@@ -2367,33 +2323,31 @@
       "noPlatforms": "No platforms yet",
       "noPlatformsDescription": "Add the first one",
       "addFirstPlatform": "Add First Platform",
-      "noCampaigns": "No campaigns here yet",
-      "noCampaignsDescription": "Add the first one of this platform",
+      "noCampaigns": "No campaigns yet",
+      "noCampaignsDescription": "Add the first one and say on which platform you advertise.",
       "addFirstCampaign": "Add First Campaign",
       "editPlatform": "Edit platform",
       "editCampaign": "Edit campaign",
-      "selectPlatformDescription": "Its campaigns will appear here",
       "activeCampaigns": "active campaigns",
       "platform": "platform",
       "campaign": "campaign",
       "filters": {
         "status": "Status",
         "dateRange": "Start Date",
-        "patientsRange": "Patients"
+        "patientsRange": "Patients",
+        "platform": "Platform"
       },
       "search_campaign": "Search campaign...",
       "no_campaigns_found": "No campaigns found",
       "search_platform": "Search platform...",
       "no_platforms_found": "No platforms found",
-      "pageTitle": "Marketing",
+      "pageTitle": "Campaigns",
       "nameRequired": "Write a name.",
       "optionsFor": "Options for {name}",
       "patientsTitle": "Patients",
       "patientsCount": "{count, plural, =0 {No patients} one {# patient} other {# patients}}",
-      "platformSummary": "{platform}: {count, plural, =0 {no active campaigns} one {# active campaign} other {# active campaigns}}",
       "campaignsCount": "campaigns",
       "noCampaignsMatch": "No campaign matches what you are looking for",
-      "allPlatforms": "All platforms",
       "retry": "Try again",
       "saved": "Changes saved",
       "platformCreated": "Platform added",
@@ -2408,14 +2362,18 @@
       "deletePlatformWarning": "This cannot be undone. It is only deleted when it has no campaigns or patients.",
       "deleteCampaignWarning": "This cannot be undone. Its expenses are kept, but they will no longer say which campaign they were for. If you only want to stop using it, archive it.",
       "errors": {
-        "load": "Your marketing could not be loaded.",
+        "load": "Your campaigns could not be loaded.",
         "failed": "It was not saved. Try again.",
         "notAllowed": "You are not allowed to do this.",
         "campaignHasPatients": "{count, plural, one {One patient came} other {# patients came}} from this campaign, so it cannot be deleted. Archive it.",
         "platformHasCampaigns": "It cannot be deleted: it has {count, plural, one {# campaign} other {# campaigns}}. Delete them first.",
         "platformHasPatients": "It cannot be deleted: {count, plural, one {one patient} other {# patients}} came from it.",
         "nameTaken": "There is already another one with that name."
-      }
+      },
+      "campaignsSummary": "{count, plural, =0 {None active} one {# active} other {# active}}",
+      "campaignPlatform": "On which platform do you advertise?",
+      "platformRequired": "Choose a platform.",
+      "noCampaignsNoPlatform": "First add the platform where you advertise."
     },
     "calendar": {
       "cardTitle": "Google Calendar",
@@ -3708,7 +3666,7 @@
       "overview": "Overview",
       "profitability": "Profitability",
       "patientsCapacity": "Patients & Capacity",
-      "marketing": "Marketing"
+      "marketing": "Advertising"
     },
     "overview": {
       "predictions": {
@@ -3741,51 +3699,6 @@
         "title": "Services to Watch",
         "subtitle": "Declining performance detected",
         "message": "Review pricing, promotion, or patient experience to recover momentum."
-      }
-    },
-    "advanced": {
-      "noData": "No advanced insights available yet",
-      "confidence": {
-        "high": "High confidence",
-        "medium": "Medium confidence",
-        "low": "Low confidence"
-      },
-      "revenuePredictions": {
-        "title": "Forecast scenarios",
-        "nextMonth": "Next month",
-        "nextQuarter": "Next quarter",
-        "yearEnd": "Year end",
-        "range": "Expected range",
-        "insufficientData": "No forecast is shown. {months, plural, =0 {There are no complete months with income} one {There is # complete month with income} other {There are # complete months with income}} and at least 3 are required."
-      },
-      "services": {
-        "mostProfitable": "Most profitable services",
-        "serviceId": "Service {id}",
-        "treatments": "treatments",
-        "growthOpportunities": "Services that earn the most per treatment",
-        "highPotential": "High potential",
-        "potential": "Average profit per treatment",
-        "noCostBasis": "No cost basis"
-      },
-      "patients": {
-        "title": "Patient insights",
-        "lifetimeValue": "Lifetime value",
-        "retentionRate": "Retention rate",
-        "newPerMonth": "New patients per month",
-        "capacityUtilization": "Capacity utilization"
-      },
-      "alerts": {
-        "decliningServices": "Declining services",
-        "requiresAttention": "Needs attention",
-        "monthlyDecline": "Monthly decline",
-        "periodDecline": "Change between the two halves of the period"
-      },
-      "kpis": {
-        "title": "Key performance indicators",
-        "avgTreatmentValue": "Average treatment value",
-        "avgMargin": "Average margin",
-        "patientsPerDay": "Patients per day",
-        "treatmentsLast30": "Treatments in the last 30 days"
       }
     },
     "marketing": {
@@ -4814,84 +4727,65 @@
       "addFixedCosts": "Add fixed costs"
     },
     "businessMetrics": {
-      "avgTicket": "Average Ticket",
-      "perTreatment": "per treatment",
-      "patientsNeeded": "Patients Needed",
-      "day": "day",
-      "toReachBreakEven": "to reach break-even",
-      "currentPatients": "Patients Seen",
-      "onTrack": "✓ On track",
-      "belowTarget": "{diff} patients per day below what you need",
-      "newPatients": "New Patients",
-      "newPatientsAcquired": "acquired this period",
-      "netProfit": "Net Profit",
-      "netProfit_negative_tooltip": "Your expenses exceed your income. Review your fixed costs or consider increasing prices.",
-      "profitable": "Profitable",
-      "breakEven": "Break Even",
-      "losses": "Losses",
+      "avgTicket": "Average price per treatment",
+      "patientsNeeded": "Visits you need per day",
+      "toReachBreakEven": "so you do not lose money this month",
+      "currentPatients": "Visits per day",
+      "newPatients": "New patients per day",
       "tooltips": {
         "avgTicket": {
-          "formula": "Billed ÷ Completed treatments",
-          "explanation": "The average income you generate per treatment performed. A higher ticket indicates higher-value services.",
+          "formula": "Price of the completed treatments ÷ how many you did",
+          "explanation": "What each treatment you do is worth on average. It also counts what they still owe you.",
           "labels": {
-            "billed": "Billed",
+            "billed": "Price of the completed treatments",
             "treatments": "Completed treatments"
           }
         },
         "patientsNeeded": {
-          "formula": "What is missing to break even ÷ Work days left ÷ Average ticket",
-          "explanation": "How many patients you need to see daily to cover all your fixed and variable costs.",
-          "formulaFinished": "Break-even point ÷ Work days in the period ÷ Average ticket",
+          "formula": "What is missing ÷ work days left ÷ what each visit leaves",
           "labels": {
-            "breakEven": "Break-even point",
+            "breakEven": "What you need to collect so you do not lose money",
             "pending": "What is missing",
-            "workDays": "Work days"
+            "workDays": "Work days left"
           },
           "ticketFrom": {
-            "treatments": "Average ticket",
+            "treatments": "Average price per treatment",
             "services": "Average price of your services",
-            "assumed": "Reference price"
+            "assumed": "Example price",
+            "visits": "What each visit leaves"
           },
           "whyFrom": {
-            "services": "This period has fewer than 10 completed treatments, so the calculation uses the average price of your services. From the tenth on it uses your average ticket.",
-            "assumed": "This period has no completed treatments and your services have no price, so the calculation uses a reference price."
+            "services": "There are fewer than 10 completed treatments in these dates, so we use the average price of your services. From the tenth on we use what each visit leaves.",
+            "assumed": "There are no completed treatments in these dates and your services have no price, so we use an example price.",
+            "visits": "How many visits you need each day to pay all your costs. What each visit leaves is the price of what you did divided by the visits you had.",
+            "treatments": "How many visits you need each day to pay all your costs, if you do one treatment in each."
           }
         },
         "currentPatients": {
-          "formula": "Visits of the period ÷ Work days so far",
-          "explanation": "How many patients you see per day. It counts every visit: whoever came on 5 days counts 5 times, and two treatments on the same day are one visit.",
+          "formula": "Visits ÷ work days so far",
+          "explanation": "How many visits you have each day. Whoever came on 5 days counts 5 times, and two treatments on the same day are one visit.",
           "labels": {
             "visits": "Visits",
             "workedDays": "Days worked",
-            "workDays": "Work days in the period"
+            "workDays": "Work days in these dates"
           },
-          "formulaWorked": "Visits of the period ÷ Days worked"
+          "formulaWorked": "Visits ÷ days worked"
         },
         "newPatients": {
-          "formula": "New patients of the period ÷ Work days so far",
+          "formula": "New patients ÷ work days so far",
           "explanation": "How many new patients come per day. A person is new on the day of their first completed treatment. Whoever booked and never came does not count.",
-          "formulaWorked": "New patients of the period ÷ Days worked"
-        },
-        "netProfit": {
-          "formula": "Total Revenue - Fixed Costs - Variable Costs - Expenses",
-          "explanation": "Your real profit after deducting all costs. If negative, you're losing money.",
-          "labels": {
-            "revenue": "Revenue",
-            "fixedCosts": "Fixed Costs",
-            "variableCosts": "Variable Costs",
-            "expenses": "Expenses"
-          }
+          "formulaWorked": "New patients ÷ days worked"
         }
       },
       "needsFixedCosts": "Add your fixed costs to calculate it",
-      "breakEvenCovered": "Break-even point already covered",
-      "toCoverPeriod": "to cover the break-even point of the period",
-      "workDay": "work day",
+      "breakEvenCovered": "You already collected what you need so you do not lose money",
       "perWorkedDay": "{value} per day worked",
       "ticketFrom": {
-        "services": "At your average price of {amount}",
-        "assumed": "Assuming {amount} per treatment"
-      }
+        "services": "so you do not lose money, if each visit leaves {amount}, the average price of your services",
+        "assumed": "so you do not lose money, if each visit left {amount}"
+      },
+      "toReachBreakEvenInPeriod": "so you do not lose money in these dates",
+      "newPatientsTotal": "{count} in total in these dates"
     },
     "recentActivity": {
       "title": "Recent Activity",
@@ -4967,7 +4861,7 @@
       "noDataHint": "Register expenses with 'Marketing' or 'Advertising' category to see ROI analysis",
       "totalInvestment": "You spent on advertising",
       "totalRevenue": "Paid by the patients it brought",
-      "totalROI": "Total return (ROI)",
+      "totalROI": "Total return",
       "paidCampaignsOnly": "It only counts the campaigns you spent money on: they cost {investment} and their patients paid {revenue}",
       "noInvestmentBasis": "No linked spending",
       "withoutCampaign": "No campaign",
@@ -4996,7 +4890,7 @@
         "investment": "You spent",
         "revenue": "They paid",
         "patients": "New patients",
-        "roi": "Return (ROI)",
+        "roi": "Return",
         "status": "Status"
       },
       "help": {
@@ -5058,98 +4952,88 @@
       "description": "Analysis based on real completed treatment data",
       "noData": "No completed treatments to analyze",
       "noDataHint": "Complete some treatments to see profitability analysis",
-      "noCostBasis": "No cost basis",
+      "noCostBasis": "No costs recorded",
       "unknownService": "Deleted service",
       "categories": {
-        "star": "Star",
-        "gem": "Hidden gem",
-        "volume": "Volume",
-        "review": "Review",
+        "star": "Leaves a lot and is done a lot",
+        "gem": "Leaves a lot, is done little",
+        "volume": "Leaves little, is done a lot",
+        "review": "Leaves little and is done little",
         "few_sales": "Little data"
       },
       "summary": {
         "totalProfit": "Treatment Profit",
-        "totalSales": "Total Sales",
-        "avgROI": "Average ROI",
+        "avgROI": "Profit over the cost",
         "period": "Period",
-        "lastDays": "Last {days} days",
         "tooltips": {
           "totalProfit": {
             "formula": "Price - Materials - Minutes × Cost per minute",
             "explanation": "What the treatments of the period left, based on what each one should cost. Use it to compare services with each other. Below is the calculation that goes from this number to the real profit."
           },
           "avgROI": {
-            "formula": "(Profit ÷ Total Cost) × 100",
-            "explanation": "Average return on investment for your services. A 100% ROI means you double your investment."
+            "formula": "Profit ÷ what it costs you × 100",
+            "explanation": "If it says 180%, for every $100 that it costs you to do it, you keep $180 after getting the cost back. If it is negative, that service loses money."
           }
         },
-        "totalTreatments": "Total Treatments"
+        "totalTreatments": "Completed treatments",
+        "totalTreatmentsNote": "not counting the refunded ones"
       },
       "tabs": {
         "total": "Total Profit",
         "unit": "Per Treatment",
-        "matrix": "Matrix",
+        "matrix": "By groups",
         "opportunities": "Opportunities"
       },
       "totalProfit": {
         "title": "Services by Total Profit",
-        "description": "Sorted by total profit generated (most important)",
-        "sales": "{count} sales",
-        "avgPerSale": "{amount}/sale"
+        "description": "Sorted by total profit generated (most important)"
       },
       "profitPerUnit": {
         "title": "Services by Profit per Treatment",
-        "description": "Identify hidden gems: high profit per treatment and fewer treatments than the other services",
-        "sold": "{count} sold",
-        "perSale": "per sale",
+        "description": "What each service leaves every time you do it, from most to least",
         "perTreatment": "per treatment"
       },
       "matrix": {
-        "stars": "Stars",
-        "starsDesc": "High profit, high frequency - Keep it up!",
-        "gems": "Hidden Gems",
-        "gemsDesc": "High profit, low frequency - Promote more!",
-        "volume": "Volume",
-        "volumeDesc": "Low profit, high frequency - Optimize pricing",
-        "review": "Review",
-        "reviewDesc": "At a loss, or low profit and low frequency - Evaluate if worth keeping",
+        "stars": "Leave a lot and are done a lot",
+        "starsDesc": "These are the ones that suit you best.",
+        "gems": "Leave a lot and are done little",
+        "gemsDesc": "It is worth doing more of these.",
+        "volume": "Leave little and are done a lot",
+        "volumeDesc": "Check their price: a small change makes a big difference.",
+        "review": "Leave little and are done little",
+        "reviewDesc": "They are not losing money.",
         "fewSales": "Little data",
-        "fewSalesDesc": "Fewer than {min} treatments in the period - Too few to classify them",
-        "sales": "sales",
-        "perSale": "sale"
+        "fewSalesDesc": "Fewer than {min} treatments in the period. They are too few to group.",
+        "losing": "Services that lose money",
+        "losingDesc": "Doing them costs you more than what you charge."
       },
       "opportunities": {
         "title": "Growth Opportunities",
-        "description": "Money you're leaving on the table",
-        "hiddenGems": "Hidden Gems: Untapped Potential",
-        "needsAction": "Services Needing Action",
-        "current": "Current profit",
-        "ifDouble": "If you double sales",
-        "potential": "Annual potential",
-        "belowExpected": "earns less per sale and sells less than the others",
-        "profitPerSale": "Profit/sale",
+        "description": "Services worth checking",
+        "hiddenGems": "Leave a lot and are done little",
+        "current": "Calculated profit",
         "suggestion": "Suggestion",
-        "reviewPricing": "Review pricing or reduce costs",
-        "sales": "sales",
-        "month": "month",
-        "year": "year",
+        "reviewPricing": "Review the price or reduce costs",
         "empty": "No services to promote or review in this period",
         "fewSales": "{count, plural, one {# service is not here because it has} other {# services are not here because they have}} fewer than {min} treatments in the period. That is too little data to recommend anything.",
-        "ifDoubled": "If you double the treatments: +{amount}",
-        "yearAtThisPace": "At this pace, in a year: +{amount}",
-        "profitPerTreatment": "Profit per treatment: {amount}"
+        "ifDoubled": "If you did twice as many all year: +{amount}",
+        "profitPerTreatment": "Calculated profit per treatment: {amount}",
+        "losing": "Services that lose money",
+        "toReview": "Leave little and are done little",
+        "notLosing": "It leaves less and is done less than your other services. It is not losing money."
       },
       "category": {
-        "star": "Star",
-        "gem": "Hidden gem",
-        "volume": "Volume",
-        "review": "Review",
-        "few_sales": "Little data"
+        "star": "Leaves a lot and is done a lot",
+        "gem": "Leaves a lot, is done little",
+        "volume": "Leaves little, is done a lot",
+        "review": "Leaves little and is done little",
+        "few_sales": "Little data",
+        "losing": "Loses money"
       },
       "treatmentCount": "{count, plural, one {# treatment} other {# treatments}}",
       "perTreatment": "{amount}/treatment",
       "perHour": "{amount}/hour",
-      "roiValue": "ROI: {value}"
+      "roiValue": "Profit over the cost: {value}"
     },
     "profitSimulator": {
       "title": "Monthly Profit Simulator",
@@ -5281,7 +5165,8 @@
         "month": "Comparison by month"
       },
       "groupBy": "Group by",
-      "empty": "No revenue or expenses in this period"
+      "empty": "No revenue or expenses in this period",
+      "untilToday": "Until today"
     },
     "serviceBreakdown": {
       "title": "Services Breakdown",
@@ -5291,7 +5176,7 @@
       "measure": "What to compare",
       "descriptions": {
         "collected": "What each service collected in the period",
-        "profit": "What each service billed minus its costs, in the period",
+        "profit": "Profit from treatments: the price of each one minus what it should cost. It is not the Real profit above, which is what you collected minus the expenses you recorded.",
         "count": "Completed treatments of each service in the period"
       },
       "emptyTexts": {
@@ -5325,10 +5210,11 @@
         "year": "{count} new this year",
         "period": "{count} new in the period"
       },
-      "completed": "{count} completed",
       "comparedWith": "vs {dates}",
       "comparedUntilToday": "until today vs {dates}",
-      "nothingToCompare": "No data to compare ({dates})"
+      "nothingToCompare": "No data to compare ({dates})",
+      "treatmentsDone": "Completed treatments",
+      "treatmentsOpen": "{count} more booked or not closed"
     },
     "earnings": {
       "title": "Real profit",
@@ -5356,21 +5242,22 @@
       }
     },
     "priceCheck": {
-      "title": "Do your prices cover your costs?",
-      "description": "This is a calculation to check your prices. It is not money that came in or went out.",
-      "help": "It takes what you charge for the treatments of the period and subtracts what they should cost, based on your Supplies, Fixed costs and Assets. If something is left, your prices are enough. What you really earned is above, in Real profit.",
+      "title": "Is what you did enough to cover your costs?",
+      "description": "This is a calculation with the costs you set up. It is not money that came in or went out. To see if a service makes money, open the Profitability tab.",
+      "help": "It takes the price of the treatments completed in these dates and subtracts what they should cost, based on your Supplies, Fixed costs and Equipment and furniture. If something is left, what you did covers your costs. What you really earned is above, in Real profit.",
       "billed": "Price of the completed treatments",
       "materials": "Materials, lab and specialists",
       "materialsNote": "what each service uses, based on its supplies",
       "fixed": "Fixed costs you set up",
-      "fixedWholePeriod": "rent, salaries and the rest for the whole period",
-      "fixedUntilToday": "rent, salaries and the rest until today",
+      "fixedWholePeriod": "rent, salaries and the rest for all these dates",
+      "fixedUntilToday": "rent, salaries and the rest, only until today",
       "equipment": "Wear of your equipment",
-      "equipmentNote": "what you should set aside to replace it",
-      "enough": "Yes, they are enough. After covering all your costs, {amount} is left.",
-      "short": "They are not enough. You are {amount} short of covering all your costs.",
-      "nothingBilled": "This is calculated once there are completed treatments in the period.",
-      "noCosts": "Set up your supplies and your fixed costs to find out."
+      "enough": "Yes, it is enough. After paying everything you set up, {amount} is left.",
+      "short": "It is not enough. You are {amount} short. It may be because there were few treatments or because some price is low.",
+      "nothingBilled": "This is calculated once there are completed treatments in these dates.",
+      "noCosts": "Set up your supplies and your fixed costs to find out.",
+      "equipmentWholePeriod": "what you should set aside to replace it",
+      "equipmentUntilToday": "what you should have set aside until today to replace it"
     },
     "profitBridge": {
       "title": "Why is the real profit {real}?",
@@ -5382,7 +5269,7 @@
       "outsideNote": "Lab and specialist work alone is missing {amount}.",
       "otherExpenses": "Expenses that do not belong to a treatment",
       "otherExpensesNote": "You spent {registered}, more than the {calculated} that the treatments subtract. This includes what you pay even without patients, such as rent, salaries or advertising.",
-      "receivable": "What is still to be collected",
+      "receivable": "They owe you",
       "receivableNote": "The real profit only counts what you were already paid.",
       "real": "Real profit",
       "realNote": "What you collected minus the expenses you recorded.",
@@ -6408,8 +6295,8 @@
           "content": "Fixed costs (rent, salaries, utilities) are paid regardless of treatments. Variable costs (materials) increase with each treatment. Both affect your break-even point."
         },
         "margins": {
-          "title": "Service Margins",
-          "content": "Each service has a margin which is the difference between price and cost. Laralis shows you the margin for each service so you can adjust prices intelligently."
+          "title": "What each service leaves you",
+          "content": "Each service costs you something and has a price. The difference is what you keep. Laralis shows it next to each price so you can see if it is worth it."
         },
         "reports": {
           "title": "Monthly Reports",
@@ -6447,8 +6334,8 @@
         "answer": "Go to Expenses > Register expense. Enter date and amount, and choose the category."
       },
       "howToUseMarketing": {
-        "question": "How do I use the Marketing module?",
-        "answer": "In Marketing you create campaigns and associate them with patients. This way you measure how many patients and how much revenue each campaign generated."
+        "question": "How do I know if my campaigns worked?",
+        "answer": "In Campaigns you create your campaigns, and in the record of each patient you write down which one brought them. In the Dashboard, on the Advertising tab, you see if they worked."
       },
       "howToConfigureTime": {
         "question": "Why is it important to configure my schedule?",

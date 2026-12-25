@@ -11,6 +11,7 @@ import { DataTable, type Column } from '@/components/ui/DataTable'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SmartFilters, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
+import type { Platform } from './PlatformList'
 
 export interface Campaign {
   id: string
@@ -20,6 +21,8 @@ export interface Campaign {
   start_date?: string | null
   created_at?: string | null
   patients_count: number
+  platform_id?: string | null
+  platform_name?: string | null
 }
 
 const statusOf = (campaign: Campaign) =>
@@ -35,10 +38,12 @@ function startDay(campaign: Campaign) {
 
 export function filterCampaigns(campaigns: Campaign[], filters: FilterValues): Campaign[] {
   const statuses: string[] = filters.status ?? []
+  const platformIds: string[] = filters.platform_id ?? []
   const { from: firstDay, to: lastDay } = filters.start_date ?? {}
   const { from: least, to: most } = filters.patients_count ?? {}
   return campaigns.filter((campaign) => {
     if (statuses.length > 0 && !statuses.includes(statusOf(campaign))) return false
+    if (platformIds.length > 0 && !platformIds.includes(campaign.platform_id ?? '')) return false
     const day = startDay(campaign)
     if (firstDay && day < firstDay) return false
     if (lastDay && day > lastDay) return false
@@ -48,8 +53,9 @@ export function filterCampaigns(campaigns: Campaign[], filters: FilterValues): C
 }
 
 interface CampaignListProps {
-  platformName: string
   campaigns: Campaign[] | null
+  /** Where the clinic can advertise. A campaign always belongs to one of them. */
+  platforms: Platform[]
   /** Each action appears only when the person may do it. */
   onAdd?: () => void
   onEdit?: (campaign: Campaign) => void
@@ -57,7 +63,7 @@ interface CampaignListProps {
   onDelete?: (campaign: Campaign) => void
 }
 
-export function CampaignList({ platformName, campaigns, onAdd, onEdit, onArchive, onDelete }: CampaignListProps) {
+export function CampaignList({ campaigns, platforms, onAdd, onEdit, onArchive, onDelete }: CampaignListProps) {
   const t = useTranslations('settings.marketing')
   const tCommon = useTranslations('common')
   const [filters, setFilters] = useState<FilterValues>({})
@@ -70,6 +76,12 @@ export function CampaignList({ platformName, campaigns, onAdd, onEdit, onArchive
       label: t('filters.status'),
       type: 'multi-select',
       options: ['active', 'inactive', 'archived'].map((status) => ({ value: status, label: t(status) })),
+    },
+    {
+      key: 'platform_id',
+      label: t('filters.platform'),
+      type: 'multi-select',
+      options: platforms.map(({ id, display_name: label }) => ({ value: id, label })),
     },
     { key: 'start_date', label: t('filters.dateRange'), type: 'date-range' },
     { key: 'patients_count', label: t('filters.patientsRange'), type: 'number-range' },
@@ -115,10 +127,14 @@ export function CampaignList({ platformName, campaigns, onAdd, onEdit, onArchive
             </Badge>
           )}
         </div>
-        <span className="text-xs text-muted-foreground md:hidden">{t('patientsCount', { count: campaign.patients_count })}</span>
+        <span className="block break-words text-xs text-muted-foreground md:hidden">
+          {campaign.platform_name && <>{campaign.platform_name}<br /></>}
+          {t('patientsCount', { count: campaign.patients_count })}
+        </span>
       </div>
     ),
   }
+  const platform: Column<Campaign> = { key: 'platform_name', label: t('filters.platform'), sortable: true }
   const patients: Column<Campaign> = { key: 'patients_count', label: t('patientsTitle'), sortable: true }
   const actions: Column<Campaign> = {
     key: 'actions',
@@ -137,7 +153,7 @@ export function CampaignList({ platformName, campaigns, onAdd, onEdit, onArchive
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">{t('campaignsTitle')}</h2>
           <p className="mt-1 break-words text-sm text-muted-foreground">
-            {t('platformSummary', { platform: platformName, count: live })}
+            {t('campaignsSummary', { count: live })}
           </p>
         </div>
         {onAdd && (
@@ -158,13 +174,13 @@ export function CampaignList({ platformName, campaigns, onAdd, onEdit, onArchive
         <EmptyState
           icon={<Megaphone className="h-8 w-8" />}
           title={t('noCampaigns')}
-          description={t('noCampaignsDescription')}
+          description={t(platforms.length > 0 ? 'noCampaignsDescription' : 'noCampaignsNoPlatform')}
         />
       ) : (
         <div className="space-y-4">
           <SmartFilters filters={filterConfigs} values={filters} onChange={setFilters} />
           <DataTable
-            columns={withActions ? [name, patients, actions] : [name, patients]}
+            columns={withActions ? [name, platform, patients, actions] : [name, platform, patients]}
             mobileColumns={withActions ? [name, actions] : [name]}
             data={shown}
             searchKey="name"

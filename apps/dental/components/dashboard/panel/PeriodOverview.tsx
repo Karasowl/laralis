@@ -1,7 +1,6 @@
 'use client'
 
 import { memo } from 'react'
-import { ContributionAnalysis } from '@/app/equilibrium/components/ContributionAnalysis'
 import { Skeleton } from '@/components/ui/skeleton'
 import { detectPreset } from '@/components/ui/smart-filters'
 import type { PlannedVsActualData } from '@/hooks/use-planned-vs-actual'
@@ -88,7 +87,7 @@ export function PeriodOverview({
 
   // With few treatments the patients to see are planned with the prices of the catalog
   const treatmentCount = summary.data?.data.kpis.treatmentCount ?? MIN_TREATMENTS_FOR_TICKET
-  const needsPrices = access.breakEven && access.services && treatmentCount < MIN_TREATMENTS_FOR_TICKET
+  const needsPrices = access.breakEven && access.services && !isFinished && treatmentCount < MIN_TREATMENTS_FOR_TICKET
   const services = usePanelQuery<ServicePrice[]>(
     needsPrices ? `/api/services?clinicId=${clinicId}` : null,
     { ...refresh, hasNoCard: true }
@@ -142,7 +141,8 @@ export function PeriodOverview({
       {access.breakEven && !breakEven.failed && (
         <PanelBlock query={summary} skeleton={<BusinessMetricsSkeleton />}>
           {({ data: { kpis } }) => (
-            !costs || revenue.loading || patients.loading || services.loading ? <BusinessMetricsSkeleton /> : revenue.data && (
+            // What each visit leaves comes from the profit
+            !costs || revenue.loading || patients.loading || services.loading || profit.loading ? <BusinessMetricsSkeleton /> : revenue.data && (
               <BusinessMetricsGrid
                 costs={costs}
                 averageTicketCents={kpis.avgTreatmentValue}
@@ -152,22 +152,22 @@ export function PeriodOverview({
                 currentRevenueCents={revenue.data.data.total_cents}
                 isFinished={isFinished}
                 isUpcoming={isUpcoming}
+                isMonth={isMonth}
                 visits={patients.data?.patients.visits}
                 patientsPerDay={kpis.avgPatientsPerDay}
                 newPatientsPerDay={kpis.avgNewPatientsPerDay}
+                newPatients={patients.data?.patients.new}
               />
             )
           )}
         </PanelBlock>
       )}
 
-      {costs?.status === 'ready' && <ContributionAnalysis numbers={costs} />}
-
       <div className={TWO_COLUMNS}>
         {profit.loading && <Skeleton className="h-[620px]" />}
         {profit.data && <PriceCheckCard data={profit.data} isFinished={isFinished} />}
         <PanelBlock query={planned} skeleton={<Skeleton className="h-[620px]" />}>
-          {(data) => <PlannedVsActualCard data={data} isUpcoming={isUpcoming} />}
+          {(data) => <PlannedVsActualCard data={data} range={range} isUpcoming={isUpcoming} canOpenExpenses={access.expenses} />}
         </PanelBlock>
       </div>
 
