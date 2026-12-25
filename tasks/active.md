@@ -9,7 +9,7 @@
 
 - [x] TASK-20261223-convex-only-gaps - Arreglar los avisos que seguían dependiendo de Supabase ✅ COMPLETADO 2026-12-25
   - **Priority**: P1 | **Estimate**: M | **Area**: data
-  - **Status**: listo en la 0.9.2, falta publicarla. El recordatorio sale una vez, a la hora de la clínica y se mueve con la cita. Pasan las cinco de Cypress que faltaban. Queda por decidir si se encienden las confirmaciones al crear una cita.
+  - **Status**: publicado en la 0.9.2 el 2026-12-25 a las 03:41 UTC. El recordatorio sale una vez, a la hora de la clínica y se mueve con la cita. Pasan las cinco de Cypress que faltaban. Queda por decidir si se encienden las confirmaciones al crear una cita.
   - Ver: `docs/devlog/2026-12-25-patient-notices.md`
 
 - [ ] TASK-20261223-debug-general - Depurar toda la app: cálculos, conceptos, pantallas, teléfono y rapidez
