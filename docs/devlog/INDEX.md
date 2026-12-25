@@ -19,6 +19,7 @@ Cada entrada sigue la estructura:
 
 ### 2026-12-25
 
+- **[2026-12-25-app-is-clear.md](2026-12-25-app-is-clear.md)** - Se buscó en toda la app lo que una persona no entiende y se corrigieron 77 puntos: palabras, números que se contradecían, metas inventadas, avisos sin salida y promesas que no se cumplían. Google Calendar deja de ofrecerse. Bump 0.11.0.
 - **[2026-12-25-clear-panel.md](2026-12-25-clear-panel.md)** - El panel contesta cuánto se ganó, con lo que falta por registrar, y si la publicidad sirvió. Ligar y repartir el gasto entre campañas. Esquema v10. Bump 0.10.0.
 - **[2026-12-25-patient-notices.md](2026-12-25-patient-notices.md)** - Los avisos sobre Convex: el recordatorio de cita sale una sola vez, a su hora y sigue a la cita. Reintentos, correo rebotado, WhatsApp entregado y aviso de tratamiento nuevo. Esquema v9. Bump 0.9.2.
 - **[2026-12-25-old-backups.md](2026-12-25-old-backups.md)** - Los respaldos de más de 30 días se borran cada noche, después de guardar los del día de todas las clínicas, y también los archivos que perdieron su fila. Bump 0.9.1 y 0.9.3.
