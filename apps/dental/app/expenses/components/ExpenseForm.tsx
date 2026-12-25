@@ -249,7 +249,7 @@ export function ExpenseForm({
         />
       </FormSection>
 
-      <FormSection title={t('fields.expense_category')} description={t('fields.expense_category_help')}>
+      <FormSection title={t('form.sections.compare')}>
         <FormGrid columns={2}>
           <Controller
             control={form.control}
@@ -291,6 +291,7 @@ export function ExpenseForm({
               { value: ALL_EXPENSE_CATEGORIES.MAINTENANCE, label: t('expenseCategories.maintenance') },
               { value: ALL_EXPENSE_CATEGORIES.OTHER, label: t('expenseCategories.other') },
             ]}
+            helperText={t('fields.expense_category_help')}
           />
           <RemoteSelectField
             label={t('form.fields.relatedFixedCost')}

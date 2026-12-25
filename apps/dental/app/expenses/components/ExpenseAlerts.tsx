@@ -1,8 +1,10 @@
 'use client'
 
+import Link from 'next/link'
 import { TrendingUp, ShoppingCart, AlertTriangle } from 'lucide-react'
 import { useSupplyCategories } from '@/app/supplies/components/use-supply-categories'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { formatCurrency } from '@/lib/money'
 
@@ -24,6 +26,8 @@ interface LowStockItem {
   name: string
   stock_quantity: number
   min_stock_alert: number
+  /** Nobody wrote another minimum for this supply */
+  is_default_minimum?: boolean
   category?: string | null
 }
 
@@ -53,6 +57,7 @@ interface AlertsData {
 
 interface ExpenseAlertsProps {
   alerts: AlertsData | null
+  canSeeSupplies: boolean
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   t: (key: string, params?: any) => string
 }
@@ -65,7 +70,7 @@ function severityBadgeClass(severity: BudgetAlertSeverity): string {
   return 'border-green-300 text-green-700 bg-green-50 dark:border-green-800 dark:text-green-300 dark:bg-green-950/30'
 }
 
-export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
+export function ExpenseAlertsCard({ alerts, canSeeSupplies, t }: ExpenseAlertsProps) {
   const { nameOf } = useSupplyCategories()
 
   const moreInSupplies = (count: number) =>
@@ -126,7 +131,7 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
                   <div className="min-w-0 break-words">
                     <p className="text-sm font-medium text-red-700 dark:text-red-300">{item.name}</p>
                     <p className="text-xs text-red-700 dark:text-red-300">
-                      {t('alerts.lowStockIndicator', {
+                      {t(item.is_default_minimum ? 'alerts.lowStockDefault' : 'alerts.lowStockIndicator', {
                         current: item.stock_quantity,
                         minimum: item.min_stock_alert,
                       })}
@@ -178,16 +183,11 @@ export function ExpenseAlertsCard({ alerts, t }: ExpenseAlertsProps) {
           </div>
         )}
 
-        <div className="pt-2 border-t">
-          <p className="text-xs text-muted-foreground">
-            {t('alerts.summaryTitle', {
-              total: alerts.summary.total_alerts,
-              high: alerts.summary.by_severity.high,
-              medium: alerts.summary.by_severity.medium,
-              low: alerts.summary.by_severity.low,
-            })}
-          </p>
-        </div>
+        {canSeeSupplies && (alerts.low_stock.length > 0 || alerts.price_changes.length > 0) && (
+          <Button asChild variant="outline" className="min-h-11">
+            <Link href="/supplies">{t('alerts.seeSupplies')}</Link>
+          </Button>
+        )}
       </div>
     )
   }

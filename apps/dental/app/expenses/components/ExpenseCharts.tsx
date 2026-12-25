@@ -35,6 +35,7 @@ export function ExpenseCharts({
   t,
 }: ExpenseChartsProps) {
   const locale = useLocale()
+  const newestFirst = [...monthlyBreakdown].sort((a, b) => b.month.localeCompare(a.month))
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -46,22 +47,18 @@ export function ExpenseCharts({
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {categoryBreakdown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('charts.byCategory.empty')}</p>
-          ) : (
-            categoryBreakdown.map((category) => (
-              <div key={category.category} className="space-y-2">
-                <div className="flex items-start justify-between gap-3 text-sm">
-                  <span className="min-w-0 break-words font-medium">{getCategoryLabel(category.category)}</span>
-                  <span className="shrink-0 font-semibold">{formatCurrency(category.amount)}</span>
-                </div>
-                <Progress value={category.percentage} />
-                <p className="text-xs text-muted-foreground">
-                  {t('charts.byCategory.transactions', { count: category.count })}
-                </p>
+          {categoryBreakdown.map((category) => (
+            <div key={category.category} className="space-y-2">
+              <div className="flex items-start justify-between gap-3 text-sm">
+                <span className="min-w-0 break-words font-medium">{getCategoryLabel(category.category)}</span>
+                <span className="shrink-0 font-semibold">{formatCurrency(category.amount)}</span>
               </div>
-            ))
-          )}
+              <Progress value={category.percentage} />
+              <p className="text-xs text-muted-foreground">
+                {t('charts.byCategory.share', { percentage: category.percentage, count: category.count })}
+              </p>
+            </div>
+          ))}
         </CardContent>
       </Card>
 
@@ -72,22 +69,19 @@ export function ExpenseCharts({
             {t('charts.byMonth.title')}
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          {monthlyBreakdown.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t('charts.byMonth.empty')}</p>
-          ) : (
-            monthlyBreakdown.map((month) => (
-              <div key={month.month} className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm font-medium first-letter:uppercase">{monthName(month.month, locale)}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('charts.byMonth.transactions', { count: month.count })}
-                  </p>
-                </div>
-                <span className="font-semibold">{formatCurrency(month.amount)}</span>
+        {/* Years of months would send the list of expenses too far down */}
+        <CardContent className="max-h-[28rem] space-y-3 overflow-y-auto">
+          {newestFirst.map((month) => (
+            <div key={month.month} className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium first-letter:uppercase">{monthName(month.month, locale)}</p>
+                <p className="text-xs text-muted-foreground">
+                  {t('charts.byMonth.transactions', { count: month.count })}
+                </p>
               </div>
-            ))
-          )}
+              <span className="font-semibold">{formatCurrency(month.amount)}</span>
+            </div>
+          ))}
         </CardContent>
       </Card>
     </div>

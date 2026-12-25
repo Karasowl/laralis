@@ -6,7 +6,7 @@ import { withRouteContext } from '@/lib/api/route-handler'
 import { createRouteLogger } from '@/lib/api/logger'
 import { listConvexDocumentsByClinic } from '@/lib/convex/server';
 import { shouldReturnConvexData } from '@/lib/data-backend';
-import { isStockCounted } from '@/app/supplies/components/supply-row'
+import { DEFAULT_MIN_STOCK, isStockCounted } from '@/app/supplies/components/supply-row'
 import { comparePlannedVsActual, plannedCostsOf } from '@/lib/calc/planned-vs-actual'
 import { clinicMonth } from '../plan-period'
 
@@ -48,13 +48,15 @@ export const GET = withPermission('expenses.view', async (request, context) =>
       const lowStock = supplies
         .map(s => ({ ...s, stock_quantity: s.stock_quantity ?? s.current_stock ?? 0 }))
         .filter(isStockCounted)
+        .map(s => ({ ...s, min_stock_alert: s.min_stock_alert ?? s.min_stock ?? DEFAULT_MIN_STOCK }))
         .map(s => ({
           id: s.id,
           name: s.name,
           category: s.category,
           stock_quantity: s.stock_quantity,
-          // Same default as the supplies screen
-          min_stock_alert: s.min_stock_alert ?? s.min_stock ?? 10,
+          min_stock_alert: s.min_stock_alert,
+          // A new supply is saved with it too, so the same number is the one that nobody changed
+          is_default_minimum: s.min_stock_alert === DEFAULT_MIN_STOCK,
           clinic_id: clinicId,
           clinic_name: ''
         }))
