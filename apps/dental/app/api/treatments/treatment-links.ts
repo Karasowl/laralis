@@ -29,6 +29,21 @@ export async function releaseDeletedTreatment(clinicId: string, treatmentId: str
 }
 
 /**
+ * What was paid to the lab or the specialist of a treatment counts on its day, like what the patient paid.
+ * One that somebody moved to another day in the expenses stays there.
+ */
+export async function moveOutsidePayments(clinicId: string, treatmentId: string, before: unknown, after: unknown): Promise<void> {
+  const [from, to] = [before, after].map((date) => String(date ?? '').slice(0, 10))
+  if (!to || from === to) return
+  const expenses = (await listConvexDocumentsByClinic('expenses', clinicId)) as TreatmentRow[]
+  await Promise.all(expenses
+    .filter((row) => row.related_treatment_id === treatmentId && String(row.expense_date).slice(0, 10) === from)
+    .map((row) => patchConvexDocumentByLegacyId('expenses', String(row.id ?? row.legacyId), {
+      expense_date: to, updated_at: new Date().toISOString(),
+    })))
+}
+
+/**
  * A prescription carries the name of who received it, so it does not follow a treatment that is now of
  * somebody else. It stays with its patient, without the treatment. Returns the numbers of the ones let go.
  */

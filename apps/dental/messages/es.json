@@ -4908,7 +4908,7 @@
       "measure": "Qué comparar",
       "descriptions": {
         "collected": "Lo cobrado por cada servicio en el período",
-        "profit": "Ganancia de los tratamientos: el precio de cada uno menos lo que debería costar. No es la Ganancia real de arriba, que es lo cobrado menos los gastos que registraste.",
+        "profit": "Ganancia de los tratamientos: el precio de cada uno menos lo que debería costar. No es la Ganancia real de arriba, que es lo cobrado menos lo que gastaste.",
         "count": "Tratamientos hechos de cada servicio en el período"
       },
       "emptyTexts": {
@@ -4950,7 +4950,7 @@
     },
     "earnings": {
       "title": "Ganancia real",
-      "help": "Lo que cobraste por los tratamientos del período menos los gastos que registraste. Un pago cuenta en la fecha de su tratamiento, aunque llegue después, así que puede no coincidir con lo que tienes hoy en caja.",
+      "help": "Lo que cobraste por los tratamientos del período, menos tus gastos y menos lo que cobraron el laboratorio y los especialistas por esos tratamientos, aunque no lo hayas anotado. Un pago cuenta en la fecha de su tratamiento, aunque llegue después, así que puede no coincidir con lo que tienes hoy en caja.",
       "sentence": "Cobraste {collected} y registraste {spent} de gastos.",
       "keptOfHundred": "De cada {hundred} que cobraste te quedaron {kept}.",
       "spentMore": "Gastaste más de lo que cobraste.",
@@ -4965,13 +4965,15 @@
         },
         "outside": {
           "title": "Faltan {amount} de laboratorio y especialistas en tus gastos",
-          "detail": "Según tus servicios, estos tratamientos costaron {expected} de trabajo que hace alguien más. En Gastos hay {registered}. Si ya pagaste lo demás, regístralo para que se reste.",
+          "detail": "Son de tratamientos que ya cobraste, así que ya los restamos de tu ganancia con el costo de tus servicios. Anótalos para que queden con lo que pagaste.",
           "list": "Ver qué trabajos son",
           "work": "{name} ({count})",
-          "action": "Ver gastos de estas fechas"
+          "action": "Anotar estos pagos"
         },
-        "estimate": "Con todo registrado, tu ganancia real sería de unos"
-      }
+        "estimate": "Con esas citas completadas, tu ganancia real sería de unos",
+        "toWrite": "Te falta anotar unos pagos"
+      },
+      "sentenceWithOutside": "Cobraste {collected}. Le restamos {spent} de gastos y {outside} de laboratorio y especialistas que falta anotar."
     },
     "priceCheck": {
       "title": "¿Lo que hiciste alcanza para cubrir tus costos?",
@@ -4997,17 +4999,16 @@
       "treatments": "Ganancia de los tratamientos",
       "treatmentsNote": "El precio de cada tratamiento menos lo que debería costar: {calculated} de materiales, laboratorio, especialistas y tiempo de sillón.",
       "unregistered": "Costos que no están en Gastos",
-      "unregisteredNote": "Los tratamientos restan {calculated}, pero en Gastos solo hay {registered}. La ganancia real no resta lo que no está registrado.",
-      "outsideNote": "Solo de laboratorio y especialistas faltan {amount}.",
+      "unregisteredNote": "Los tratamientos restan {calculated}. La ganancia real solo resta {spent}. La diferencia es de costos que no están en Gastos.",
       "otherExpenses": "Gastos que no son de un tratamiento",
-      "otherExpensesNote": "Gastaste {registered}, más que los {calculated} que restan los tratamientos. Aquí entra lo que se paga aunque no haya pacientes, como la renta, los sueldos o la publicidad.",
+      "otherExpensesNote": "La ganancia real resta {spent}, más que los {calculated} que restan los tratamientos. Aquí entra lo que se paga aunque no haya pacientes, como la renta, los sueldos o la publicidad.",
       "receivable": "Lo que todavía te deben",
       "receivableNote": "La ganancia real solo cuenta lo que ya te pagaron.",
       "real": "Ganancia real",
-      "realNote": "Lo cobrado menos los gastos registrados.",
-      "offsetNote": "La diferencia sale menor porque en Gastos también hay pagos que no son de un tratamiento, como la publicidad.",
+      "realNote": "Lo cobrado menos los gastos y menos lo del laboratorio y los especialistas.",
       "unrecordedPayment": "Marcado como pagado, pero con menos dinero anotado",
-      "unrecordedPaymentNote": "Hay tratamientos que dicen Pagado y tienen anotado menos que su precio. Si te pagaron completo, corrige lo pagado en Tratamientos."
+      "unrecordedPaymentNote": "Hay tratamientos que dicen Pagado y tienen anotado menos que su precio. Si te pagaron completo, corrige lo pagado en Tratamientos.",
+      "spentWithOutside": "{registered} de gastos más {outside} de laboratorio y especialistas que falta anotar"
     },
     "campaignSpend": {
       "title": "¿De qué campaña fue cada gasto?",

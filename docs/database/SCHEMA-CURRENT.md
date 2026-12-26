@@ -1,15 +1,20 @@
 # Current Database Schema
 
-**Current Version:** v10
+**Current Version:** v11
 **Date:** 2026-12-25
-**File:** [SCHEMA-v10-2026-12-25.md](schemas/SCHEMA-v10-2026-12-25.md)
-**Previous Version:** [v9 (2026-12-25)](schemas/SCHEMA-v9-2026-12-25.md)
+**File:** [SCHEMA-v11-2026-12-25.md](schemas/SCHEMA-v11-2026-12-25.md)
+**Previous Version:** [v10 (2026-12-25)](schemas/SCHEMA-v10-2026-12-25.md)
 
 ---
 
 This file always points to the most recent schema version. When the schema changes, this file will be updated to reference the new version.
 
-## What's New in v10
+## What's New in v11
+
+**The payment to the lab or the specialist of a treatment** (Convex only, no migration):
+- `expenses.related_treatment_id`, `expenses.outside_supply_id` and `expenses.outside_before_cents` say which work of which treatment the expense pays.
+
+## What was New in v10
 
 **One advertising expense shared among several campaigns** (Convex only, no migration):
 - `expenses.campaign_shares` says how much of the expense was for each campaign. `expenses.campaign_id` is still the one of a whole expense.

@@ -69,6 +69,10 @@ export interface Expense {
   parent_deleted?: boolean  // Worked out by the list: nobody creates more expenses like this one
   // Budget tracking
   related_fixed_cost_id?: string  // Reference to planned fixed cost for budget vs actual analysis
+  // Payment to the lab or the specialist of one treatment
+  related_treatment_id?: string
+  outside_supply_id?: string  // Line of the recipe that it pays
+  outside_before_cents?: number  // What other expenses without a link had already paid of it
   created_at: string
   updated_at: string
 }

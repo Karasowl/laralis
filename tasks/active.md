@@ -2,9 +2,14 @@
 
 ## En Progreso
 
-- [ ] TASK-20261225-app-is-clear - Que toda la app se entienda
+- [ ] TASK-20261225-outside-work - Restar siempre lo que se paga a laboratorios y especialistas, y preguntar por ese pago
+  - **Priority**: P1 | **Estimate**: M | **Area**: calc/data/ui
+  - **Status**: construido en `feat/outside-paid` (0.12.0). Falta probarlo con una copia de datos reales, la revisión de lo que guarda y que Ismael decida publicarlo. No necesita publicar Convex.
+  - Ver: `docs/devlog/2026-12-25-outside-paid.md`
+
+- [x] TASK-20261225-app-is-clear - Que toda la app se entienda ✅ COMPLETADO 2026-12-25
   - **Priority**: P1 | **Estimate**: L | **Area**: ui/calc/i18n
-  - **Status**: construido en `feat/app-is-clear` (0.11.0). Falta que Ismael lo vea y decida publicarlo. Convex va primero (`convex/lib/accessRules.ts` y `convex/treatmentList.ts`).
+  - **Status**: publicado en la 0.11.0.
   - Ver: `docs/devlog/2026-12-25-app-is-clear.md`
 
 - [x] TASK-20261225-clear-panel - Que el panel conteste cuánto se ganó y si la publicidad sirvió ✅ COMPLETADO 2026-12-25

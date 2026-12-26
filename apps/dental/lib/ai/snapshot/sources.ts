@@ -3,6 +3,7 @@
  *
  * SECURITY: every read is limited to the clinic of the loader.
  */
+import { outsideLines } from '@/lib/calc/outside-lines'
 import { listConvexTable } from '@/lib/convex/server'
 import { shouldReturnConvexData } from '@/lib/data-backend'
 import { supabaseAdmin } from '@/lib/supabaseAdmin'
@@ -34,6 +35,12 @@ export async function loadRecipes(services: Row[]): Promise<Row[]> {
   const { data, error } = await supabaseAdmin.from('service_supplies').select('service_id, supply_id, qty').in('service_id', ids)
   if (error) throw new Error(`Failed to read service_supplies: ${error.message}`)
   return data ?? []
+}
+
+/** Lab and specialists of every treatment, for the profit. It needs all of their dates */
+export async function loadOutside(loader: ClinicDataLoader, treatments: Row[], expenses: Row[]) {
+  const [services, supplies] = await Promise.all([loader.rows('services'), loader.rows('supplies')])
+  return outsideLines({ treatments, expenses, supplies, recipes: await loadRecipes(services) })
 }
 
 export async function loadPriceRows(loader: ClinicDataLoader) {

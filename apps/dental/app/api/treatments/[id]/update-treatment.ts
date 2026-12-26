@@ -15,7 +15,7 @@ import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { applyRowOperations } from '@/lib/snapshots/row-batch'
 import { centsSchema } from '../cents'
 import { appointmentConflict, priceRequired, treatmentError } from '../errors'
-import { releasePrescriptionsOfOthers } from '../treatment-links'
+import { moveOutsidePayments, releasePrescriptionsOfOthers } from '../treatment-links'
 import { moneyOfNow, readMoney, toMoneyFields, toRefundFields, withLatest } from '../treatment-money'
 import { withoutConvexFields, type TreatmentRow } from '../treatment-row'
 
@@ -230,6 +230,11 @@ async function tryUpdate(request: UpdateRequest): Promise<NextResponse | null> {
   }
 
   await followReminder(clinicId, current, next)
+  try {
+    await moveOutsidePayments(clinicId, id, current.treatment_date, next.treatment_date)
+  } catch (error) {
+    console.warn('[treatments PUT] Failed to move the payment to the lab or the specialist:', error)
+  }
   try {
     await followFirstVisit(clinicId, current, next)
   } catch (error) {

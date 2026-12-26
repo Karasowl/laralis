@@ -25,31 +25,24 @@ const show = ({ billed = 2_000_000, collected = billed, owed = billed - collecte
 
 describe('ProfitBridgeCard', () => {
   it('goes from the profit of the treatments to the real one', () => {
-    show({ billed: 1_700_000, expenses: 200_000, missing: 500_000 })
+    show({ billed: 1_700_000, expenses: 200_000 })
     expect(screen.getByText('$9,000.00')).toBeTruthy()
     expect(screen.getByText('+$6,000.00')).toBeTruthy()
     expect(screen.getByText('$15,000.00')).toBeTruthy()
     expect(screen.queryByText('receivable')).toBeNull()
   })
 
-  it('does not speak of a smaller difference when more was spent than calculated', () => {
-    show({ expenses: 1_100_000 })
+  it('takes away the lab and the specialists that nobody wrote down, as the real profit does', () => {
+    show({ billed: 1_700_000, expenses: 200_000, missing: 500_000 })
+    expect(screen.getByText('+$1,000.00')).toBeTruthy()
+    expect(screen.getByText('$10,000.00')).toBeTruthy()
+    expect(screen.getByText('unregisteredNote')).toBeTruthy()
+  })
+
+  it('does not speak of missing costs when more was spent than calculated', () => {
+    show({ expenses: 700_000, missing: 400_000 })
     expect(screen.getByText('otherExpenses')).toBeTruthy()
     expect(screen.getByText('-$3,000.00')).toBeTruthy()
-    expect(screen.queryByText(/offsetNote/)).toBeNull()
-    expect(screen.queryByText(/outsideNote/)).toBeNull()
-  })
-
-  it('explains why more work is missing than the difference says', () => {
-    // $1,000 are not in the expenses, and the lab alone is missing $4,000
-    show({ expenses: 700_000, missing: 400_000 })
-    expect(screen.getByText('+$1,000.00')).toBeTruthy()
-    expect(screen.getByText('unregisteredNote outsideNote offsetNote')).toBeTruthy()
-  })
-
-  it('leaves that note out when the difference already covers what is missing', () => {
-    show({ expenses: 300_000, missing: 400_000 })
-    expect(screen.getByText('unregisteredNote outsideNote')).toBeTruthy()
   })
 
   it('takes out what the patients still owe', () => {

@@ -4,9 +4,19 @@ This file tracks all changes to the database schema across versions.
 
 ---
 
-## Version 10 (2026-12-25)
+## Version 11 (2026-12-25)
 
 **Status:** ✅ Current
+**Migration:** none (Convex only)
+**File:** [SCHEMA-v11-2026-12-25.md](schemas/SCHEMA-v11-2026-12-25.md)
+
+- `expenses.related_treatment_id`, `expenses.outside_supply_id` and `expenses.outside_before_cents`: which work of which treatment the expense pays.
+
+---
+
+## Version 10 (2026-12-25)
+
+**Status:** Superseded by v11
 **Migration:** none (Convex only)
 **File:** [SCHEMA-v10-2026-12-25.md](schemas/SCHEMA-v10-2026-12-25.md)
 

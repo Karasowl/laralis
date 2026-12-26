@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
 import { FileText, Plus, Wallet } from 'lucide-react'
+import { OutsideWorkDialog } from '@/components/expenses/OutsideWorkDialog'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { Button } from '@/components/ui/button'
 import { DataTable } from '@/components/ui/DataTable'
@@ -12,6 +13,7 @@ import { PageHeader } from '@/components/ui/PageHeader'
 import { RefundDialog } from '@/components/ui/RefundDialog'
 import { SmartFilters, type FilterConfig } from '@/components/ui/smart-filters'
 import { getPaidCents } from '@/app/api/treatments/treatment-row'
+import { useOutsideQuestion } from '@/hooks/use-outside-work'
 import { useTreatments, type Charge, type Treatment } from '@/hooks/use-treatments'
 import { isCalendarDate } from '@/lib/calendar/clinic-time'
 import { formatDate } from '@/lib/format'
@@ -34,7 +36,7 @@ import { useDialogFromAddress } from './components/use-dialog-from-address'
 import { useStatusChange } from './components/use-status-change'
 import { useLastShown } from './components/window-helpers'
 import { isInList, readListState, toServerQuery, useTreatmentListState, writeListState } from './list-query'
-import type { NewTreatment } from './treatment-form-values'
+import type { NewTreatment, TreatmentChanges } from './treatment-form-values'
 
 const PAGE_SIZE = 50
 
@@ -120,13 +122,25 @@ export default function TreatmentsPage() {
   const canEdit = isAllowed('treatments.edit')
   const canCharge = isAllowed('treatments.mark_paid')
   const openEdit = useCallback((treatment: Treatment) => setDialogTarget({ kind: 'edit', treatment }), [])
-  const { changeStatus, asking, answer, stopAsking } = useStatusChange({ treatments, canCharge, onUpdate: updateTreatment })
-  const hasWindow = [dialogTarget, deleteTarget, refundTarget, paymentTarget, asking].some((target) => target !== null)
+  const outside = useOutsideQuestion(clinicId, isAllowed('expenses.view') && isAllowed('expenses.create'))
+  /** Once it is done, or done with another service, somebody else may have to be paid */
+  const update = async (id: string, changes: TreatmentChanges) => {
+    const before = treatments.find((treatment) => treatment.id === id)
+    const result = await updateTreatment(id, changes)
+    const { saved } = result
+    if (saved?.status === 'completed' && (before?.status !== 'completed' || before.service_id !== saved.service_id)) {
+      void outside.ask([id])
+    }
+    return result
+  }
+  const { changeStatus, asking, answer, stopAsking } = useStatusChange({ treatments, canCharge, onUpdate: update })
+  const hasWindow = [dialogTarget, deleteTarget, refundTarget, paymentTarget, asking, outside.items].some((target) => target !== null)
   useDialogFromAddress(clinicId, setDialogTarget, hasWindow)
   /** What is new has to be seen, or it looks like it was not saved. The filters and the search that would hide it go away */
   const create = async (treatment: NewTreatment) => {
     const result = await createTreatment(treatment)
-    const { saved } = result
+    const { saved, savedIds } = result
+    if (treatment.status === 'completed') void outside.ask(savedIds ?? [])
     if (!saved) return result
 
     const patient = patients.find(({ id }) => id === saved.patient_id)
@@ -324,7 +338,7 @@ export default function TreatmentsPage() {
           loadRelatedData={loadRelatedData}
           isAllowed={isAllowed}
           onCreate={create}
-          onUpdate={updateTreatment}
+          onUpdate={update}
         />
 
         <DeleteDialog
@@ -359,6 +373,8 @@ export default function TreatmentsPage() {
           onClose={stopAsking}
           onAnswer={answer}
         />
+
+        <OutsideWorkDialog clinicId={clinicId} items={outside.items} isQuestion onClose={outside.close} />
       </div>
     </AppLayout>
   )

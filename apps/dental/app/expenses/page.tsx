@@ -15,6 +15,7 @@ import { useItemDialog } from '@/app/assets/use-item-dialog'
 import { FocusedContent } from '@/app/services/components/FocusedContent'
 import { matchesSearch } from '@/app/services/components/matches-search'
 import { CALM_MESSAGES } from '@/app/treatments/components/window-helpers'
+import { OutsideWorkNotice } from '@/components/expenses/OutsideWorkNotice'
 import { AppLayout } from '@/components/layouts/AppLayout'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { LoadFailed } from '@/components/pricing/LoadFailed'
@@ -217,6 +218,16 @@ export default function ExpensesPage() {
           isPartial={isPartial}
           canSeeFixedCosts={allowed('fixed_costs.view')}
         />
+
+        {!permissionsLoading && (
+          <OutsideWorkNotice
+            clinicId={clinicId ?? undefined}
+            dates={{ from: start_date, to: end_date }}
+            canCreate={canCreate}
+            startsOpen={address?.get('pending') === 'outside'}
+            onSaved={refresh}
+          />
+        )}
 
         <ExpenseSmartFilters
           filters={filters}

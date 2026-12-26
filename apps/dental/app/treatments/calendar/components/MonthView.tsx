@@ -141,14 +141,15 @@ function MonthCell({ day, onOpen }: MonthCellProps) {
                 >
                   <span className="flex flex-wrap items-center gap-x-0.5 xl:gap-x-1">
                     <AppointmentSigns appointment={appointment} className="h-3 w-3" />
-                    <span className={cn('font-medium', !appointment.time && '2xl:hidden')}>
+                    <span className="font-medium">
                       {appointment.time || t('treatments.calendar.noTime')}
                     </span>
-                    <span className="grow basis-full truncate 2xl:basis-9">
-                      {appointment.shortName || t('common.unknown')}
-                    </span>
                   </span>
-                  {/* A narrow cell has two lines, and the patient goes before the service */}
+                  {/* Who comes is what the person looks for, so it takes the lines that it needs */}
+                  <span className="line-clamp-2 [overflow-wrap:anywhere]">
+                    {appointment.shortName || t('common.unknown')}
+                  </span>
+                  {/* A narrow cell has no room for the service, and the patient goes first */}
                   <span className="sr-only text-[10px] opacity-90 xl:not-sr-only xl:block xl:truncate">
                     {appointment.serviceName || t('common.unknown')}
                   </span>

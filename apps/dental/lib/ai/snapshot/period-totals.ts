@@ -4,6 +4,7 @@
  * Refunded treatments never add to the income: the patient got the money back.
  */
 import { collectedRevenueCents, completedBilledRevenueCents } from '@/lib/calc/metrics'
+import { summarizeOutsideLines, type OutsideLine } from '@/lib/calc/outside-lines'
 import { patientsAcquiredInRange } from '@/lib/calc/patient-acquisition'
 import { countUniqueCompletedPatientsInRange, firstTreatmentDateByPatient } from '@/lib/calc/patient-metrics'
 import { formatDateToISO, parseLocalDate } from '@/lib/date-utils'
@@ -42,6 +43,8 @@ export interface PeriodTotals extends DateRange {
   expenses_cents?: number
   expenses_count?: number
   expenses_by_category?: Array<{ category: string; amount_cents: number }>
+  /** Lab and specialists of the charged treatments that nobody wrote in the expenses. The profit takes them away */
+  unrecorded_outside_cents?: number
   profit_cents?: number
   profit_margin_pct?: number | null
 }
@@ -111,7 +114,11 @@ function serviceTotals(completed: Row[]): ServiceTotals[] {
 }
 
 /** Without expenses (the person may not see them) the result has no expenses and no profit */
-export function periodTotals(rows: { treatments: Row[]; expenses?: Row[] }, range: DateRange, today: string): PeriodTotals {
+export function periodTotals(
+  rows: { treatments: Row[]; expenses?: Row[]; outside?: OutsideLine[] },
+  range: DateRange,
+  today: string
+): PeriodTotals {
   const inPeriod = rows.treatments.filter((row) => inRange(dayOf(row.treatment_date), range))
   const active = inPeriod.filter((row) => row.status !== 'cancelled')
   const completed = active.filter((row) => row.status === 'completed')
@@ -144,6 +151,8 @@ export function periodTotals(rows: { treatments: Row[]; expenses?: Row[] }, rang
 
   const expenses = rows.expenses.filter((row) => inRange(dayOf(row.expense_date), range))
   const spent = sum(expenses, (row) => cents(row.amount_cents))
+  const unrecorded = summarizeOutsideLines(rows.outside ?? [], range).missing_cents
+  const profit = income - spent - unrecorded
   const byCategory = new Map<string, number>()
   for (const expense of expenses) {
     const category = String(expense.category || '')
@@ -156,7 +165,8 @@ export function periodTotals(rows: { treatments: Row[]; expenses?: Row[] }, rang
     expenses_by_category: Array.from(byCategory, ([category, amount_cents]) => ({ category, amount_cents })).sort(
       (a, b) => b.amount_cents - a.amount_cents
     ),
-    profit_cents: income - spent,
-    profit_margin_pct: income > 0 ? round2(((income - spent) / income) * 100) : null,
+    unrecorded_outside_cents: unrecorded,
+    profit_cents: profit,
+    profit_margin_pct: income > 0 ? round2((profit / income) * 100) : null,
   }
 }

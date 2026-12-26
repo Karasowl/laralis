@@ -275,6 +275,30 @@
       "quantityTooLarge": "La cantidad es demasiado grande.",
       "recurrenceRequired": "Elige cada cuánto se repite.",
       "sharesOverAmount": "Ya repartiste más que eso entre tus campañas. Elige aquí una sola campaña, o primero baja el reparto en el Panel, en la pestaña Publicidad, con el botón Revisar el gasto de cada campaña."
+    },
+    "outsideWork": {
+      "question": "{count, plural, one {¿Ya pagaste este trabajo?} other {¿Ya pagaste estos trabajos?}}",
+      "questionHint": "Lo hizo un laboratorio o un especialista. Anota lo que pagaste y queda en Gastos con la fecha del tratamiento.",
+      "yes": "{count, plural, =0 {Anotar el gasto} one {Sí, anotar el gasto} other {Sí, anotar # gastos}}",
+      "notYet": "Todavía no",
+      "listTitle": "Pagos de laboratorio y especialistas sin anotar",
+      "listHint": "Son de tratamientos que ya cobraste. Revisa cuánto pagaste por cada uno y anótalos juntos. Cada gasto queda con la fecha de su tratamiento.",
+      "save": "{count, plural, =0 {Anotar} one {Anotar # gasto} other {Anotar # gastos}}",
+      "later": "Ahora no",
+      "all": "Todos ({count})",
+      "total": "Total {amount}",
+      "before": "Ya hay {amount} de este trabajo en Gastos.",
+      "amountOf": "Cuánto pagaste por {name}",
+      "amountRequired": "Escribe cuánto pagaste, o 0 si no pagaste nada.",
+      "chooseOne": "Marca por lo menos uno.",
+      "zeroHint": "Si por alguno no tuviste que pagar, escribe 0. Los que no marques se quedan en la lista.",
+      "noticeTitle": "Falta anotar {amount} de laboratorio y especialistas",
+      "noticeHint": "{count, plural, one {Es # trabajo de un tratamiento que ya cobraste.} other {Son # trabajos de tratamientos que ya cobraste.}} Tu ganancia real ya los resta con el costo de tus servicios. Al anotarlos queda lo que pagaste de verdad.",
+      "open": "Ver la lista y anotarlos",
+      "saved": "{count, plural, one {Se anotó # gasto} other {Se anotaron # gastos}} por {amount}.",
+      "alreadySaved": "{count, plural, one {# pago ya estaba en Gastos y no cambió. Si el monto es otro, corrígelo ahí.} other {# pagos ya estaban en Gastos y no cambiaron. Si algún monto es otro, corrígelo ahí.}}",
+      "saveError": "No se pudieron anotar los pagos. Revisa tu conexión y vuelve a intentarlo.",
+      "gone": "{count, plural, one {# no se anotó porque su tratamiento ya no está completado.} other {# no se anotaron porque sus tratamientos ya no están completados.}}"
     }
   }
 }

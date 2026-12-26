@@ -2,7 +2,8 @@
  * Analytics: Profit Analysis
  *
  * GET /api/analytics/profit-analysis
- * Returns REAL profit based on actual recorded expenses.
+ * Returns REAL profit: what was collected minus the recorded expenses and the lab and the specialists
+ * of those treatments, which are paid also when nobody recorded it.
  *
  * KEY INSIGHT: Configured fixed costs (from fixed_costs table) are for PRICING services,
  * not for calculating real profit. Real profit = what you actually have in hand.
@@ -24,8 +25,8 @@ import {
 import { normalizeAssetRecord } from '@/app/api/assets/asset-record'
 import { calculateTotalMonthlyDepreciation } from '@/lib/calc/depreciacion'
 import { amountOfMonth } from '@/lib/calc/fixed-costs'
-import { openPastAppointments } from '@/lib/calc/open-appointments'
-import { summarizeOutsideWork } from '@/lib/calc/outside-work'
+import { isOpenPast, openPastAppointments } from '@/lib/calc/open-appointments'
+import { outsideLines, summarizeOutsideLines, type OutsideLine } from '@/lib/calc/outside-lines'
 import { chargedCostsPeriod, firstActivityDate } from '@/lib/calc/period'
 import { calculateProfit } from '@/lib/calc/profit'
 import { getOwedCents } from '@/lib/calc/treatment-payment'
@@ -46,9 +47,10 @@ interface ProfitRows {
   assets: ImportedRecord[]
   /** Everything of the period in the agenda that is not completed. */
   appointments: ImportedRecord[]
-  /** Lines of the recipes, and the supplies they use. */
-  recipes: ImportedRecord[]
-  supplies: ImportedRecord[]
+  /** Lab and specialists of every completed treatment: their payments can be of another month. */
+  outside: OutsideLine[]
+  /** What the ones of the open appointments of the period would cost. */
+  openOutsideCents: number
   /** Day of the first treatment or expense of the clinic. */
   firstRecord: string | null
 }
@@ -74,16 +76,19 @@ async function getProfitRowsFromConvex(
     listConvexTable('service_supplies') as Promise<ImportedRecord[]>,
   ])
   const inPeriod = treatments.filter(row => isInRange(row.treatment_date, startDate, endDate))
+  const today = toClinicDateISO()
+  // As if they had been done, because the money that was paid for them is counted that way too
+  const open = inPeriod.filter(row => isOpenPast(row, today)).map(row => ({ ...row, status: 'completed' }))
 
   return {
     treatments: inPeriod.filter(row => row.status === 'completed'),
     appointments: inPeriod.filter(row => row.status !== 'completed'),
-    recipes,
-    supplies,
+    outside: outsideLines({ treatments, expenses, recipes, supplies }),
+    openOutsideCents: summarizeOutsideLines(outsideLines({ treatments: open, expenses: [], recipes, supplies }), {}).missing_cents,
     expenses: expenses.filter(row => isInRange(row.expense_date, startDate, endDate)),
     fixedCosts,
     assets: assets.map(normalizeAssetRecord),
-    firstRecord: firstActivityDate(treatments, expenses, toClinicDateISO()),
+    firstRecord: firstActivityDate(treatments, expenses, today),
   }
 }
 
@@ -127,8 +132,8 @@ async function getProfitRowsFromSupabase(
     fixedCosts: fixedCosts.data || [],
     assets: assets.data || [],
     appointments: [],
-    recipes: [],
-    supplies: [],
+    outside: [],
+    openOutsideCents: 0,
     firstRecord: startDate,
   }
 }
@@ -163,6 +168,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
     // treatment were used too.
     const variableCostsCents = sum(treatments.map(row => row.variable_cost_cents || 0))
     const expensesCents = sum(expenses.map(row => row.amount_cents || 0))
+    const outsideWork = summarizeOutsideLines(rows.outside, { from: startDate, to: endDate })
 
     const monthlyConfiguredFixedCents = sum(fixedCosts.map(row => row.amount_cents || 0))
     const monthlyDepreciationCents = calculateTotalMonthlyDepreciation(assets)
@@ -210,12 +216,17 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         billedRevenueCents,
         variableCostsCents,
         expensesCents,
+        missingOutsideCents: outsideWork.missing_cents,
         configuredFixedCents,
         depreciationCents,
       }),
       // What keeps the real profit from being complete
-      open_appointments: openPastAppointments(rows.appointments, toClinicDateISO()),
-      outside_work: summarizeOutsideWork(rows),
+      open_appointments: {
+        ...openPastAppointments(rows.appointments, toClinicDateISO()),
+        outside_cents: rows.openOutsideCents,
+      },
+      // It is already out of the real profit, and somebody has to write it down
+      outside_work: outsideWork,
       benchmarks: {
         gross_margin_target_pct: 85,        // 85-90% for dental clinics
         operating_margin_target_pct: 20,    // 15-25% for small clinics
@@ -233,7 +244,7 @@ export const GET = withPermission('financial_reports.view', async (request, cont
         monthly_configured_fixed_cents: monthlyConfiguredFixedCents,
         monthly_depreciation_cents: monthlyDepreciationCents,
         proration_factor: monthlyConfiguredFixedCents > 0 ? configuredFixedCents / monthlyConfiguredFixedCents : 0,
-        explanation: 'Real profit = collected revenue - registered expenses. Gross and theoretical profit use completed billed revenue.'
+        explanation: 'Real profit = collected revenue - registered expenses - lab and specialists that are not registered. Gross and theoretical profit use completed billed revenue.'
       }
     })
   } catch (error) {

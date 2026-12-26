@@ -17,10 +17,12 @@ export interface OpenAppointments {
 }
 
 /** `today` is the day of the clinic, and its own appointments can still happen. */
+export const isOpenPast = ({ status, treatment_date, is_refunded }: Appointment, today: string) =>
+  status !== 'completed' && !isCancelledStatus(status) && status !== 'no_show' && is_refunded !== true
+  && Boolean(treatment_date) && String(treatment_date).slice(0, 10) < today
+
 export function openPastAppointments(appointments: Appointment[], today: string): OpenAppointments {
-  const open = appointments.filter(({ status, treatment_date, is_refunded }) =>
-    status !== 'completed' && !isCancelledStatus(status) && status !== 'no_show' && is_refunded !== true
-    && Boolean(treatment_date) && String(treatment_date).slice(0, 10) < today)
+  const open = appointments.filter(appointment => isOpenPast(appointment, today))
 
   return {
     count: open.length,

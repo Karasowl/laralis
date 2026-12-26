@@ -443,6 +443,7 @@
         "expenses": "Expenses",
         "profit": "Real profit",
         "treatments": "Completed treatments",
+        "unrecorded_outside": "Lab and specialists not written down",
         "patients_attended": "Patients attended",
         "patients_new": "New patients"
       },

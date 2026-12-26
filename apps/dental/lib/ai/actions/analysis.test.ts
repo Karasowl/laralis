@@ -189,6 +189,25 @@ describe('comparePeriods', () => {
     ])
   })
 
+  it('takes away the lab and the specialists that nobody wrote down, and says how much', () => {
+    const line = { supply_id: 'endo', service_id: 's1', patient_id: 'ana', name: 'Endodoncia', expected_cents: 40_000, missing_cents: 40_000 }
+    const { metrics } = comparePeriods(
+      { period1_start: '2026-11-01', period1_end: '2026-11-30', period2_start: '2026-12-01', period2_end: '2026-12-31' },
+      {
+        treatments: [treatment({ treatment_date: '2026-11-10' }), treatment({ treatment_date: '2026-12-10' })],
+        expenses: [],
+        outside: [{ ...line, treatment_id: 't2', date: '2026-12-10', is_charged: true }, { ...line, treatment_id: 't3', date: '2026-12-11', is_charged: false }],
+      },
+      '2026-12-31'
+    )
+    expect(metrics.slice(0, 4)).toEqual([
+      { metric: 'income', before: 100_000, after: 100_000, change_pct: 0 },
+      { metric: 'expenses', before: 0, after: 0, change_pct: 0 },
+      { metric: 'unrecorded_outside', before: 0, after: 40_000, change_pct: null },
+      { metric: 'profit', before: 100_000, after: 60_000, change_pct: -40 },
+    ])
+  })
+
   it('compares a month that is not over with the same days, like the panel', () => {
     const treatments = [
       treatment({ treatment_date: '2026-11-10' }),
