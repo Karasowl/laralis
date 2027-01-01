@@ -2,6 +2,12 @@
 
 ## En Progreso
 
+- [ ] TASK-20261231-profit-goal - Meta de ganancia y aclaración de los cobros en el panel
+  - [x] Calcular los cobros a partir de la ganancia deseada y los costos de la clínica.
+  - [x] Guardar una sola meta por clínica y conservar la configuración anterior al editar el horario.
+  - [x] Explicar el 100%, los costos externos ya descontados y las citas abiertas.
+  - [ ] Integrar la versión 0.13.0. Ver [devlog](../docs/devlog/2026-12-31-profit-goal.md).
+
 - [ ] TASK-20261225-outside-work - Restar siempre lo que se paga a laboratorios y especialistas, y preguntar por ese pago
   - **Priority**: P1 | **Estimate**: M | **Area**: calc/data/ui
   - **Status**: construido en `feat/outside-paid` (0.12.0). Falta probarlo con una copia de datos reales, la revisión de lo que guarda y que Ismael decida publicarlo. No necesita publicar Convex.

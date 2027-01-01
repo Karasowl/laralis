@@ -56,7 +56,7 @@ beforeEach(() => {
 describe('BreakEvenProgress without opening it', () => {
   it('invents no goal: it measures against the costs and offers to set one', () => {
     show({ income: 3_000_000 })
-    expect(read()).toContain('Todavía no pones una meta. Esto es lo que necesitas para no perder.')
+    expect(read()).toContain('Todavía no pones una meta. El 100% cubre los costos previstos, sin ganancia adicional.')
     expect(read()).toContain('$30,000.00 / $75,000.00')
     expect(screen.getByRole('button', { name: 'Poner mi meta' })).toBeTruthy()
     expect(read()).not.toContain('La pusiste tú')
@@ -71,7 +71,7 @@ describe('BreakEvenProgress without opening it', () => {
 
   it('does not alarm a month that already paid its costs', () => {
     show({ income: 7_750_000, goal: 20_000_000 })
-    expect(read()).toContain('Ya cubriste tus costos. Te faltan $122,500.00 para la meta.')
+    expect(read()).toContain('Ya cubriste los costos previstos. Te faltan $122,500.00 para la meta de cobros.')
     expect(read()).not.toContain('Vas atrasado')
     expect(read()).not.toContain('Urgente')
   })

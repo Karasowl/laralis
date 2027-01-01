@@ -38,6 +38,9 @@ describe('EarningsCard', () => {
     expect(screen.getByText('missing.title')).toBeTruthy()
     // 20,000 + 4,000 - 1,500. What nobody wrote down is already out of the 20,000
     expect(screen.getByText('$22,500.00')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'estimated' })).toBeTruthy()
+    expect(screen.getByText('byTreatmentDate')).toBeTruthy()
+    expect(screen.getByText(/missing.open.deduction/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'missing.open.action' }).getAttribute('href'))
       .toBe('/treatments?status=pending&from=2026-10-01&to=2026-10-31')
     expect(screen.getByRole('link', { name: 'missing.outside.action' }).getAttribute('href'))

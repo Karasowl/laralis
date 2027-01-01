@@ -20,13 +20,14 @@ export interface TimeFormValues {
 }
 
 interface TimeSettingsFormProps {
+  hasProfitGoal?: boolean
   form: UseFormReturn<TimeFormValues, unknown, any>
   onRefreshWorkingDays?: () => Promise<void>
 }
 
 type NumberFieldName = Exclude<keyof TimeFormValues, 'working_days_config'>
 
-export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFormProps) {
+export function TimeSettingsForm({ hasProfitGoal, form, onRefreshWorkingDays }: TimeSettingsFormProps) {
   const t = useTranslations('time')
   const v = useTranslations('validation')
   const fieldError = useFieldError()
@@ -77,11 +78,13 @@ export function TimeSettingsForm({ form, onRefreshWorkingDays }: TimeSettingsFor
 
       <FormSection title={t('monthly_goal_section')} className="mt-6">
         <FormGrid columns={1}>
-          {numberField('monthly_goal_pesos', {
-            label: t('monthly_goal'),
-            placeholder: t('monthly_goal_placeholder'),
-            helperText: t('monthly_goal_help'),
-          })}
+          {hasProfitGoal
+            ? <p className="text-sm text-muted-foreground">{t('profit_goal_help')}</p>
+            : numberField('monthly_goal_pesos', {
+                label: t('monthly_goal'),
+                placeholder: t('monthly_goal_placeholder'),
+                helperText: t('monthly_goal_help'),
+              })}
         </FormGrid>
       </FormSection>
 

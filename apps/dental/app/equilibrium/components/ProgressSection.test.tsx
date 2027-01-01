@@ -75,8 +75,8 @@ describe('ProgressSection', () => {
   })
 
   it('says which money counts', () => {
-    expect(show(9, 6_000_000).text).toContain('Solo cuentan las citas marcadas como completadas')
-    expect(show(9, 6_000_000, null, 0).text).toContain('Solo cuentan las citas marcadas como completadas')
+    expect(show(9, 6_000_000).text).toContain('Solo se incluyen los cobros de citas completadas, por fecha del tratamiento.')
+    expect(show(9, 6_000_000, null, 0).text).toContain('Solo se incluyen los cobros de citas completadas, por fecha del tratamiento.')
   })
 
   it.each([['some income', 7_000_000, '$5,076.92'], ['no income', 0, '$75,076.92']])(

@@ -15,6 +15,16 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_13_0": {
+        "date": "2026-12-31",
+        "title": "Cuánto quieres ganar al mes",
+        "added": [
+          "Elige cuánto quieres ganar después de costos. El panel y Punto de equilibrio calculan cuánto necesitas cobrar al mes y por día."
+        ],
+        "improved": [
+          "La ganancia se muestra como estimada si hay citas por cerrar o costos externos por revisar. Puedes ver qué importes ya se descontaron y cómo se cuentan los cobros."
+        ]
+      },
       "v0_12_0": {
         "date": "2026-12-25",
         "title": "La ganancia ya resta lo que pagas a otros",

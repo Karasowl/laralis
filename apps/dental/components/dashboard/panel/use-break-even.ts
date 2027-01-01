@@ -1,3 +1,4 @@
+import type { GoalSaved } from '@/lib/calc/profit-goal'
 import { useMemo, useState } from 'react'
 import { clinicToday } from '@/lib/date-utils'
 import { buildBreakEven, type BreakEvenAnswers, type BreakEvenNumbers } from './break-even'
@@ -10,7 +11,7 @@ export interface BreakEven {
   answers: BreakEvenAnswers | null
   /** Goal that the clinic saved, in cents. Null while it has none. */
   goalCents: number | null
-  setGoalCents: (goalCents: number | null) => void
+  setGoalCents: GoalSaved
   loading: boolean
   failed: boolean
   retry: () => void
@@ -47,14 +48,28 @@ export function useBreakEven(clinicId: string | null, range: PeriodRange): Break
     }
   }, [fixedCosts.data, assets.data, time.data, variableCost.data])
 
-  // What was just saved on this screen, until the server sends it back
-  const [saved, setSaved] = useState<{ goalCents: number | null; over: unknown } | null>(null)
-  const isWaitingForSaved = saved !== null && saved.over === time.data
+  // Keep the saved choice until the next reply for this clinic.
+  const [saved, setSaved] = useState<{
+    goalCents: number | null
+    profitCents: number | null
+    over: typeof time.data
+  } | null>(null)
+  const current = useMemo(() => {
+    if (!answers || !saved || saved.over !== answers.time) return answers
+    return {
+      ...answers,
+      time: { data: {
+        ...answers.time.data,
+        monthly_goal_cents: saved.goalCents,
+        monthly_profit_goal_cents: saved.profitCents,
+      } },
+    }
+  }, [answers, saved])
 
   return {
-    answers,
-    goalCents: isWaitingForSaved ? saved.goalCents : time.data?.data?.monthly_goal_cents ?? null,
-    setGoalCents: (goalCents) => setSaved({ goalCents, over: time.data }),
+    answers: current,
+    goalCents: current?.time.data?.monthly_goal_cents ?? null,
+    setGoalCents: (goalCents, profitCents = null) => setSaved({ goalCents, profitCents, over: time.data }),
     loading: queries.some((query) => query.loading),
     failed: queries.some((query) => query.failed),
     retry: () => queries.filter((query) => query.failed).forEach((query) => query.retry()),

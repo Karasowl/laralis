@@ -1,6 +1,8 @@
 'use client'
 
 import { useId, useMemo, useState } from 'react'
+import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
+import type { GoalSaved } from '@/lib/calc/profit-goal'
 import { useTranslations } from 'next-intl'
 import {
   AlertCircle,
@@ -30,6 +32,7 @@ import {
 
 interface BreakEvenProgressProps {
   clinicId: string
+  numbers?: BreakEvenNumbers
   /** Income that covers the costs of the month. */
   breakEvenCents: number
   /** What the month is measured against while the clinic has no goal. */
@@ -41,7 +44,7 @@ interface BreakEvenProgressProps {
   totalWorkDaysInPeriod: number
   remainingWorkingDays: number
   /** Missing when the person may not change the goal. */
-  onGoalSaved?: (goalCents: number | null) => void
+  onGoalSaved?: GoalSaved
 }
 
 const STATUS_STYLES: Record<GoalStatus, { icon: LucideIcon; text: string; surface: string; border: string; bar: string }> = {
@@ -114,6 +117,7 @@ function GoalBar({ goal, className }: { goal: MonthlyGoalSummary; className?: st
 }
 
 export function BreakEvenProgress({
+  numbers,
   clinicId,
   breakEvenCents,
   suggestedTargetCents,
@@ -152,7 +156,7 @@ export function BreakEvenProgress({
   // Nobody can go faster on days that are over
   const hasNoDaysLeft = remainingWorkingDays <= 0
   const aim = aimOf(goal)
-  const statusText = t(`status.${goal.status}`, { aim })
+  const statusText = numbers?.profitPlan && goal.status === 'success' ? t('collectionsReached') : t(`status.${goal.status}`, { aim })
   const isMissingOnlyTheGoal = goal.isManual && breakEvenCents > 0
     && goal.breakEvenGapCents === 0 && goal.goalGapCents > 0
 
@@ -217,6 +221,7 @@ export function BreakEvenProgress({
           <p className="text-sm font-medium">{t('coveredButGoal', { gap: format(goal.goalGapCents) })}</p>
         )}
         <GoalOwner
+          numbers={numbers}
           clinicId={clinicId}
           breakEvenCents={breakEvenCents}
           goalCents={monthlyGoalCents}

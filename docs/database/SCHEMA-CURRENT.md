@@ -1,15 +1,19 @@
 # Current Database Schema
 
-**Current Version:** v11
-**Date:** 2026-12-25
-**File:** [SCHEMA-v11-2026-12-25.md](schemas/SCHEMA-v11-2026-12-25.md)
-**Previous Version:** [v10 (2026-12-25)](schemas/SCHEMA-v10-2026-12-25.md)
+**Current Version:** v12
+**Date:** 2026-12-31
+**File:** [SCHEMA-v12-2026-12-31.md](schemas/SCHEMA-v12-2026-12-31.md)
+**Previous Version:** [v11 (2026-12-25)](schemas/SCHEMA-v11-2026-12-25.md)
 
 ---
 
 This file always points to the most recent schema version. When the schema changes, this file will be updated to reference the new version.
 
-## What's New in v11
+## What's New in v12
+
+An optional `settings_time.monthly_profit_goal_cents` stores the desired profit after costs. The dashboard recalculates required collections. Existing collection goals keep their meaning.
+
+## What was New in v11
 
 **The payment to the lab or the specialist of a treatment** (Convex only, no migration):
 - `expenses.related_treatment_id`, `expenses.outside_supply_id` and `expenses.outside_before_cents` say which work of which treatment the expense pays.

@@ -60,6 +60,7 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
   const lastOpenDay = range.to < yesterday ? range.to : yesterday
   const missing = outside.missing_cents
   const isIncomplete = open.count > 0 || missing > 0
+  const title = t(isIncomplete ? 'estimated' : 'title')
   const complete = estimateCompleteProfitCents(profit, {
     collectedCents: open.collected_cents,
     outsideCents: open.outside_cents,
@@ -71,8 +72,8 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
         <div>
           <div className="flex items-center gap-2">
             <Wallet className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-            <h2 className="text-base font-semibold sm:text-lg">{t('title')}</h2>
-            <HelpTip label={t('title')}>{t('help')}</HelpTip>
+            <h2 className="text-base font-semibold sm:text-lg">{title}</h2>
+            <HelpTip label={title}>{t('help')}</HelpTip>
           </div>
           <p className={cn('mt-2 text-3xl font-bold tabular-nums sm:text-4xl', profit < 0 ? TEXT_TONES.bad : hasMovement && TEXT_TONES.good)}>
             <FitAmount amount={format(profit)} />
@@ -87,6 +88,7 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
               ? t('keptOfHundred', { kept: format(Math.round((profit / collected) * 10_000)), hundred: format(10_000) })
               : t('spentMore')}`}
           </p>
+          <p className="mt-1 text-sm text-muted-foreground">{t('byTreatmentDate')}</p>
         </div>
 
         {isIncomplete && (
@@ -106,6 +108,9 @@ export function EarningsCard({ data, range, canOpen }: EarningsCardProps) {
                   {open.collected_cents > 0
                     ? t('missing.open.paid', { amount: format(open.collected_cents) })
                     : t('missing.open.unpaid')}
+                  {open.outside_cents > 0 && (
+                    <p>{t('missing.open.deduction', { amount: format(open.outside_cents) })}</p>
+                  )}
                 </MissingPiece>
               )}
               {missing > 0 && (

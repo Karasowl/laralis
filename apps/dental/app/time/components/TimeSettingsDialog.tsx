@@ -122,6 +122,7 @@ export function TimeSettingsDialog({
       className="flex flex-col"
     >
       <TimeSettingsForm
+        hasProfitGoal={Boolean(shown.current.monthly_profit_goal_cents)}
         form={form}
         onRefreshWorkingDays={canDetectDays ? handleRefreshWorkingDays : undefined}
       />

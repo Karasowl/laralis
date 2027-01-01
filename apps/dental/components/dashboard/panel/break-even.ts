@@ -1,3 +1,4 @@
+import { profitPlan, type ProfitPlan } from '@/lib/calc/profit-goal'
 import { EquilibriumCalculator } from '@/hooks/use-equilibrium'
 import {
   calculateWorkingDaysInRange,
@@ -17,6 +18,7 @@ export interface BreakEvenAnswers {
   time: {
     data: {
       work_days?: number | null
+      monthly_profit_goal_cents?: number | null
       monthly_goal_cents?: number | null
       working_days_config?: WorkingDaysConfig | null
     } | null
@@ -42,6 +44,7 @@ export interface BreakEvenNumbers {
   status: 'noCosts' | 'unreachable' | 'ready'
   /** Fixed costs plus depreciation for the days of the period. */
   fixedCostsCents: number
+  profitPlan?: ProfitPlan | null
   breakEvenCents: number
   /** What the month is measured against without a goal: the break-even point, nothing made up on top. */
   suggestedTargetCents: number
@@ -119,6 +122,9 @@ export function buildBreakEven(
   return {
     status: monthlyFixedCents <= 0 ? 'noCosts' : isReachable ? 'ready' : 'unreachable',
     fixedCostsCents,
+    profitPlan: profitPlan(time?.monthly_profit_goal_cents, {
+      fixedCostsCents, contributionMargin: result.contributionMargin, workDays: days.workingDays,
+    }),
     breakEvenCents: isReachable ? result.breakEvenRevenueCents : 0,
     suggestedTargetCents: isReachable ? result.monthlyTargetCents : 0,
     safetyMarginPercentage: SAFETY_MARGIN_PERCENTAGE,

@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import type { GoalSaved } from '@/lib/calc/profit-goal'
 import { useTranslations } from 'next-intl'
 import { Target } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,7 @@ interface GoalSectionProps {
   numbers: BreakEvenNumbers
   goalCents: number | null
   /** Missing when the person may not change the goal. */
-  onGoalSaved?: (goalCents: number | null) => void
+  onGoalSaved?: GoalSaved
   currentRevenueCents: number
 }
 
@@ -27,10 +28,11 @@ export function GoalSection({ clinicId, numbers, goalCents, onGoalSaved, current
   if (numbers.status === 'ready' || (goalCents && !isUnreachable)) {
     return (
       <BreakEvenProgress
+        numbers={numbers}
         clinicId={clinicId}
         breakEvenCents={numbers.breakEvenCents}
         suggestedTargetCents={numbers.suggestedTargetCents}
-        monthlyGoalCents={goalCents}
+        monthlyGoalCents={numbers.profitPlan?.revenueCents ?? goalCents}
         currentRevenueCents={currentRevenueCents}
         actualDaysWorked={numbers.workedDays}
         totalWorkDaysInPeriod={numbers.workedDays + numbers.remainingWorkDays}

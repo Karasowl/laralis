@@ -4,9 +4,19 @@ This file tracks all changes to the database schema across versions.
 
 ---
 
+## Version 12 (2026-12-31)
+
+**Status:** Current
+**Migration:** none (Convex only)
+**File:** [SCHEMA-v12-2026-12-31.md](schemas/SCHEMA-v12-2026-12-31.md)
+
+- Optional `settings_time.monthly_profit_goal_cents` for a clinic that sets a target after costs.
+
+---
+
 ## Version 11 (2026-12-25)
 
-**Status:** ✅ Current
+**Status:** Superseded by v12
 **Migration:** none (Convex only)
 **File:** [SCHEMA-v11-2026-12-25.md](schemas/SCHEMA-v11-2026-12-25.md)
 

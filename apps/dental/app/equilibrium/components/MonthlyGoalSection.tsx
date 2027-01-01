@@ -1,5 +1,6 @@
 'use client'
 
+import type { GoalSaved } from '@/lib/calc/profit-goal'
 import { useTranslations } from 'next-intl'
 import { TrendingUp, Calculator, Shield } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,7 +21,7 @@ interface MonthlyGoalSectionProps {
   /** Goal that the clinic saved, if it has one. */
   goalCents: number | null
   /** Missing when the person may not change the goal. */
-  onGoalSaved?: (goalCents: number | null) => void
+  onGoalSaved?: GoalSaved
   /** The numbers come from the simulator, so the goal on screen is nobody's. */
   isSimulated: boolean
 }
@@ -37,6 +38,7 @@ export function MonthlyGoalSection({
   const t = useTranslations('equilibrium')
   const tCommon = useTranslations('common')
   const { format } = usePanelCurrency()
+  const daily = isSimulated ? result.dailyTargetCents : numbers.profitPlan?.dailyCents ?? result.dailyTargetCents
   const hasTarget = result.status !== 'noCosts' && result.status !== 'unreachable'
   const amount = (cents: number) => (hasTarget ? format(cents) : tCommon('notAvailable'))
   const { targetSource } = result
@@ -52,6 +54,7 @@ export function MonthlyGoalSection({
         ? <p className="text-sm text-muted-foreground">{t('simulation.onlyATry')}</p>
         : hasTarget && (
           <GoalOwner
+            numbers={numbers}
             clinicId={clinicId}
             breakEvenCents={result.breakEvenRevenueCents}
             goalCents={goalCents}
@@ -86,7 +89,7 @@ export function MonthlyGoalSection({
           </CardHeader>
           <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
             <p className="break-words text-2xl font-bold tabular-nums">
-              <FitAmount amount={amount(result.dailyTargetCents)} />
+              <FitAmount amount={amount(daily)} />
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {t(isGoal ? 'sections.goalPerDay' : 'sections.neededPerDay', { days: scenario.workDays })}

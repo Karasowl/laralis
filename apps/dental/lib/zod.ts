@@ -72,7 +72,8 @@ export const zSettingsTime = z.object({
     .number(required('time.validation.missing'))
     .gt(0, 'time.validation.pct_range')
     .max(100, 'time.validation.pct_range'),
-  monthly_goal_cents: z.number().int().positive().nullable().optional(),
+  monthly_profit_goal_cents: z.number().int().positive().safe().nullable().optional(),
+  monthly_goal_cents: z.number().int().positive().safe().nullable().optional(),
   updated_at: z.string().optional(),
 });
 

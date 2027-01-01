@@ -17,6 +17,10 @@ Cada entrada sigue la estructura:
 
 ## Entradas
 
+### 2026-12-31
+
+- [Meta de ganancia y cobros del mes](2026-12-31-profit-goal.md). La clínica puede elegir cuánto quiere ganar y ver los cobros necesarios. El panel identifica las estimaciones. Esquema v12, versión 0.13.0.
+
 ### 2026-12-25
 
 - **[2026-12-25-outside-paid.md](2026-12-25-outside-paid.md)** - La Ganancia real siempre resta al laboratorio y a los especialistas de lo cobrado, y la app pregunta por ese pago al completar un tratamiento. Esquema v11. Bump 0.12.0.

@@ -15,6 +15,16 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_13_0": {
+        "date": "2026-12-31",
+        "title": "Monthly profit goals",
+        "added": [
+          "Choose how much you want to earn after costs. The dashboard and Break-even calculate how much to collect per month and per day."
+        ],
+        "improved": [
+          "Profit is labeled as estimated when past appointments are still open or outside costs need checking. See which costs were deducted and when payments count."
+        ]
+      },
       "v0_12_0": {
         "date": "2026-12-25",
         "title": "The profit now subtracts what you pay to others",

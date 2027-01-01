@@ -19,6 +19,7 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
 
   const expenses = profit.costs.expenses_cents
   const missingOutside = profit.outside_work.missing_cents
+  const estimated = missingOutside > 0 || (profit.open_appointments?.count ?? 0) > 0
   const bridge = bridgeToRealProfit({
     treatmentsProfitCents,
     billedCents: profit.billed_revenue_cents,
@@ -49,7 +50,7 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
   return (
     <Card>
       <CardHeader className="p-4 pb-3 sm:p-6 sm:pb-3">
-        <CardTitle className="text-base sm:text-lg">{t('title', { real: format(bridge.real_profit_cents) })}</CardTitle>
+        <CardTitle className="text-base sm:text-lg">{t(estimated ? 'estimatedTitle' : 'title', { real: format(bridge.real_profit_cents) })}</CardTitle>
         <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
       <CardContent className="p-4 pt-0 sm:p-6 sm:pt-0">
@@ -57,7 +58,7 @@ export function ProfitBridgeCard({ treatmentsProfitCents, profit }: ProfitBridge
           {[...steps, { key: 'real', cents: bridge.real_profit_cents, note: t('realNote') }].map((step, index) => (
             <div key={step.key} className={cn('flex flex-wrap justify-between gap-x-4 gap-y-1 py-3', step.key === 'real' && 'font-semibold')}>
               <dt className="min-w-0 flex-1 basis-48">
-                {t(step.key)}
+                {t(estimated && step.key === 'real' ? 'estimated' : step.key)}
                 <span className="block text-xs font-normal text-muted-foreground">{step.note}</span>
               </dt>
               <dd className="ml-auto tabular-nums">

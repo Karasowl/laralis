@@ -1418,7 +1418,8 @@
       "with_patients": "¿Qué parte del día pasas atendiendo? (%)",
       "with_patients_help": "Quita los ratos sin paciente, la limpieza y el papeleo. Si abres 8 horas y atiendes 6, escribe 75."
     },
-    "per_month_for_cost": "al mes. Con este número sacamos tu costo por minuto. Los de cada mes están en Punto de equilibrio."
+    "per_month_for_cost": "al mes. Con este número sacamos tu costo por minuto. Los de cada mes están en Punto de equilibrio.",
+    "profit_goal_help": "Tienes una meta de ganancia. Puedes cambiarla en el panel o en Punto de equilibrio."
   },
   "supplies": {
     "title": "Insumos",
@@ -3722,7 +3723,7 @@
     "safety_margin": "Extra para imprevistos",
     "go_to_time_settings": "Ir a Tiempo",
     "summary": {
-      "goalBadge": "{aim, select, goal {¡Meta alcanzada!} other {Costos cubiertos}}",
+      "goalBadge": "{aim, select, goal {Meta de cobros alcanzada} other {Costos cubiertos}}",
       "gapBadge": "{days, plural, one {Falta # día al ritmo actual} other {Faltan # días al ritmo actual}}",
       "gapBadgeAtRisk": "{days, plural, one {Falta # día} other {Faltan # días}} y {remaining, plural, =0 {ya no queda ninguno} one {solo queda #} other {solo quedan #}}",
       "goalMessage": "{aim, select, goal {Ya llegaste a tu meta del mes. } other {}}Tu ganancia depende también de lo que registraste en Gastos, y la ves en el Panel.",
@@ -3766,7 +3767,7 @@
       "costBreakdown": "De cada {hundred} que cobras",
       "costBreakdownTooltip": "Una parte de lo que cobras se va en hacer el tratamiento. Con lo que queda pagas tus costos fijos, y lo que sobre es tu ganancia.",
       "monthlyGoal": "Tu meta del mes",
-      "monthlyGoalTooltip": "La meta la pones tú. Si no pones una, contamos lo que necesitas para no perder.",
+      "monthlyGoalTooltip": "Puedes fijar cuánto cobrar o cuánto ganar después de costos. Sin meta, el 100% cubre los costos previstos.",
       "currentProgress": "¿Cómo vas este mes?",
       "currentProgressTooltip": "Compara lo que ya cobraste por los tratamientos de este mes con lo que necesitas. Un pago cuenta en la fecha del tratamiento, aunque llegue después.",
       "noCosts": "Todavía no hay costos fijos en tu lista, así que no podemos calcular cuánto necesitas cobrar. <link>Agregar costos fijos</link>",
@@ -3796,7 +3797,7 @@
       "costsCovered": "Ya cubriste los costos de este mes.",
       "costsMissing": "Te faltan {gap} para cubrir los costos de este mes.",
       "goalMissing": "Para tu meta te faltan {gap}",
-      "onlyCompleted": "Solo cuentan las citas marcadas como completadas",
+      "onlyCompleted": "Solo se incluyen los cobros de citas completadas, por fecha del tratamiento.",
       "goalExtra": "Lo que tu meta pide de más"
     }
   },
@@ -4395,7 +4396,7 @@
       "daysWorked": "Días laborales que ya pasaron",
       "projection": "{aim, select, goal {Al ritmo actual llegas a la meta} other {Al ritmo actual cubres tus costos}} en {days, plural, one {# día laboral} other {# días laborales}}. {remaining, plural, one {Queda #} other {Quedan #}}",
       "atRisk": "{aim, select, goal {Para llegar a la meta este mes necesitas cobrar más por día} other {Para cubrir tus costos este mes necesitas cobrar más por día}}",
-      "congratulations": "{aim, select, goal {¡Felicidades! Llegaste a tu meta} other {Ya cubriste los costos de este mes}}",
+      "congratulations": "{aim, select, goal {Llegaste a la meta de cobros} other {Ya cubriste los costos previstos del mes}}",
       "goalReached": "{aim, select, goal {{isExact, select, true {Cobraste justo lo que pusiste de meta} other {Cobraste {excess} más que tu meta}}} other {{isExact, select, true {Cobraste justo lo que necesitas para no perder} other {Cobraste {excess} más de lo que necesitas para no perder}}}}",
       "suggestion": {
         "title": "Lo que necesitas de aquí en adelante",
@@ -4410,7 +4411,7 @@
         "empty": "Sin ingresos aún"
       },
       "status_tooltip": {
-        "success": "{aim, select, goal {Ya cobraste lo que pusiste de meta este mes.} other {Ya cobraste lo que necesitas para no perder este mes.}}",
+        "success": "{aim, select, goal {Ya alcanzaste el cobro previsto. La ganancia depende de los gastos del período.} other {Los cobros cubren los costos previstos del mes.}}",
         "ontrack": "{aim, select, goal {A este paso llegas a la meta este mes.} other {A este paso cubres tus costos este mes.}}",
         "warning": "{aim, select, goal {A este paso no llegas a la meta este mes.} other {A este paso no cubres tus costos este mes.}}",
         "danger": "{aim, select, goal {A este paso no llegas a la meta este mes.} other {A este paso no cubres tus costos este mes.}}",
@@ -4422,7 +4423,7 @@
       "expand": "Expandir",
       "breakEvenMarker": "Desde aquí ya no pierdes",
       "toBreakEven": "Te falta para no perder",
-      "current": "Cobrado este mes",
+      "current": "Cobros por fecha del tratamiento",
       "toGoal": "Te falta para la meta",
       "editGoal": {
         "title": "Tu meta del mes",
@@ -4436,21 +4437,32 @@
         "saving": "Guardando...",
         "emptyHelp": "Déjalo vacío si no quieres una meta. Contamos lo que necesitas para no perder.",
         "needsTimeSettings": "Antes de poner una meta, dinos en Tiempo qué días y horas abres",
-        "loadError": "No se pudo cargar la meta guardada. Cierra esta ventana y vuelve a intentarlo."
+        "loadError": "No se pudo cargar la meta guardada. Cierra esta ventana y vuelve a intentarlo.",
+        "revenue": "Quiero cobrar",
+        "profit": "Quiero ganar",
+        "profitDescription": "Lo que queda después de los costos, incluidos los sueldos que registraste como costos fijos.",
+        "profitAmount": "Ganancia que quiero al mes",
+        "switchHelp": "Escribe una cantidad para cambiar de meta.",
+        "unavailable": "No se puede calcular una meta de cobros con esta cantidad y los costos actuales.",
+        "monthly": "Necesitas cobrar unos {amount} al mes.",
+        "daily": "Son {amount} por día si abres {days, plural, one {# día} other {# días}}.",
+        "fallback": "Aún no hay tratamientos para calcular los costos variables. Usamos un 35% como referencia."
       },
       "projectionLate": "Al ritmo actual necesitas {days, plural, one {# día laboral} other {# días laborales}} y {remaining, plural, =0 {este mes ya no queda ninguno} one {este mes solo queda #} other {este mes solo quedan #}}",
       "needsFixedCosts": "Agrega tus costos fijos para saber cuánto necesitas cobrar este mes",
       "addFixedCosts": "Agregar costos fijos",
-      "coveredButGoal": "Ya cubriste tus costos. Te faltan {gap} para la meta.",
+      "coveredButGoal": "Ya cubriste los costos previstos. Te faltan {gap} para la meta de cobros.",
       "owner": {
-        "none": "Todavía no pones una meta. Esto es lo que necesitas para no perder.",
-        "noneReadOnly": "Tu clínica todavía no pone una meta. Esto es lo que necesita para no perder.",
+        "none": "Todavía no pones una meta. El 100% cubre los costos previstos, sin ganancia adicional.",
+        "noneReadOnly": "Tu clínica todavía no pone una meta. El 100% cubre los costos previstos, sin ganancia adicional.",
         "own": "La pusiste tú",
         "ownReadOnly": "La puso tu clínica",
         "belowCosts": "La meta que pusiste es de {amount} y no cubre tus costos. Por eso contamos lo que necesitas para no perder.",
         "set": "Poner mi meta",
-        "change": "Cambiar mi meta"
-      }
+        "change": "Cambiar mi meta",
+        "profit": "Para ganar {profit} después de costos, necesitas cobrar unos {revenue}. El porcentaje mide los cobros."
+      },
+      "collectionsReached": "Cobro previsto alcanzado"
     },
     "businessMetrics": {
       "avgTicket": "Precio promedio por tratamiento",
@@ -4698,7 +4710,7 @@
         "tooltips": {
           "totalProfit": {
             "formula": "Precio - Materiales - Minutos × Costo por minuto",
-            "explanation": "Lo que dejaron los tratamientos del período según lo que debería costar cada uno. Sirve para comparar servicios entre sí. Abajo está la cuenta que lleva de este número a la ganancia real."
+            "explanation": "Lo que dejaron los tratamientos del período según lo que debería costar cada uno. Sirve para comparar servicios entre sí. Abajo está la cuenta que lleva de este número a la ganancia del período."
           },
           "avgROI": {
             "formula": "Ganancia ÷ lo que te cuesta × 100",
@@ -4908,7 +4920,7 @@
       "measure": "Qué comparar",
       "descriptions": {
         "collected": "Lo cobrado por cada servicio en el período",
-        "profit": "Ganancia de los tratamientos: el precio de cada uno menos lo que debería costar. No es la Ganancia real de arriba, que es lo cobrado menos lo que gastaste.",
+        "profit": "Ganancia de los tratamientos: el precio de cada uno menos lo que debería costar. El panel también considera los gastos registrados y los pagos externos estimados.",
         "count": "Tratamientos hechos de cada servicio en el período"
       },
       "emptyTexts": {
@@ -4950,35 +4962,38 @@
     },
     "earnings": {
       "title": "Ganancia real",
-      "help": "Lo que cobraste por los tratamientos del período, menos tus gastos y menos lo que cobraron el laboratorio y los especialistas por esos tratamientos, aunque no lo hayas anotado. Un pago cuenta en la fecha de su tratamiento, aunque llegue después, así que puede no coincidir con lo que tienes hoy en caja.",
+      "help": "Incluye los cobros de tratamientos completados. Resta los gastos registrados y solo la parte de laboratorio y especialistas que no se pudo relacionar con un gasto.",
       "sentence": "Cobraste {collected} y registraste {spent} de gastos.",
       "keptOfHundred": "De cada {hundred} que cobraste te quedaron {kept}.",
       "spentMore": "Gastaste más de lo que cobraste.",
       "noMovement": "Todavía no hay cobros ni gastos en este período.",
       "missing": {
-        "title": "Este número todavía no está completo",
+        "title": "Citas y pagos por revisar",
         "open": {
           "title": "{count, plural, one {# cita que ya pasó sigue sin cerrar} other {# citas que ya pasaron siguen sin cerrar}}",
-          "paid": "Ya te pagaron {amount} por ellas, pero ese dinero no cuenta hasta que las marques como completadas.",
+          "paid": "Hay {amount} registrados como cobrados. Solo se sumarán si confirmas que atendiste esas citas.",
           "unpaid": "Márcalas como completadas o canceladas para que cuenten bien.",
-          "action": "Revisar citas"
+          "action": "Revisar citas",
+          "deduction": "Al completarlas también se descontarían unos {amount} de laboratorio y especialistas."
         },
         "outside": {
-          "title": "Faltan {amount} de laboratorio y especialistas en tus gastos",
-          "detail": "Son de tratamientos que ya cobraste, así que ya los restamos de tu ganancia con el costo de tus servicios. Anótalos para que queden con lo que pagaste.",
+          "title": "Ya descontamos {amount} estimados de laboratorio y especialistas",
+          "detail": "Usamos el costo de cada servicio porque no encontramos un gasto que lo cubra. Revisa si ya lo anotaste antes de registrarlo. Si el importe coincide, la ganancia se mantiene.",
           "list": "Ver qué trabajos son",
           "work": "{name} ({count})",
-          "action": "Anotar estos pagos"
+          "action": "Revisar pagos"
         },
-        "estimate": "Con esas citas completadas, tu ganancia real sería de unos",
-        "toWrite": "Te falta anotar unos pagos"
+        "estimate": "Si atendiste todas esas citas, la ganancia estimada sería de",
+        "toWrite": "Pagos por revisar"
       },
-      "sentenceWithOutside": "Cobraste {collected}. Le restamos {spent} de gastos y {outside} de laboratorio y especialistas que falta anotar."
+      "sentenceWithOutside": "De {collected} cobrados descontamos {spent} de gastos registrados y {outside} estimados de laboratorio y especialistas.",
+      "estimated": "Ganancia estimada",
+      "byTreatmentDate": "Cada cobro cuenta en la fecha del tratamiento. El dinero pudo entrar en otro mes."
     },
     "priceCheck": {
       "title": "¿Lo que hiciste alcanza para cubrir tus costos?",
       "description": "Es una cuenta con los costos que configuraste. No es dinero que entró ni que salió. Para ver si un servicio deja dinero, entra a la pestaña Rentabilidad.",
-      "help": "Toma el precio de los tratamientos hechos en estas fechas y le resta lo que deberían costar según lo que configuraste en Insumos, Costos fijos y Aparatos y mobiliario. Si sobra, lo que hiciste cubre tus costos. Lo que ganaste de verdad está arriba, en Ganancia real.",
+      "help": "Toma el precio de los tratamientos hechos en estas fechas y le resta lo que deberían costar según lo que configuraste en Insumos, Costos fijos y Aparatos y mobiliario. Si sobra, lo que hiciste cubre tus costos. La ganancia del período aparece arriba.",
       "billed": "Precio de los tratamientos hechos",
       "materials": "Materiales, laboratorio y especialistas",
       "materialsNote": "lo que lleva cada servicio según sus insumos",
@@ -4999,16 +5014,18 @@
       "treatments": "Ganancia de los tratamientos",
       "treatmentsNote": "El precio de cada tratamiento menos lo que debería costar: {calculated} de materiales, laboratorio, especialistas y tiempo de sillón.",
       "unregistered": "Costos que no están en Gastos",
-      "unregisteredNote": "Los tratamientos restan {calculated}. La ganancia real solo resta {spent}. La diferencia es de costos que no están en Gastos.",
+      "unregisteredNote": "Los tratamientos restan {calculated}. El cálculo del panel solo resta {spent}. La diferencia es de costos que no están en Gastos.",
       "otherExpenses": "Gastos que no son de un tratamiento",
-      "otherExpensesNote": "La ganancia real resta {spent}, más que los {calculated} que restan los tratamientos. Aquí entra lo que se paga aunque no haya pacientes, como la renta, los sueldos o la publicidad.",
+      "otherExpensesNote": "El cálculo del panel resta {spent}, más que los {calculated} que restan los tratamientos. Aquí entra lo que se paga aunque no haya pacientes, como la renta, los sueldos o la publicidad.",
       "receivable": "Lo que todavía te deben",
-      "receivableNote": "La ganancia real solo cuenta lo que ya te pagaron.",
+      "receivableNote": "El cálculo del panel solo cuenta lo que ya te pagaron.",
       "real": "Ganancia real",
-      "realNote": "Lo cobrado menos los gastos y menos lo del laboratorio y los especialistas.",
+      "realNote": "Cobros de tratamientos completados menos gastos registrados y cualquier costo externo estimado que falte registrar.",
       "unrecordedPayment": "Marcado como pagado, pero con menos dinero anotado",
       "unrecordedPaymentNote": "Hay tratamientos que dicen Pagado y tienen anotado menos que su precio. Si te pagaron completo, corrige lo pagado en Tratamientos.",
-      "spentWithOutside": "{registered} de gastos más {outside} de laboratorio y especialistas que falta anotar"
+      "spentWithOutside": "{registered} de gastos registrados y {outside} estimados de laboratorio y especialistas",
+      "estimatedTitle": "¿Por qué la ganancia estimada es de {real}?",
+      "estimated": "Ganancia estimada"
     },
     "campaignSpend": {
       "title": "¿De qué campaña fue cada gasto?",
