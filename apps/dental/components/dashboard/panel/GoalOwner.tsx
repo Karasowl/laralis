@@ -1,6 +1,8 @@
 'use client'
 
 import { useRef, useState } from 'react'
+import type { BreakEvenNumbers } from '@/components/dashboard/panel/break-even'
+import type { GoalSaved } from '@/lib/calc/profit-goal'
 import { useTranslations } from 'next-intl'
 import { Pencil, Target } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,16 +13,17 @@ import { TOUCH_BUTTON } from './touch'
 
 interface GoalOwnerProps {
   clinicId: string
+  numbers?: BreakEvenNumbers
   breakEvenCents: number
   /** Goal that the clinic saved, if it has one. */
   goalCents?: number | null
   /** Missing when the person may not change the goal. */
-  onGoalSaved?: (goalCents: number | null) => void
+  onGoalSaved?: GoalSaved
   className?: string
 }
 
 /** Who chose the number that the month is measured against, and the way to change it. */
-export function GoalOwner({ clinicId, breakEvenCents, goalCents, onGoalSaved, className }: GoalOwnerProps) {
+export function GoalOwner({ clinicId, numbers, breakEvenCents, goalCents, onGoalSaved, className }: GoalOwnerProps) {
   const t = useTranslations('dashboardComponents.breakEvenProgress.owner')
   const { format } = usePanelCurrency()
   const [isEditing, setIsEditing] = useState(false)
@@ -28,6 +31,7 @@ export function GoalOwner({ clinicId, breakEvenCents, goalCents, onGoalSaved, cl
 
   const hasGoal = Boolean(goalCents && goalCents > 0)
   const canEdit = Boolean(onGoalSaved)
+  const plan = numbers?.profitPlan
   const text = !hasGoal
     ? t(canEdit ? 'none' : 'noneReadOnly')
     : (goalCents ?? 0) < breakEvenCents
@@ -37,7 +41,9 @@ export function GoalOwner({ clinicId, breakEvenCents, goalCents, onGoalSaved, cl
 
   return (
     <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-2', className)}>
-      <p className="min-w-0 text-sm text-muted-foreground">{text}</p>
+      <p className="min-w-0 text-sm text-muted-foreground">
+        {plan ? t('profit', { profit: format(plan.profitCents), revenue: format(plan.revenueCents) }) : text}
+      </p>
       {onGoalSaved && (
         <Button
           ref={editButton}
@@ -55,6 +61,8 @@ export function GoalOwner({ clinicId, breakEvenCents, goalCents, onGoalSaved, cl
 
       {isEditing && onGoalSaved && (
         <MonthlyGoalDialog
+          key={clinicId}
+          basis={numbers}
           clinicId={clinicId}
           breakEvenCents={breakEvenCents}
           onClose={() => setIsEditing(false)}

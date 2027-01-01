@@ -1226,7 +1226,8 @@
       "with_patients": "What part of the day do you spend with patients? (%)",
       "with_patients_help": "Leave out the time without patients, the cleaning and the paperwork. If you open 8 hours and see patients for 6, write 75."
     },
-    "per_month_for_cost": "per month. We use this number for your cost per minute. The ones of each month are in Break-even."
+    "per_month_for_cost": "per month. We use this number for your cost per minute. The ones of each month are in Break-even.",
+    "profit_goal_help": "You have a profit goal. You can change it on the dashboard or in Break-even."
   },
   "fixedCosts": {
     "categoryExample": "e.g., Security",
@@ -3687,7 +3688,7 @@
     "safety_margin": "Extra for the unexpected",
     "go_to_time_settings": "Go to Time",
     "summary": {
-      "goalBadge": "{aim, select, goal {Goal reached!} other {Costs covered}}",
+      "goalBadge": "{aim, select, goal {Collections target reached} other {Costs covered}}",
       "gapBadge": "{days, plural, one {# day needed at the current pace} other {# days needed at the current pace}}",
       "gapBadgeAtRisk": "{days, plural, one {# day needed} other {# days needed}} and {remaining, plural, =0 {none left} other {only # left}}",
       "goalMessage": "{aim, select, goal {You already reached your goal of the month. } other {}}Your profit also depends on what you recorded in Expenses, and you can see it in the Dashboard.",
@@ -3731,7 +3732,7 @@
       "costBreakdown": "Out of every {hundred} you collect",
       "costBreakdownTooltip": "Part of what you collect goes into doing the treatment. With what is left you pay your fixed costs, and the rest is your profit.",
       "monthlyGoal": "Your monthly goal",
-      "monthlyGoalTooltip": "You set the goal. If you do not set one, we count what you need to break even.",
+      "monthlyGoalTooltip": "Choose how much to collect or earn after costs. Without a goal, 100% covers planned costs.",
       "currentProgress": "How are you doing this month?",
       "currentProgressTooltip": "Compares what you already collected for the treatments of this month with what you need. A payment counts on the date of the treatment, even when it comes later.",
       "noCosts": "There are no fixed costs on your list yet, so we cannot calculate how much you need to collect. <link>Add fixed costs</link>",
@@ -3761,7 +3762,7 @@
       "costsCovered": "You already covered the costs of this month.",
       "costsMissing": "You need {gap} more to cover the costs of this month.",
       "goalMissing": "You need {gap} more for your goal",
-      "onlyCompleted": "Only appointments marked as completed count",
+      "onlyCompleted": "Only payments for completed appointments count, by treatment date.",
       "goalExtra": "What your goal asks for on top"
     }
   },
@@ -4316,7 +4317,7 @@
       "daysWorked": "Work days that went by",
       "projection": "{aim, select, goal {At the current pace you will reach the goal} other {At the current pace you will cover your costs}} in {days, plural, one {# work day} other {# work days}}. {remaining, plural, other {# left}}",
       "atRisk": "{aim, select, goal {To reach the goal this month you need to collect more per day} other {To cover your costs this month you need to collect more per day}}",
-      "congratulations": "{aim, select, goal {Congratulations! You reached your goal} other {You already covered the costs of this month}}",
+      "congratulations": "{aim, select, goal {You reached the collections target} other {You covered the planned costs for the month}}",
       "goalReached": "{aim, select, goal {{isExact, select, true {You collected exactly the goal you set} other {You collected {excess} more than your goal}}} other {{isExact, select, true {You collected exactly what you need to break even} other {You collected {excess} more than you need to break even}}}}",
       "suggestion": {
         "title": "What you need from now on",
@@ -4331,7 +4332,7 @@
         "empty": "No income yet"
       },
       "status_tooltip": {
-        "success": "{aim, select, goal {You already collected the goal you set for this month.} other {You already collected what you need to break even this month.}}",
+        "success": "{aim, select, goal {You reached the collections target. Profit depends on expenses for the period.} other {Collections cover the planned costs for the month.}}",
         "ontrack": "{aim, select, goal {At this pace you will reach the goal this month.} other {At this pace you will cover your costs this month.}}",
         "warning": "{aim, select, goal {At this pace you will not reach the goal this month.} other {At this pace you will not cover your costs this month.}}",
         "danger": "{aim, select, goal {At this pace you will not reach the goal this month.} other {At this pace you will not cover your costs this month.}}",
@@ -4343,7 +4344,7 @@
       "expand": "Expand",
       "breakEvenMarker": "From here on you stop losing money",
       "toBreakEven": "Still needed to break even",
-      "current": "Collected this month",
+      "current": "Collections by treatment date",
       "toGoal": "Still needed for the goal",
       "editGoal": {
         "title": "Your monthly goal",
@@ -4357,21 +4358,32 @@
         "saving": "Saving...",
         "emptyHelp": "Leave it empty if you do not want a goal. We count what you need to break even.",
         "needsTimeSettings": "Before setting a goal, tell us in Time which days and hours you open",
-        "loadError": "The saved goal could not be loaded. Close this window and try again."
+        "loadError": "The saved goal could not be loaded. Close this window and try again.",
+        "revenue": "I want to collect",
+        "profit": "I want to earn",
+        "profitDescription": "What remains after costs, including salaries listed in fixed costs.",
+        "profitAmount": "Monthly profit goal",
+        "switchHelp": "Enter an amount to change the type of goal.",
+        "unavailable": "We cannot calculate a collections target using this amount and your current costs.",
+        "monthly": "You need to collect about {amount} per month.",
+        "daily": "That is {amount} per day if you open {days, plural, one {# day} other {# days}}.",
+        "fallback": "There are no treatments yet to calculate variable costs. We use 35% as an estimate."
       },
       "projectionLate": "At the current pace you need {days, plural, one {# work day} other {# work days}} and {remaining, plural, =0 {none are left this month} one {only # is left this month} other {only # are left this month}}",
       "needsFixedCosts": "Add your fixed costs to know how much you need to collect this month",
       "addFixedCosts": "Add fixed costs",
-      "coveredButGoal": "You already covered your costs. You need {gap} more to reach the goal.",
+      "coveredButGoal": "You covered planned costs. You need {gap} more to reach the collections target.",
       "owner": {
-        "none": "You have not set a goal yet. This is what you need to break even.",
-        "noneReadOnly": "Your clinic has not set a goal yet. This is what it needs to break even.",
+        "none": "You have not set a goal yet. At 100% you cover planned costs with no extra profit.",
+        "noneReadOnly": "Your clinic has not set a goal yet. At 100% you cover planned costs with no extra profit.",
         "own": "You set it",
         "ownReadOnly": "Your clinic set it",
         "belowCosts": "The goal you set is {amount} and it does not cover your costs. That is why we count what you need to break even.",
         "set": "Set my goal",
-        "change": "Change my goal"
-      }
+        "change": "Change my goal",
+        "profit": "To earn {profit} after costs, you need to collect about {revenue}. The percentage tracks collections."
+      },
+      "collectionsReached": "Collections target met"
     },
     "businessMetrics": {
       "avgTicket": "Average price per treatment",
@@ -4616,7 +4628,7 @@
         "tooltips": {
           "totalProfit": {
             "formula": "Price - Materials - Minutes × Cost per minute",
-            "explanation": "What the treatments of the period left, based on what each one should cost. Use it to compare services with each other. Below is the calculation that goes from this number to the real profit."
+            "explanation": "What the treatments of the period left, based on what each one should cost. Use it to compare services with each other. Below is the calculation that goes from this number to the profit for the period."
           },
           "avgROI": {
             "formula": "Profit ÷ what it costs you × 100",
@@ -4826,7 +4838,7 @@
       "measure": "What to compare",
       "descriptions": {
         "collected": "What each service collected in the period",
-        "profit": "Profit from treatments: the price of each one minus what it should cost. It is not the Real profit above, which is what you collected minus what you spent.",
+        "profit": "Profit from treatments: the price of each one minus what it should cost. The dashboard also considers recorded expenses and estimated outside costs.",
         "count": "Completed treatments of each service in the period"
       },
       "emptyTexts": {
@@ -4868,35 +4880,38 @@
     },
     "earnings": {
       "title": "Real profit",
-      "help": "What you collected for the treatments of the period, minus your expenses and minus what the lab and the specialists charged for those treatments, even if you did not record it. A payment counts on the date of its treatment, even if it comes later, so it may not match the cash you have today.",
+      "help": "Includes payments for completed treatments. Subtracts recorded expenses and only the portion of lab and specialist costs that could not be matched to an expense.",
       "sentence": "You collected {collected} and recorded {spent} in expenses.",
       "keptOfHundred": "Out of every {hundred} you collected, you kept {kept}.",
       "spentMore": "You spent more than you collected.",
       "noMovement": "There are no payments or expenses in this period yet.",
       "missing": {
-        "title": "This number is not complete yet",
+        "title": "Appointments and payments to review",
         "open": {
           "title": "{count, plural, one {# past appointment is still open} other {# past appointments are still open}}",
-          "paid": "You were already paid {amount} for them, but that money does not count until you mark them as completed.",
+          "paid": "Payments of {amount} are on record. They count only if you confirm the appointments took place.",
           "unpaid": "Mark them as completed or cancelled so they count correctly.",
-          "action": "Review appointments"
+          "action": "Review appointments",
+          "deduction": "Completing them would also deduct about {amount} for labs and specialists."
         },
         "outside": {
-          "title": "{amount} of lab and specialist work is missing from your expenses",
-          "detail": "It belongs to treatments you already collected, so we already subtract it from your profit with the cost of your services. Record it to keep what you really paid.",
+          "title": "We already deducted an estimated {amount} for labs and specialists",
+          "detail": "We used each service’s cost because we could not match it to a recorded expense. Check your records before adding a payment. If the amount matches, profit stays the same.",
           "list": "See which work it is",
           "work": "{name} ({count})",
-          "action": "Record these payments"
+          "action": "Review payments"
         },
-        "estimate": "With those appointments completed, your real profit would be about",
-        "toWrite": "You have payments left to record"
+        "estimate": "If all these appointments took place, estimated profit would be",
+        "toWrite": "Payments to review"
       },
-      "sentenceWithOutside": "You collected {collected}. We subtract {spent} in expenses and {outside} of lab and specialist work that is not recorded yet."
+      "sentenceWithOutside": "From {collected} collected, we deducted {spent} in recorded expenses and an estimated {outside} for labs and specialists.",
+      "estimated": "Estimated profit",
+      "byTreatmentDate": "Payments count on the treatment date. The money may have come in during another month."
     },
     "priceCheck": {
       "title": "Is what you did enough to cover your costs?",
       "description": "This is a calculation with the costs you set up. It is not money that came in or went out. To see if a service makes money, open the Profitability tab.",
-      "help": "It takes the price of the treatments completed in these dates and subtracts what they should cost, based on your Supplies, Fixed costs and Equipment and furniture. If something is left, what you did covers your costs. What you really earned is above, in Real profit.",
+      "help": "It takes the price of the treatments completed in these dates and subtracts what they should cost, based on your Supplies, Fixed costs and Equipment and furniture. If something is left, what you did covers your costs. Profit for the period appears above.",
       "billed": "Price of the completed treatments",
       "materials": "Materials, lab and specialists",
       "materialsNote": "what each service uses, based on its supplies",
@@ -4917,16 +4932,18 @@
       "treatments": "Profit from treatments",
       "treatmentsNote": "The price of each treatment minus what it should cost: {calculated} of materials, lab, specialists and chair time.",
       "unregistered": "Costs that are not in Expenses",
-      "unregisteredNote": "The treatments subtract {calculated}. The real profit only subtracts {spent}. The difference is costs that are not in Expenses.",
+      "unregisteredNote": "The treatments subtract {calculated}. The dashboard only subtracts {spent}. The difference is costs that are not in Expenses.",
       "otherExpenses": "Expenses that do not belong to a treatment",
-      "otherExpensesNote": "The real profit subtracts {spent}, more than the {calculated} that the treatments subtract. This includes what you pay even without patients, such as rent, salaries or advertising.",
+      "otherExpensesNote": "The dashboard subtracts {spent}, more than the {calculated} that the treatments subtract. This includes what you pay even without patients, such as rent, salaries or advertising.",
       "receivable": "What you are still owed",
-      "receivableNote": "The real profit only counts what you were already paid.",
+      "receivableNote": "The dashboard only counts what you were already paid.",
       "real": "Real profit",
-      "realNote": "What you collected minus your expenses and the lab and specialist work.",
+      "realNote": "Payments for completed treatments less recorded expenses and any estimated outside costs not yet recorded.",
       "unrecordedPayment": "Marked as paid with less money written down",
       "unrecordedPaymentNote": "Some treatments say Paid and have less written down than their price. If you were paid in full, correct the amount paid in Treatments.",
-      "spentWithOutside": "{registered} in expenses plus {outside} of lab and specialist work that is not recorded yet"
+      "spentWithOutside": "{registered} in recorded expenses and an estimated {outside} for labs and specialists",
+      "estimatedTitle": "Why is estimated profit {real}?",
+      "estimated": "Estimated profit"
     },
     "campaignSpend": {
       "title": "Which campaign was each expense for?",

@@ -102,6 +102,9 @@ const settled = async () => {
 }
 
 beforeEach(() => {
+  // The same clinic id has different records in each case.
+  expireAnswers()
+  refreshScreen()
   problems.length = 0
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-16T18:00:00Z') })
   vi.stubGlobal('fetch', vi.fn(async (address: string) => {
@@ -137,6 +140,20 @@ describe('the summary of the panel, with its real routes', () => {
     expect(text()).toMatch(/Costos fijos configurados.*solo hasta hoy-\$3,096\.77/)
     expect(text()).toMatch(/Lo planeado del mes completosin el desgaste de tus aparatos\$6,000\.00/)
     expect(text()).toContain('todavía no anotas $2,000.00')
+    expect(problems).toEqual([])
+  })
+
+  it('tracks collections for a saved profit goal without claiming that profit was realized', async () => {
+    await clinicWith({
+      treatments: month('2026-12', 12),
+      settings_time: [{ ...CLINIC.settings_time[0], monthly_profit_goal_cents: 200_000 }],
+    })
+    openSummary()
+    await settled()
+    expect(text()).toContain('Para ganar $2,000.00 después de costos, necesitas cobrar unos $10,000.00.')
+    expect(text()).toContain('$12,000.00 / $10,000.00')
+    expect(text()).toContain('Cobro previsto alcanzado')
+    expect(text()).not.toContain('¡Meta alcanzada!')
     expect(problems).toEqual([])
   })
 

@@ -66,3 +66,14 @@ describe('TimeSettingsDialog', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledWith({ real_pct: 40 }, expect.anything()))
   })
 })
+
+it('leaves the profit goal alone when editing opening hours', async () => {
+  const onSave = vi.fn(async () => true)
+  const settings = { ...BEFORE, monthly_profit_goal_cents: 1_500_000 }
+  render(<TimeSettingsDialog open onOpenChange={vi.fn()} settings={settings} clinicId="A" canDetectDays={false} onSave={onSave} />)
+  screen.getByText('profit_goal_help')
+  expect(screen.queryByLabelText('monthly_goal')).toBeNull()
+  fireEvent.change(field(/fields.hours/), { target: { value: '6' } })
+  fireEvent.click(screen.getByRole('button', { name: 'save' }))
+  await waitFor(() => expect(onSave).toHaveBeenCalledWith({ hours_per_day: 6 }, expect.anything()))
+})

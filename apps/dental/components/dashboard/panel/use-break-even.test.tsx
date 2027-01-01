@@ -87,3 +87,17 @@ describe('useBreakEven', () => {
     expect(result.current.goalCents).toBe(7_000_000)
   })
 })
+
+it('keeps a profit goal after a save and recalculates collections with new costs', async () => {
+  const { result } = render()
+  await waitFor(() => expect(result.current.loading).toBe(false))
+  act(() => result.current.setGoalCents(null, 2_000_000))
+  expect(result.current.numbers?.profitPlan?.revenueCents).toBe(7_500_000)
+  answers['/api/settings/time'] = { data: { work_days: 26, monthly_profit_goal_cents: 2_000_000 } }
+  answers['/api/fixed-costs'] = { data: [{ amount_cents: 6_000_000 }] }
+  await act(async () => { await result.current.refresh() })
+  expect(result.current.numbers?.profitPlan?.revenueCents).toBe(10_000_000)
+  act(() => result.current.setGoalCents(9_000_000))
+  expect(result.current.numbers?.profitPlan).toBeNull()
+  expect(result.current.goalCents).toBe(9_000_000)
+})

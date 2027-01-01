@@ -110,7 +110,7 @@ function EquilibriumContent({ clinicId, canSeeIncome, canSeeServices, canEditGoa
   const breakEven = useBreakEven(clinicId, month)
   const income = usePanelQuery<RevenueAnswer>(canSeeIncome ? revenueAddress(clinicId, month) : null, { autoRefresh: true })
   const numbers = useBreakEvenNumbers(breakEven.answers, month, income.data)
-  const { goalCents } = breakEven
+  const goalCents = numbers?.profitPlan?.revenueCents ?? breakEven.goalCents
   const [refreshing, setRefreshing] = useState(false)
 
   // Null while the screen shows the real numbers of the clinic

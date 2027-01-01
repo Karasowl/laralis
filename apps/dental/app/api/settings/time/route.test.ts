@@ -213,3 +213,39 @@ describe('time settings route', () => {
     expect(stored()).toMatchObject({ clinic_id: CLINIC, work_days: 22, real_pct: 0.8, monthly_goal_cents: null, working_days_config: null })
   })
 })
+
+describe('profit goal', () => {
+  it('cannot overwrite an existing profit goal with invalid collections', async () => {
+    await save({ monthly_profit_goal_cents: 100_000 })
+    for (const value of ['1e309', 1e20, -1, 0.4, false]) {
+      expect((await save({ monthly_goal_cents: value })).status).toBe(400)
+    }
+    expect(stored()).toMatchObject({ monthly_profit_goal_cents: 100_000, monthly_goal_cents: null })
+  })
+
+  const plan = 1_500_000
+  it('keeps the plan when the schedule changes and allows switching back to collections', async () => {
+    expect((await save({ monthly_profit_goal_cents: plan })).status).toBe(200)
+    expect(stored()).toMatchObject({ monthly_profit_goal_cents: plan, monthly_goal_cents: null, working_days_config: DAYS })
+    const goal = await GET(new NextRequest(`${url}?only=goal`))
+    expect((await goal.json()).data).toEqual({
+      monthly_profit_goal_cents: plan, monthly_goal_cents: null, work_days: 22, working_days_config: DAYS,
+    })
+    await save({ work_days: 19, monthly_goal_cents: null })
+    expect((await read()).monthly_profit_goal_cents).toEqual(plan)
+    expect((await save({ monthly_goal_cents: 7_000_000 })).status).toBe(200)
+    expect(stored()).toMatchObject({ monthly_profit_goal_cents: null, monthly_goal_cents: 7_000_000, work_days: 19 })
+    await save({ monthly_profit_goal_cents: plan })
+    await save({ monthly_profit_goal_cents: null })
+    expect((await read()).monthly_profit_goal_cents).toBeNull()
+  })
+
+  it('rejects conflicting and malformed goals without writing a partial change', async () => {
+    for (const body of [
+      { monthly_profit_goal_cents: plan, monthly_goal_cents: 5_000 },
+      ...[{}, 1.1, -1, true, '5', 1e20].map(monthly_profit_goal_cents => ({ monthly_profit_goal_cents })),
+    ]) expect((await save(body)).status).toBe(400)
+    expect(patch).not.toHaveBeenCalled()
+    expect(stored()).toEqual(STORED)
+  })
+})

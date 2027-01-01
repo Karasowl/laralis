@@ -16,6 +16,7 @@ export interface TimeSettings {
   work_days: number
   hours_per_day: number
   real_pct: number
+  monthly_profit_goal_cents?: number | null
   monthly_goal_cents?: number | null
   working_days_config?: WorkingDaysConfig | null
   created_at?: string
@@ -79,6 +80,7 @@ const toSettings = (row?: TimeSettings | null): TimeSettings | null =>
         hours_per_day: row.hours_per_day || 0,
         real_pct: row.real_pct || 0,
         monthly_goal_cents: row.monthly_goal_cents ?? null,
+        monthly_profit_goal_cents: row.monthly_profit_goal_cents ?? null,
         working_days_config: row.working_days_config ?? null,
       }
     : null

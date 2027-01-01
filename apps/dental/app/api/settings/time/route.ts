@@ -118,7 +118,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const settings = normalizeTimeSettingsRecord(stored);
     if (settings && onlyGoal) {
       const { work_days, working_days_config, monthly_goal_cents } = settings;
-      return NextResponse.json({ data: { work_days, working_days_config, monthly_goal_cents } });
+      const profit = settings.monthly_profit_goal_cents;
+      return NextResponse.json({ data: {
+        work_days, working_days_config, monthly_goal_cents,
+        ...(profit ? { monthly_profit_goal_cents: profit } : {}),
+      } });
     }
     return NextResponse.json({ data: settings });
   } catch (error) {
@@ -174,6 +178,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       return NextResponse.json({ error: message, message }, { status: 400 });
     }
 
+    // Switch modes in a single patch. Older schedule forms may echo a null collections goal.
+    if (changes.monthly_profit_goal_cents) changes.monthly_goal_cents = null;
+    if (changes.monthly_goal_cents && (convexOnly || stored?.monthly_profit_goal_cents)) changes.monthly_profit_goal_cents = null;
+
     const respond = (row: ImportedRecord) => NextResponse.json({
       data: normalizeTimeSettingsRecord(row),
       message: stored ? 'Time settings updated' : 'Time settings created'
@@ -227,6 +235,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     for (let attempts = 0; result.error && attempts < 5; attempts += 1) {
       const missingColumn = missingColumnFromSupabaseError(result.error);
       if (!missingColumn || !(missingColumn in attemptedPayload)) break;
+      if (missingColumn === 'monthly_profit_goal_cents' || missingColumn === 'monthly_goal_cents') break;
 
       const { [missingColumn]: _removed, ...nextPayload } = attemptedPayload;
       attemptedPayload = nextPayload;

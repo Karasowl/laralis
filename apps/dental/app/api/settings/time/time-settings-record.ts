@@ -7,7 +7,7 @@ import { getEffectivePattern, type WorkingDaysConfig } from '@/lib/calc/dates';
 export type ImportedRecord = Record<string, any>;
 export type TimeSettings = SettingsTime & { working_days_config: WorkingDaysConfig | null };
 export type TimeSettingsChanges = Partial<
-  Pick<TimeSettings, 'work_days' | 'hours_per_day' | 'real_pct' | 'monthly_goal_cents' | 'working_days_config'>
+  Pick<TimeSettings, 'work_days' | 'hours_per_day' | 'real_pct' | 'monthly_goal_cents' | 'monthly_profit_goal_cents' | 'working_days_config'>
 >;
 
 const numberOrZero = (value: unknown): number => {
@@ -45,6 +45,7 @@ export function normalizeTimeSettingsRecord(row: ImportedRecord | null | undefin
     hours_per_day: row.hours_per_day,
     real_pct: toPercent(row.real_hours_percentage ?? row.real_pct),
     monthly_goal_cents: row.monthly_goal_cents ?? null,
+    monthly_profit_goal_cents: row.monthly_profit_goal_cents ?? null,
     working_days_config: week.success && !hasUnchosenWeek(row) ? week.data : null,
     updated_at: row.updated_at,
   };
@@ -64,16 +65,23 @@ export function readTimeSettingsChanges(body: ImportedRecord): TimeSettingsChang
   if (body?.working_days_config !== undefined) changes.working_days_config = body.working_days_config || null;
   if (body?.monthly_goal_cents !== undefined) {
     // Only an empty value or a zero clears the goal
-    const goal = Math.round(numberFrom(body.monthly_goal_cents || 0));
-    changes.monthly_goal_cents = goal <= 0 ? null : goal;
+    const value = body.monthly_goal_cents;
+    const goal = value === null || value === '' ? 0 : numberFrom(value);
+    changes.monthly_goal_cents = goal === 0 ? null : goal;
   }
 
+  if (body?.monthly_profit_goal_cents !== undefined) {
+    changes.monthly_profit_goal_cents = body.monthly_profit_goal_cents;
+  }
   return changes;
 }
 
 /** Returns the translation key of the first problem, or null when the settings can be saved. */
 export function findTimeSettingsProblem(changes: TimeSettingsChanges, stored: TimeSettings | null): string | null {
-  if (Number.isNaN(changes.monthly_goal_cents)) return 'time.validation.must_be_number';
+  const goals = zSettingsTime.pick({ monthly_goal_cents: true, monthly_profit_goal_cents: true });
+  if (!goals.safeParse(changes).success || (changes.monthly_goal_cents && changes.monthly_profit_goal_cents)) {
+    return 'time.validation.must_be_number';
+  }
   const base = zSettingsTime
     .pick({ work_days: true, hours_per_day: true, real_pct: true })
     .safeParse({
@@ -110,5 +118,6 @@ export function toTimeSettingsColumns(changes: TimeSettingsChanges): Record<stri
   if (changes.working_days_config !== undefined) columns.working_days_config = usableWeek(changes.working_days_config);
   if (changes.monthly_goal_cents !== undefined) columns.monthly_goal_cents = changes.monthly_goal_cents;
 
+  if (changes.monthly_profit_goal_cents !== undefined) columns.monthly_profit_goal_cents = changes.monthly_profit_goal_cents;
   return columns;
 }
