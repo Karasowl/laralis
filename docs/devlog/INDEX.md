@@ -17,6 +17,10 @@ Cada entrada sigue la estructura:
 
 ## Entradas
 
+### 2027-01-01
+
+- [Archivo y familias de servicios](2027-01-01-service-families.md). El panel permite comparar servicios actuales y archivados de una misma familia. Esquema v13, versión 0.14.0.
+
 ### 2026-12-31
 
 - [Meta de ganancia y cobros del mes](2026-12-31-profit-goal.md). La clínica puede elegir cuánto quiere ganar y ver los cobros necesarios. El panel identifica las estimaciones. Esquema v12, versión 0.13.0.

@@ -1,12 +1,13 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { Activity, Clock, DollarSign, Gem, TrendingUp, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
-import type { ROIAnalysis } from '@/app/api/analytics/service-roi/route'
+import { groupRoiByFamily, type ROIAnalysis } from '@/lib/calc/service-roi'
+import { ServiceGrouping } from './panel/ServiceGrouping'
 import { FitAmount } from './panel/FitAmount'
 import { FormulaHelp, HelpTip } from './panel/HelpTip'
 import { usePanelCurrency } from './panel/PanelCurrency'
@@ -52,7 +53,9 @@ interface ServiceROIAnalysisProps {
   children?: ReactNode
 }
 
-export function ServiceROIAnalysis({ data, children }: ServiceROIAnalysisProps) {
+export function ServiceROIAnalysis({ data: byService, children }: ServiceROIAnalysisProps) {
+  const [byFamily, setByFamily] = useState(false)
+  const data = useMemo(() => byFamily ? groupRoiByFamily(byService) : byService, [byFamily, byService])
   const t = useTranslations('dashboardComponents.serviceROI')
   const locale = useLocale()
   const { format, formatPercent } = usePanelCurrency()
@@ -132,6 +135,7 @@ export function ServiceROIAnalysis({ data, children }: ServiceROIAnalysisProps) 
       {children}
 
       <Tabs defaultValue="total" className="space-y-4">
+        <ServiceGrouping byFamily={byFamily} onChange={setByFamily} />
         <TabsList className="grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-4">
           {VIEWS.map(({ value: view, label, icon: Icon }) => (
             <TabsTrigger key={view} value={view} className="min-h-11 min-w-0 gap-2 whitespace-normal px-2 sm:px-3">
@@ -140,10 +144,10 @@ export function ServiceROIAnalysis({ data, children }: ServiceROIAnalysisProps) 
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="total"><ServicesByTotalProfit services={data.services} /></TabsContent>
-        <TabsContent value="unit"><ServicesByUnitProfit services={data.services} /></TabsContent>
-        <TabsContent value="matrix"><ServiceMatrix services={data.services} /></TabsContent>
-        <TabsContent value="opportunities"><ServiceOpportunities data={data} /></TabsContent>
+        <TabsContent value="total"><ServicesByTotalProfit services={data.services} byFamily={byFamily} /></TabsContent>
+        <TabsContent value="unit"><ServicesByUnitProfit services={data.services} byFamily={byFamily} /></TabsContent>
+        <TabsContent value="matrix"><ServiceMatrix services={data.services} byFamily={byFamily} /></TabsContent>
+        <TabsContent value="opportunities"><ServiceOpportunities data={data} byFamily={byFamily} /></TabsContent>
       </Tabs>
     </div>
   )

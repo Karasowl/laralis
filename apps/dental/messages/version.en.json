@@ -15,6 +15,14 @@
       "documentation": "Documentation"
     },
     "releases": {
+      "v0_14_0": {
+        "date": "2027-01-01",
+        "title": "Service families and archiving",
+        "added": [
+          "Archive services you no longer offer and reactivate them when needed. Patient history stays intact.",
+          "Group related services to compare collections, costs and profit by service or family, including archived services."
+        ]
+      },
       "v0_13_0": {
         "date": "2026-12-31",
         "title": "Monthly profit goals",

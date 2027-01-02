@@ -86,6 +86,7 @@ afterEach(() => {
 
 describe('creating a prescription', () => {
   it('saves it with the next number and the medicines in the order they came', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T18:00:00Z') })
     const { status, data } = await answer(await create(prescription({
       diagnosis: ' Caries ', notes: '',
       items: [item('Uno', { sort_order: 2, duration: null }), item('Dos', { sort_order: 2 }), item('Tres')],
@@ -186,6 +187,7 @@ describe('a form sent again after losing the connection', () => {
   const resend = (extra: Row = {}) => create(prescription({ request_id: FORM, ...extra }))
 
   it('is one prescription, with what it says the last time', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T18:00:00Z') })
     const first = (await answer(await resend({ items: [item('Uno'), item('Dos')] }))).data
     const { status, data } = await answer(await resend({ diagnosis: 'Caries', items: [item('Uno', { dosage: '2 tabletas' })] }))
     expect(status).toBe(201)
@@ -196,6 +198,7 @@ describe('a form sent again after losing the connection', () => {
   })
 
   it('is one also while the first try is still being saved', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-23T18:00:00Z') })
     await withManyTimings(async () => {
       const [one, two] = await Promise.all([resend, resend].map(async (send) =>
         (await answer(await send({ items: [item('Uno'), item('Dos')] }))).data))

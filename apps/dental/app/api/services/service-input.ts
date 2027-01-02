@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   isDiscountOverPrice, priceAfterDiscount, priceBeforeDiscount, type DiscountType, type ServicePricing,
 } from '@/components/pricing/service-price'
+import { normalizeFamilyName } from '@/lib/calc/service-family'
 import { proposedPriceCents } from '@/lib/calc/tarifa'
 import { numberFrom } from '@/lib/validation'
 
@@ -54,6 +55,11 @@ export const serviceInputSchema = z.object({
     .max(200, 'services.errors.name_long')
     .optional(),
   category: optionalText(200, 'validation.invalid'),
+  family_name: z.string().nullable()
+    .transform(normalizeFamilyName)
+    .pipe(z.string().max(100, 'validation.invalid').nullable())
+    .optional(),
+  is_active: z.boolean().optional(),
   est_minutes: optionalNumber('services.errors.minutes', (schema) =>
     schema.int('services.errors.minutes').min(1, 'services.errors.minutes').max(MAX_MINUTES, 'services.errors.minutes')
   ),
@@ -129,6 +135,8 @@ export function serviceChanges(current: ServicePricing, input: ServiceInput): Re
   const { name, est_minutes, description, margin_pct, category, discount_type, discount_value, discount_reason } = input
   const changes: Record<string, unknown> = { name, est_minutes, description, margin_pct, discount_type, discount_value, discount_reason }
   if (category !== undefined) changes.category = category ?? 'otros'
+  if (input.family_name !== undefined) changes.family_name = input.family_name
+  if (input.is_active !== undefined) changes.is_active = input.is_active
   if (discount_type === 'none') Object.assign(changes, { discount_value: 0, discount_reason: null })
 
   const type = discount_type ?? (current.discount_type as DiscountType | null | undefined) ?? 'none'

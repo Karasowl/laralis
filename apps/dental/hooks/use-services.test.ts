@@ -54,6 +54,8 @@ describe('useServices', () => {
       named('old', null, null),
       named('extraction', 'fixed', '150'),
       named('nothing-off', 'percentage', 0),
+      { ...named('archived', 'none', 0), is_active: false },
+      { ...named('archived-discount', 'percentage', 10), is_active: false },
     ]
     const apply = async (discount: ServiceDiscount, answer = { ok: true }) => {
       const send = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => answer as Response)

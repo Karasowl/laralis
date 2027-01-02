@@ -1,15 +1,19 @@
 # Current Database Schema
 
-**Current Version:** v12
-**Date:** 2026-12-31
-**File:** [SCHEMA-v12-2026-12-31.md](schemas/SCHEMA-v12-2026-12-31.md)
-**Previous Version:** [v11 (2026-12-25)](schemas/SCHEMA-v11-2026-12-25.md)
+**Current Version:** v13
+**Date:** 2027-01-01
+**File:** [SCHEMA-v13-2027-01-01.md](schemas/SCHEMA-v13-2027-01-01.md)
+**Previous Version:** [v12 (2026-12-31)](schemas/SCHEMA-v12-2026-12-31.md)
 
 ---
 
 This file always points to the most recent schema version. When the schema changes, this file will be updated to reference the new version.
 
-## What's New in v12
+## What's New in v13
+
+An optional `services.family_name` links services in reports. Archiving sets `services.is_active` to false and preserves every treatment.
+
+## What was New in v12
 
 An optional `settings_time.monthly_profit_goal_cents` stores the desired profit after costs. The dashboard recalculates required collections. Existing collection goals keep their meaning.
 

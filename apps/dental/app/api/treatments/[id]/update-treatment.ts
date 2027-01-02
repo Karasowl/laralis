@@ -14,7 +14,7 @@ import { idFromRequest } from '@/lib/patients/request-id'
 import { forbiddenIfMissingPermission } from '@/lib/permissions'
 import { applyRowOperations } from '@/lib/snapshots/row-batch'
 import { centsSchema } from '../cents'
-import { appointmentConflict, priceRequired, treatmentError } from '../errors'
+import { appointmentConflict, priceRequired, serviceArchived, treatmentError } from '../errors'
 import { moveOutsidePayments, releasePrescriptionsOfOthers } from '../treatment-links'
 import { moneyOfNow, readMoney, toMoneyFields, toRefundFields, withLatest } from '../treatment-money'
 import { withoutConvexFields, type TreatmentRow } from '../treatment-row'
@@ -294,6 +294,7 @@ async function findUpdateProblem(clinicId: string, current: TreatmentRow, change
     if (service?.clinic_id !== clinicId) {
       return treatmentError(404, 'service_not_found', 'Service not found in this clinic.')
     }
+    if (service.is_active === false) return serviceArchived()
   }
 
   // One that was already done for nothing can still get a note

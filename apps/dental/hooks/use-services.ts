@@ -14,6 +14,8 @@ export interface Service {
   name: string
   description?: string | null
   category?: string | null
+  family_name?: string | null
+  is_active?: boolean | null
   est_minutes: number
   margin_pct?: number | null
   /** Price before the discount */
@@ -90,7 +92,9 @@ export function useServices(_options: UseServicesOptions = {}) {
   const applyDiscountToAll = useCallback(async (all: Service[], discount: ServiceDiscount): Promise<boolean> => {
     // The same ones that the window counts
     const isRemoval = discount.type === 'none'
-    const services = all.filter((service) => (isRemoval ? hasDiscount(service) : !hasOwnDiscount(service)))
+    const services = all.filter((service) =>
+      service.is_active !== false && (isRemoval ? hasDiscount(service) : !hasOwnDiscount(service))
+    )
     const fields = { ...discountFields(discount), ...(!isRemoval && { discount_is_general: true }) }
     const failed: Service[] = []
     for (let start = 0; start < services.length; start += DISCOUNTS_AT_ONCE) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLosses, buildServiceSlices } from './service-slices'
+import { buildLosses, buildServiceSlices, familyAmounts } from './service-slices'
 
 describe('buildServiceSlices', () => {
   it('has nothing to draw without income', () => {
@@ -78,4 +78,20 @@ describe('buildLosses', () => {
     expect(losses).toHaveLength(5)
     expect(losses[4]).toEqual({ name: '', value: -1_000, services: 4 })
   })
+})
+
+
+it('combines signed results before clipping the chart and keeps unrelated services apart', () => {
+  const data = [
+    { name: 'Original', family_name: 'Resina', value: -20_000 },
+    { name: 'Resina 1', family_name: ' RESINA ', value: 30_000 },
+    { name: 'Resina 2', family_name: 'Resina', value: 25_000 },
+    { name: 'Resina 3', family_name: 'Resina', value: 15_000 },
+    { name: 'Consulta', value: 5_000 },
+    { name: 'Consulta', value: 7_000 },
+  ]
+  expect(familyAmounts(data)).toEqual([
+    { name: 'Resina', value: 50_000 }, { name: 'Consulta', value: 5_000 }, { name: 'Consulta', value: 7_000 },
+  ])
+  expect(data[0].value).toBe(-20_000)
 })

@@ -23,7 +23,7 @@ function Group({ icon, title, children }: { icon: ReactNode; title: string; chil
 }
 
 /** Which services lose money, what the ones that leave a lot would add, and which ones need another look. */
-export function ServiceOpportunities({ data }: { data: ROIAnalysis }) {
+export function ServiceOpportunities({ data, byFamily }: { data: ROIAnalysis; byFamily?: boolean }) {
   const t = useTranslations('dashboardComponents.serviceROI')
   const { format, formatPercent } = usePanelCurrency()
   const period = { from: data.period_start, to: data.period_end }
@@ -39,17 +39,17 @@ export function ServiceOpportunities({ data }: { data: ROIAnalysis }) {
     <Card>
       <CardHeader>
         <CardTitle className="text-lg sm:text-2xl">{t('opportunities.title')}</CardTitle>
-        <CardDescription>{t('opportunities.description')}</CardDescription>
+        <CardDescription>{t(byFamily ? 'family.review' : 'opportunities.description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
         {gems.length + losing.length + toReview.length === 0 && fewSales < data.services.length && (
-          <p className="py-4 text-center text-sm text-muted-foreground">{t('opportunities.empty')}</p>
+          <p className="py-4 text-center text-sm text-muted-foreground">{t(byFamily ? 'family.empty' : 'opportunities.empty')}</p>
         )}
 
         {losing.length > 0 && (
           <Group
             icon={<AlertTriangle className="h-4 w-4 shrink-0 text-red-600 dark:text-red-400" aria-hidden="true" />}
-            title={t('opportunities.losing')}
+            title={t(byFamily ? 'family.losing' : 'opportunities.losing')}
           >
             {losing.map((service) => (
               <div key={service.service_id} className="rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/20">
@@ -97,7 +97,7 @@ export function ServiceOpportunities({ data }: { data: ROIAnalysis }) {
             {toReview.map((service) => (
               <div key={service.service_id} className="rounded-lg border bg-muted/40 p-4">
                 <p className="mb-2 break-words font-semibold">{service.service_name}</p>
-                <p className="text-sm">{t('opportunities.notLosing')}</p>
+                <p className="text-sm">{t(byFamily ? 'family.neutral' : 'opportunities.notLosing')}</p>
                 <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-muted-foreground">
                   <li>{t('opportunities.profitPerTreatment', { amount: format(service.avg_profit_per_sale_cents) })}</li>
                   <li>{roiOf(service)}</li>
@@ -110,7 +110,7 @@ export function ServiceOpportunities({ data }: { data: ROIAnalysis }) {
         {fewSales > 0 && (
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
             <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            {t('opportunities.fewSales', { count: fewSales, min: MIN_SALES_TO_CLASSIFY })}
+            {t(byFamily ? 'family.fewSales' : 'opportunities.fewSales', { count: fewSales, min: MIN_SALES_TO_CLASSIFY })}
           </p>
         )}
       </CardContent>

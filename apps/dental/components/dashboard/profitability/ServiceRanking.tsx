@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import type { ServiceROI } from '@/app/api/analytics/service-roi/route'
 import { usePanelCurrency } from '../panel/PanelCurrency'
 import { TEXT_TONES } from '../panel/tones'
+import { FamilyMembers, ServiceAmounts } from './FamilyMembers'
 import { CATEGORY_STYLES, categoryOf, type ServiceCategory } from './service-category'
 
 function CategoryBadge({ category }: { category: ServiceCategory }) {
@@ -21,14 +22,21 @@ function CategoryBadge({ category }: { category: ServiceCategory }) {
   )
 }
 
-function RankedService({ position, accent, name, badge, stats, footer }: {
+interface RankingProps {
+  services: ServiceROI[]
+  byFamily?: boolean
+}
+
+function RankedService({ position, accent, service, byFamily, badge, stats, footer }: {
   position: number
   accent: string
-  name: string
+  service: ServiceROI
+  byFamily?: boolean
   badge?: ReactNode
   stats: string
   footer: ReactNode
 }) {
+  const t = useTranslations('dashboardComponents.serviceROI.family')
   return (
     <li className="rounded-lg border bg-card p-4">
       <div className="flex items-start gap-3">
@@ -37,13 +45,20 @@ function RankedService({ position, accent, name, badge, stats, footer }: {
         </div>
         <div className="min-w-0 flex-1 space-y-2">
           <div>
-            <h4 className="break-words text-base font-semibold">{name}</h4>
-            {badge}
+            <h4 className="break-words text-base font-semibold">{service.service_name}</h4>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              {badge}
+              {service.is_active === false && <Badge variant="outline">{t('archived')}</Badge>}
+              {byFamily && !service.members && <span className="text-xs text-muted-foreground">{t('unassigned')}</span>}
+              {!byFamily && service.family_name && <span className="break-words text-xs text-muted-foreground">{service.family_name}</span>}
+            </div>
           </div>
           <p className="break-words text-sm text-muted-foreground">{stats}</p>
+          <ServiceAmounts service={service} />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-2">
             {footer}
           </div>
+          {service.members && <FamilyMembers members={service.members} />}
         </div>
       </div>
     </li>
@@ -55,15 +70,15 @@ function profitTone(cents: number, positive: string) {
 }
 
 /** Services by everything they earned in the period. */
-export function ServicesByTotalProfit({ services }: { services: ServiceROI[] }) {
+export function ServicesByTotalProfit({ services, byFamily }: RankingProps) {
   const t = useTranslations('dashboardComponents.serviceROI')
   const { format, formatPercent } = usePanelCurrency()
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg sm:text-2xl">{t('totalProfit.title')}</CardTitle>
-        <CardDescription>{t('totalProfit.description')}</CardDescription>
+        <CardTitle className="text-lg sm:text-2xl">{t(byFamily ? 'family.total' : 'totalProfit.title')}</CardTitle>
+        <CardDescription>{t(byFamily ? 'family.description' : 'totalProfit.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <ol className="space-y-3">
@@ -72,7 +87,8 @@ export function ServicesByTotalProfit({ services }: { services: ServiceROI[] }) 
               key={service.service_id}
               position={index + 1}
               accent={cn('bg-primary/10', TEXT_TONES.info)}
-              name={service.service_name}
+              service={service}
+              byFamily={byFamily}
               badge={<CategoryBadge category={categoryOf(service)} />}
               stats={`${t('treatmentCount', { count: service.total_sales })} · ${t('perTreatment', { amount: format(service.avg_profit_per_sale_cents) })}`}
               footer={
@@ -94,7 +110,7 @@ export function ServicesByTotalProfit({ services }: { services: ServiceROI[] }) 
 }
 
 /** Services by what each treatment leaves, which is where the ones that are done little show up. */
-export function ServicesByUnitProfit({ services }: { services: ServiceROI[] }) {
+export function ServicesByUnitProfit({ services, byFamily }: RankingProps) {
   const t = useTranslations('dashboardComponents.serviceROI')
   const { format } = usePanelCurrency()
   const ranked = [...services].sort((a, b) => b.avg_profit_per_sale_cents - a.avg_profit_per_sale_cents)
@@ -102,8 +118,8 @@ export function ServicesByUnitProfit({ services }: { services: ServiceROI[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg sm:text-2xl">{t('profitPerUnit.title')}</CardTitle>
-        <CardDescription>{t('profitPerUnit.description')}</CardDescription>
+        <CardTitle className="text-lg sm:text-2xl">{t(byFamily ? 'family.unit' : 'profitPerUnit.title')}</CardTitle>
+        <CardDescription>{t(byFamily ? 'family.description' : 'profitPerUnit.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <ol className="space-y-3">
@@ -112,7 +128,8 @@ export function ServicesByUnitProfit({ services }: { services: ServiceROI[] }) {
               key={service.service_id}
               position={index + 1}
               accent="bg-purple-100 text-purple-700 dark:bg-purple-950/30 dark:text-purple-400"
-              name={service.service_name}
+              service={service}
+              byFamily={byFamily}
               badge={categoryOf(service) === 'few_sales' && <CategoryBadge category="few_sales" />}
               stats={`${t('treatmentCount', { count: service.total_sales })} · ${t('perHour', { amount: format(service.profit_per_hour_cents) })}`}
               footer={

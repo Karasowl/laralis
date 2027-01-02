@@ -1600,6 +1600,17 @@
     "you_save": "Ahorras"
   },
   "services": {
+    "active": "Activos",
+    "archived": "Archivados",
+    "archive": "Archivar",
+    "restore": "Reactivar",
+    "archiveHint": "Ya no podrás elegir \"{name}\" para tratamientos nuevos. Se conservarán el historial y los cálculos. Puedes reactivarlo en Archivados.",
+    "restoreHint": "Podrás volver a elegir \"{name}\" para tratamientos nuevos. Se conservarán el historial y los cálculos anteriores.",
+    "noArchived": "No hay servicios archivados.",
+    "noActive": "No hay servicios activos. Puedes agregar uno o reactivar uno de los archivados.",
+    "family": "Familia",
+    "familyLabel": "Familia de servicios (opcional)",
+    "familyHint": "Elige una familia o escribe una nueva para agrupar los resultados de estos servicios, incluidos los tratamientos anteriores.",
     "title": "Servicios",
     "subtitle": "Define tus servicios y procedimientos dentales",
     "create_title": "Crear Servicio",
@@ -3580,6 +3591,7 @@
       "refundNotAllowed": "Solo se puede reembolsar un tratamiento completado",
       "nothingToRefund": "Este tratamiento no tiene nada cobrado. Para quitarlo, cámbialo a Cancelado.",
       "sameSlotBatch": "Varias citas no pueden quedar a la misma hora. Deja la cantidad en 1.",
+      "serviceArchived": "Este servicio está archivado. Elige otro o reactívalo en Servicios.",
       "serviceNotFound": "Ese servicio ya no existe en esta clínica",
       "treatmentNotFound": "Este tratamiento ya no existe en esta clínica",
       "optionsNotUpdated": "No se pudo actualizar la lista de pacientes y servicios."
@@ -4356,6 +4368,11 @@
     }
   },
   "dashboardComponents": {
+    "serviceGrouping": {
+      "label": "Agrupar resultados",
+      "byService": "Por servicio",
+      "byFamily": "Por familia"
+    },
     "heroPricing": {
       "title": "Tu Sistema de Precios Inteligente",
       "subtitle": "Calculamos cada precio automáticamente basado en tus costos reales",
@@ -4690,6 +4707,22 @@
       }
     },
     "serviceROI": {
+      "family": {
+        "description": "Cada familia incluye sus servicios archivados. Los servicios sin familia aparecen por separado.",
+        "total": "Ganancia total por familia",
+        "unit": "Ganancia por tratamiento de cada familia",
+        "members": "{count, plural, one {Ver # servicio} other {Ver # servicios}}",
+        "archived": "Archivado",
+        "unassigned": "Sin familia",
+        "revenue": "Facturado",
+        "cost": "Costo",
+        "profit": "Ganancia",
+        "losing": "Con pérdidas",
+        "review": "Resultados que conviene revisar",
+        "empty": "En este período no hay nada que convenga promover o revisar.",
+        "neutral": "Deja menos y se hace con menor frecuencia que el resto, aunque cubre sus costos.",
+        "fewSales": "{count, plural, one {# resultado queda fuera} other {# resultados quedan fuera}} porque hay menos de {min} tratamientos en el período."
+      },
       "title": "Análisis de Rentabilidad por Servicio",
       "description": "Análisis basado en datos reales de tratamientos completados",
       "noData": "No hay tratamientos completados para analizar",
@@ -4913,6 +4946,13 @@
       "untilToday": "Hasta hoy"
     },
     "serviceBreakdown": {
+      "familyTitle": "Desglose por familia",
+      "familiesWithoutProfit": "Sin ganancia",
+      "familyDescriptions": {
+        "collected": "Cobros de cada familia en el período. Los servicios sin familia aparecen por separado.",
+        "profit": "Lo facturado por familia menos el costo de tiempo e insumos de cada tratamiento.",
+        "count": "Tratamientos completados de cada familia en el período."
+      },
       "title": "Desglose de servicios",
       "others": "{count, plural, one {Otro servicio} other {Otros # servicios}}",
       "collected": "Cobrado",

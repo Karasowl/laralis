@@ -30,7 +30,7 @@ import { idFromRequest, wasChangedSinceSaved } from '@/lib/patients/request-id';
 import { scheduleReminders } from '@/lib/notifications/schedule-reminders';
 import { buildCostSnapshot, loadTreatmentCosts } from './costs';
 import { pushTreatmentCreated } from './created-push';
-import { appointmentConflict, priceRequired, treatmentError } from './errors';
+import { appointmentConflict, priceRequired, serviceArchived, treatmentError } from './errors';
 import { centsSchema } from './cents';
 
 export const dynamic = 'force-dynamic'
@@ -201,12 +201,7 @@ async function createTreatmentsInConvex(
   if (!service || service.clinic_id !== clinicId) {
     return treatmentError(404, 'service_not_found', 'Service not found in this clinic.');
   }
-  if (costs.fixedPerMinuteCents <= 0) {
-    return treatmentError(412, 'cost_per_minute_missing', 'Cost per minute is not configured. Complete time and fixed costs.');
-  }
-  if (!payloadBody.is_courtesy && mayLackPrice({ status: normalizedStatus, priceCents: priceVal, catalogCents: service.price_cents })) {
-    return priceRequired();
-  }
+  if (service.is_active === false && !savedBefore) return serviceArchived();
 
   if (savedBefore) {
     const oneMore = idFromRequest(clinicId, payloadBody.request_id, treatmentCount);
@@ -214,6 +209,28 @@ async function createTreatmentsInConvex(
     if (savedMore || rows.some(wasChangedSinceSaved)) {
       return treatmentError(409, 'already_saved', 'This form saved more than it asks for now, or it was changed since.');
     }
+    // A lost response can be retried after archiving. Return the original snapshots, never
+    // expand the batch, change the service or recalculate what its materials cost that day.
+    if (service.is_active === false) {
+      const expected = {
+        clinic_id: clinicId, service_id: payloadBody.service_id, patient_id: payloadBody.patient_id,
+        treatment_date: treatmentDate, treatment_time: treatmentTime, duration_minutes: minutesVal,
+        price_cents: priceVal, amount_paid_cents: amountPaidVal, pending_balance_cents: pendingBalanceVal,
+        status: normalizedStatus, margin_pct: marginVal, notes: payloadBody.notes?.trim() || null,
+      };
+      if (!rows.every((row): row is ImportedRecord =>
+        row !== null && Object.entries(expected).every(([key, value]) => row[key] === value)
+      )) return serviceArchived();
+      const data = withNames(rows, [patient], [service]);
+      return NextResponse.json({ data: data.length === 1 ? data[0] : data, created_count: data.length });
+    }
+  }
+
+  if (costs.fixedPerMinuteCents <= 0) {
+    return treatmentError(412, 'cost_per_minute_missing', 'Cost per minute is not configured. Complete time and fixed costs.');
+  }
+  if (!payloadBody.is_courtesy && mayLackPrice({ status: normalizedStatus, priceCents: priceVal, catalogCents: service.price_cents })) {
+    return priceRequired();
   }
 
   if (takesTime) {

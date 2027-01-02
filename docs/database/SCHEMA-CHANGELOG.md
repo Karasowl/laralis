@@ -4,9 +4,19 @@ This file tracks all changes to the database schema across versions.
 
 ---
 
-## Version 12 (2026-12-31)
+## Version 13 (2027-01-01)
 
 **Status:** Current
+**Migration:** none (Convex only)
+**File:** [SCHEMA-v13-2027-01-01.md](schemas/SCHEMA-v13-2027-01-01.md)
+
+- Optional `services.family_name` groups active and archived services for reporting. The existing `is_active` flag controls selection for new treatments.
+
+---
+
+## Version 12 (2026-12-31)
+
+**Status:** Superseded by v13
 **Migration:** none (Convex only)
 **File:** [SCHEMA-v12-2026-12-31.md](schemas/SCHEMA-v12-2026-12-31.md)
 

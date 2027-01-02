@@ -39,6 +39,13 @@ describe('income by service', () => {
     ])).toEqual([])
   })
 
+  it('retains the family of an archived service and the actual price paid for its treatment', () => {
+    const catalog = [{ id: 'old', legacyId: 'legacy', name: 'Resina original', family_name: 'Resina', is_active: false, price_cents: 400_000 }]
+    expect(buildServiceBreakdown([row('legacy'), row('old')], catalog, '-')).toEqual([
+      { name: 'Resina original', family_name: 'Resina', value: 200_000, count: 2, profit: 168_000, category: null },
+    ])
+  })
+
   it('keeps apart two services with the same name', () => {
     const twins = [{ id: 'a', name: 'Resina' }, { id: 'b', name: 'Resina' }]
     expect(buildServiceBreakdown([row('a'), row('b')], twins, '-')).toHaveLength(2)

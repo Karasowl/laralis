@@ -12,7 +12,11 @@ vi.mock('@/contexts/workspace-context', () => ({ useWorkspace: () => ({ currentC
 vi.mock('@/hooks/use-current-clinic', () => ({ useCurrentClinic: () => ({ currentClinic: { id: 'norte' } }) }))
 vi.mock('@/hooks/use-permissions', () => ({ usePermissions: () => access }))
 vi.mock('@/components/layouts/AppLayout', () => ({ AppLayout: ({ children }: { children: ReactNode }) => <main>{children}</main> }))
-vi.mock('./components/ServicesTable', () => ({ ServicesTable: () => null }))
+vi.mock('./components/ServicesTable', () => ({
+  ServicesTable: ({ services, onToggleArchive }: { services: { id: string }[]; onToggleArchive: (service: unknown) => void }) => (
+    <>{services.map((service) => <button key={service.id} onClick={() => onToggleArchive(service)}>{service.id}</button>)}</>
+  ),
+}))
 vi.mock('./components/ServiceEditorModal', () => ({ ServiceEditorModal: () => <div role="dialog" aria-label="editor" /> }))
 
 import ServicesPage from './page'
@@ -59,6 +63,34 @@ describe('ServicesPage', () => {
     await open()
     press('add_service')
     expect(screen.getByRole('dialog', { name: 'editor' })).toBeTruthy()
+  })
+
+  it('archives and restores without sending a price, recipe or treatment', async () => {
+    let active = true
+    const changes: unknown[] = []
+    replies['/api/services'] = () => Response.json([{ ...service('resina', 12000), clinic_id: 'norte', is_active: active }])
+    replies['/api/services/resina'] = () => {
+      const init = vi.mocked(fetch).mock.calls.at(-1)?.[1]
+      const change = JSON.parse(String(init?.body))
+      changes.push(change)
+      active = change.is_active
+      return Response.json({ data: {} })
+    }
+    await open()
+    press('resina')
+    press('cancel')
+    expect(changes).toEqual([])
+    press('resina')
+    press('archive')
+    await screen.findByText('noActive')
+    expect(screen.getByRole('button', { name: 'apply_bulk_discount' }).hasAttribute('disabled')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: /archived/ }))
+    press('resina')
+    press('restore')
+    await screen.findByText('noArchived')
+    fireEvent.click(screen.getByRole('button', { name: /active/ }))
+    expect(screen.getByText('resina')).toBeTruthy()
+    expect(changes).toEqual([{ is_active: false, clinic_id: 'norte' }, { is_active: true, clinic_id: 'norte' }])
   })
 
   it('offers the discount for every service only to who can set prices', async () => {

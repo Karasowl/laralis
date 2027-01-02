@@ -1478,6 +1478,17 @@
     "no_clinic_selected": "Choose a clinic first"
   },
   "services": {
+    "active": "Active",
+    "archived": "Archived",
+    "archive": "Archive",
+    "restore": "Reactivate",
+    "archiveHint": "You will no longer be able to select \"{name}\" for new treatments. Its history and calculations will be preserved. You can reactivate it under Archived.",
+    "restoreHint": "You will be able to select \"{name}\" for new treatments again. Its history and previous calculations will be preserved.",
+    "noArchived": "There are no archived services.",
+    "noActive": "There are no active services. Add a service or reactivate an archived one.",
+    "family": "Family",
+    "familyLabel": "Service family (optional)",
+    "familyHint": "Choose a family or type a new one to group results across services, including previous treatments.",
     "title": "Services",
     "subtitle": "Define your dental services and procedures",
     "create_title": "Create Service",
@@ -3290,6 +3301,7 @@
       "refundNotAllowed": "Only a completed treatment can be refunded",
       "nothingToRefund": "Nothing was paid for this treatment. To remove it, change it to Cancelled.",
       "sameSlotBatch": "Several appointments cannot share the same time. Leave the quantity at 1.",
+      "serviceArchived": "This service is archived. Choose another or reactivate it in Services.",
       "serviceNotFound": "That service no longer exists in this clinic",
       "treatmentNotFound": "This treatment no longer exists in this clinic",
       "optionsNotUpdated": "The list of patients and services could not be updated."
@@ -4277,6 +4289,11 @@
     }
   },
   "dashboardComponents": {
+    "serviceGrouping": {
+      "label": "Group results",
+      "byService": "By service",
+      "byFamily": "By family"
+    },
     "heroPricing": {
       "title": "Your Intelligent Pricing System",
       "subtitle": "We calculate every price automatically based on your real costs",
@@ -4608,6 +4625,22 @@
       }
     },
     "serviceROI": {
+      "family": {
+        "description": "Each family includes archived services. Services without a family appear separately.",
+        "total": "Total profit by family",
+        "unit": "Profit per treatment by family",
+        "members": "{count, plural, one {Show # service} other {Show # services}}",
+        "archived": "Archived",
+        "unassigned": "No family",
+        "revenue": "Billed",
+        "cost": "Cost",
+        "profit": "Profit",
+        "losing": "Losing money",
+        "review": "Results worth reviewing",
+        "empty": "There is nothing to promote or review this period.",
+        "neutral": "Less profitable and less frequent than the rest, but still covers its costs.",
+        "fewSales": "{count, plural, one {# result is} other {# results are}} excluded because there were fewer than {min} treatments in the period."
+      },
       "title": "Service Profitability Analysis",
       "description": "Analysis based on real completed treatment data",
       "noData": "No completed treatments to analyze",
@@ -4831,6 +4864,13 @@
       "untilToday": "Until today"
     },
     "serviceBreakdown": {
+      "familyTitle": "Breakdown by family",
+      "familiesWithoutProfit": "No profit",
+      "familyDescriptions": {
+        "collected": "Collections per family in this period. Services without a family are listed separately.",
+        "profit": "Billings per family minus the cost of time and supplies for each treatment.",
+        "count": "Completed treatments per family in this period."
+      },
       "title": "Services Breakdown",
       "others": "{count, plural, one {Another service} other {# other services}}",
       "collected": "Collected",

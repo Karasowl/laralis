@@ -15,6 +15,14 @@
       "documentation": "Documentación"
     },
     "releases": {
+      "v0_14_0": {
+        "date": "2027-01-01",
+        "title": "Familias y archivo de servicios",
+        "added": [
+          "Archiva los servicios que ya no ofreces y reactívalos cuando los necesites. El historial de cada paciente se conserva.",
+          "Agrupa los servicios de una misma familia para comparar sus cobros, costos y ganancias, incluidos los de servicios archivados."
+        ]
+      },
       "v0_13_0": {
         "date": "2026-12-31",
         "title": "Cuánto quieres ganar al mes",

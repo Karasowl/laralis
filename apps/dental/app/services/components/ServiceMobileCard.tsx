@@ -32,6 +32,9 @@ export function ServiceMobileCard({ row: { service, category, figures }, actions
         <div className="flex items-start justify-between gap-3">
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-base text-foreground break-words">{service.name}</h3>
+            {service.family_name && (
+              <p className="mt-0.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">{t('family')} · {service.family_name}</p>
+            )}
             {service.description && (
               <p className="text-sm text-muted-foreground break-words mt-0.5">{service.description}</p>
             )}

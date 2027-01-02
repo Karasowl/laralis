@@ -27,6 +27,7 @@ export type TreatmentErrorCode =
   | 'price_required'
   | 'refund_not_allowed'
   | 'same_slot_batch'
+  | 'service_archived'
   | 'service_not_found'
 
 /** `message` is for whoever reads the API. The screen reads `code` */
@@ -41,6 +42,8 @@ export function treatmentError(
     { status }
   )
 }
+
+export const serviceArchived = () => treatmentError(409, 'service_archived', 'This service is archived.')
 
 export const priceRequired = () => treatmentError(
   412,

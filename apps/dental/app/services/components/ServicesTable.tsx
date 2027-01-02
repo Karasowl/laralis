@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { DataTable, type Column } from '@/components/ui/DataTable'
 import { Badge } from '@/components/ui/badge'
-import { createDeleteAction, createEditAction, ActionDropdown, type ActionItem } from '@/components/ui/ActionDropdown'
+import { createArchiveAction, createDeleteAction, createEditAction, ActionDropdown, type ActionItem } from '@/components/ui/ActionDropdown'
 import { SmartFilters, useSmartFilter, type FilterConfig, type FilterValues } from '@/components/ui/smart-filters'
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { cn } from '@/lib/utils'
-import { Briefcase, Clock, Package, Percent, Search, X } from 'lucide-react'
+import { ArchiveRestore, Briefcase, Clock, Package, Percent, Search, X } from 'lucide-react'
 import { withExistingOptions } from './existing-options'
 import { matchesSearch } from './matches-search'
 import { ServiceCostPopover } from './ServiceCostPopover'
@@ -30,6 +30,7 @@ interface ServicesTableProps<T extends ListedService> {
   onManageSupplies: (service: T) => void
   onEdit: (service: T) => void
   onDelete: (service: T) => void
+  onToggleArchive?: (service: T) => void
   onApplyDiscount: (service: T) => void
 }
 
@@ -43,6 +44,7 @@ export function ServicesTable<T extends ListedService>({
   onManageSupplies,
   onEdit,
   onDelete,
+  onToggleArchive,
   onApplyDiscount,
 }: ServicesTableProps<T>) {
   const t = useTranslations('services')
@@ -90,18 +92,24 @@ export function ServicesTable<T extends ListedService>({
   const filterValues = useMemo(() => withExistingOptions(chosenFilters, filterConfigs), [chosenFilters, filterConfigs])
   const filteredRows = useSmartFilter(rows, filterValues, filterConfigs)
   const shownRows = useMemo(
-    () => filteredRows.filter((row) => matchesSearch(search, row.service.name, row.category)),
+    () => filteredRows.filter((row) => matchesSearch(search, row.service.name, row.category, row.service.family_name)),
     [filteredRows, search]
   )
 
   const actionsOf = (service: T): ActionItem[] => {
-    const edit = [
+    const edit: ActionItem[] = [
       { label: t('manage_supplies'), icon: <Package className="h-4 w-4" />, onClick: () => onManageSupplies(service) },
       ...(canSetPrices
         ? [{ label: t('apply_discount'), icon: <Percent className="h-4 w-4" />, onClick: () => onApplyDiscount(service) }]
         : []),
       createEditAction(() => onEdit(service), tCommon('edit')),
     ]
+    if (onToggleArchive) {
+      const toggle = () => onToggleArchive(service)
+      edit.push(service.is_active === false
+        ? { label: t('restore'), icon: <ArchiveRestore className="h-4 w-4" />, onClick: toggle }
+        : createArchiveAction(toggle, t('archive')))
+    }
     return [...(canEdit ? edit : []), ...(canDelete ? [createDeleteAction(() => onDelete(service), tCommon('delete'))] : [])]
   }
   const actionsColumn: Column<ServiceRow<T>> = {
@@ -127,6 +135,9 @@ export function ServicesTable<T extends ListedService>({
         // Without it, one long word pushes the prices of the whole list under the column of the actions
         <div className="[overflow-wrap:anywhere]">
           <div className="font-medium">{service.name}</div>
+          {service.family_name && (
+            <p className="text-xs text-muted-foreground">{t('family')} · {service.family_name}</p>
+          )}
           {service.description && (
             <div className="text-sm text-muted-foreground line-clamp-1" title={service.description}>{service.description}</div>
           )}
