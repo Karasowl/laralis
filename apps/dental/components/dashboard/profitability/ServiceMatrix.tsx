@@ -13,7 +13,7 @@ const TEXT_KEYS = {
 } as const
 
 /** Services in groups, by what each treatment leaves and how often it is done. */
-export function ServiceMatrix({ services }: { services: ServiceROI[] }) {
+export function ServiceMatrix({ services, byFamily }: { services: ServiceROI[]; byFamily?: boolean }) {
   const t = useTranslations('dashboardComponents.serviceROI')
   const { format, formatPercent } = usePanelCurrency()
 
@@ -44,7 +44,7 @@ export function ServiceMatrix({ services }: { services: ServiceROI[] }) {
             <CardHeader className="pb-3">
               <CardTitle className={cn('flex items-center gap-2 text-base', title)}>
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {t(`matrix.${TEXT_KEYS[category]}`)}
+                {byFamily && category === 'losing' ? t('family.losing') : t(`matrix.${TEXT_KEYS[category]}`)}
               </CardTitle>
               <CardDescription className="text-xs">{t(`matrix.${TEXT_KEYS[category]}Desc`, { min: MIN_SALES_TO_CLASSIFY })}</CardDescription>
             </CardHeader>

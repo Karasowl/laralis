@@ -1,13 +1,14 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 import { ChartOptions } from './panel/ChartOptions'
 import { usePanelCurrency } from './panel/PanelCurrency'
+import { ServiceGrouping } from './panel/ServiceGrouping'
 import { ServicePie } from './panel/ServicePie'
-import { buildLosses, type ServiceAmount, type ServiceMetric } from './panel/service-slices'
+import { buildLosses, familyAmounts, type ServiceAmount, type ServiceMetric } from './panel/service-slices'
 import { TEXT_TONES } from './panel/tones'
 
 interface CategoryBreakdownProps {
@@ -33,16 +34,19 @@ export function CategoryBreakdown({ data, colorsOf = data, metric, drawn, onMetr
 
   const metricName = (option: ServiceMetric) => (option === 'collected' ? t('collected') : tMetrics(option))
   const refreshing = metric !== drawn && !error
-  const losses = drawn === 'profit' ? buildLosses(data) : []
+  const [byFamily, setByFamily] = useState(false)
+  const displayed = byFamily ? familyAmounts(data) : data
+  const losses = drawn === 'profit' ? buildLosses(displayed) : []
 
   return (
     <Card className="flex flex-col transition-all duration-200 hover:shadow-lg">
       <CardHeader className="p-4 pb-2 sm:p-6 sm:pb-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-start lg:justify-between lg:gap-x-4">
           <div className="min-w-0">
-            <CardTitle className="text-base sm:text-lg">{t('title')}</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">{t(`descriptions.${error ? metric : drawn}`)}</CardDescription>
+            <CardTitle className="text-base sm:text-lg">{t(byFamily ? 'familyTitle' : 'title')}</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">{t(`${byFamily ? 'familyDescriptions' : 'descriptions'}.${error ? metric : drawn}`)}</CardDescription>
           </div>
+          <ServiceGrouping byFamily={byFamily} onChange={setByFamily} />
           <ChartOptions
             label={t('measure')}
             options={METRICS.map((option) => ({ value: option, label: metricName(option) }))}
@@ -58,11 +62,11 @@ export function CategoryBreakdown({ data, colorsOf = data, metric, drawn, onMetr
       >
         {error ?? (
           <>
-            {data.some((item) => item.value > 0) ? (
+            {displayed.some((item) => item.value > 0) ? (
               <ServicePie
-                key={drawn}
-                data={data}
-                colorsOf={colorsOf}
+                key={drawn + byFamily}
+                data={displayed}
+                colorsOf={byFamily ? familyAmounts(colorsOf) : colorsOf}
                 write={drawn === 'count' ? (count) => tServices('treatmentCount', { count }) : format}
                 valueLabel={metricName(drawn)}
                 shareLabel={drawn === 'profit' ? t('shareOfProfit') : t('share')}
@@ -74,7 +78,7 @@ export function CategoryBreakdown({ data, colorsOf = data, metric, drawn, onMetr
             )}
             {losses.length > 0 && (
               <div className="mt-4 border-t pt-3 text-xs sm:text-sm">
-                <h4 className="font-medium">{t('withoutProfit')}</h4>
+                <h4 className="font-medium">{t(byFamily ? 'familiesWithoutProfit' : 'withoutProfit')}</h4>
                 <dl className="mt-1 space-y-1">
                   {losses.map((item, index) => (
                     <div key={index} className="flex items-start justify-between gap-3">

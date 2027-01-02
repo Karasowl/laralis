@@ -36,6 +36,7 @@ interface ServiceEditorModalProps {
   service: EditableService | null
   clinicSupplies: ClinicSupplies
   categories: CategoryOption[]
+  families?: string[]
   /** Undefined while it is being read, null when it cannot be known */
   costPerMinuteCents: number | null | undefined
   canSetPrices: boolean
@@ -58,7 +59,7 @@ function categoryName(categories: CategoryOption[], stored: string): string | un
 
 /** It is mounted when it opens, so each service starts with its own data. */
 export function ServiceEditorModal({
-  service, clinicSupplies, categories, costPerMinuteCents, canSetPrices, canCompleteCosts = false, onClose, onSave,
+  service, clinicSupplies, categories, families = [], costPerMinuteCents, canSetPrices, canCompleteCosts = false, onClose, onSave,
 }: ServiceEditorModalProps) {
   const t = useTranslations('services')
   const tCommon = useTranslations('common')
@@ -113,6 +114,7 @@ export function ServiceEditorModal({
           <FormProvider {...form}>
             <ServiceForm
               service={service}
+              families={families}
               categoryLabel={categoryName(categories, draft.category) ?? labelOf(draft.category) ?? draft.category}
               clinicSupplies={clinicSupplies}
               supplyOptions={options}

@@ -1,3 +1,4 @@
+import { familyKey, normalizeFamilyName } from '@/lib/calc/service-family'
 import type { ServiceROI } from '@/app/api/analytics/service-roi/route'
 
 /** What the services card can compare. */
@@ -5,6 +6,7 @@ export type ServiceMetric = 'collected' | 'profit' | 'count'
 
 export interface ServiceAmount {
   name: string
+  family_name?: string | null
   /** Cents, or treatments when they are counted. */
   value: number
 }
@@ -28,8 +30,25 @@ const MAX_LOSSES = 5
 export function amountsOf(results: ServiceROI[], metric: 'profit' | 'count'): ServiceAmount[] {
   return results.map((service) => ({
     name: service.service_name,
+    family_name: service.family_name,
     value: metric === 'profit' ? service.total_profit_cents : service.total_sales,
   }))
+}
+
+// Add the signed amounts before the pie separates losses or puts small slices together.
+export function familyAmounts(data: ServiceAmount[]): ServiceAmount[] {
+  const grouped = new Map<string, ServiceAmount>()
+  data.forEach((item, index) => {
+    const key = familyKey(item.family_name)
+    if (!key) {
+      grouped.set(String(index), item)
+      return
+    }
+    const entry = grouped.get(key) ?? { name: normalizeFamilyName(item.family_name)!, value: 0 }
+    entry.value += item.value
+    grouped.set(key, entry)
+  })
+  return Array.from(grouped.values())
 }
 
 const byAmount = (data: ServiceAmount[]) => data.filter((item) => item.value > 0).sort((a, b) => b.value - a.value)

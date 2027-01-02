@@ -262,7 +262,7 @@ export async function POST(request: NextRequest) {
         const data = await createServiceInConvex(
           id,
           clinicId,
-          { ...service, price_cents, final_price_with_discount_cents: price_cents },
+          { ...service, family_name: input.family_name ?? null, price_cents, final_price_with_discount_cents: price_cents },
           recipe
         );
         return NextResponse.json({ data, message: 'Service created successfully' }, { status: 201 });

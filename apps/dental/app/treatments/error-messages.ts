@@ -29,6 +29,7 @@ const MESSAGE_KEYS: Record<TreatmentErrorCode, string> = {
   price_required: 'treatments.errors.completedRequiresPrice',
   refund_not_allowed: 'treatments.errors.refundNotAllowed',
   same_slot_batch: 'treatments.errors.sameSlotBatch',
+  service_archived: 'treatments.errors.serviceArchived',
   service_not_found: 'treatments.errors.serviceNotFound',
 }
 

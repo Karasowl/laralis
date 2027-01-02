@@ -24,6 +24,7 @@ import type { ClinicSupplies, SupplyOption } from './use-recipe-supplies'
 interface ServiceFormProps {
   service?: EditableService | null
   categoryLabel: string
+  families: string[]
   clinicSupplies: ClinicSupplies
   supplyOptions: SupplyOption[]
   /** What somebody else changed in the recipe while this window was open */
@@ -43,7 +44,7 @@ const amount = (cents: number | null | undefined) => (cents == null ? '-' : form
 const round = (value: number, decimals: number) => String(Number(value.toFixed(decimals)))
 
 export function ServiceForm({
-  service, categoryLabel, clinicSupplies, supplyOptions, recipeChanges, onAddSeveral, figures, costPerMinuteCents,
+  service, categoryLabel, families, clinicSupplies, supplyOptions, recipeChanges, onAddSeveral, figures, costPerMinuteCents,
   canSetPrices, canCompleteCosts,
 }: ServiceFormProps) {
   const t = useTranslations('services')
@@ -118,6 +119,28 @@ export function ServiceForm({
                 />
               )}
             />
+          </div>
+          <div className="sm:col-span-2">
+            <Label htmlFor="service-family" className="text-xs sm:text-sm font-medium">{t('familyLabel')}</Label>
+            <Controller
+              control={control}
+              name="family_name"
+              render={({ field }) => (
+                <Input
+                  {...field}
+                  id="service-family"
+                  list="service-families"
+                  maxLength={100}
+                  autoComplete="off"
+                  aria-describedby="service-family-help"
+                  className="mt-2 sm:h-12"
+                />
+              )}
+            />
+            <datalist id="service-families">
+              {families.map((family) => <option key={family} value={family} />)}
+            </datalist>
+            <p id="service-family-help" className="mt-1 text-xs text-muted-foreground">{t('familyHint')}</p>
           </div>
           <Controller
             control={control}

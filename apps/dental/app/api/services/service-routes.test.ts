@@ -103,6 +103,47 @@ beforeEach(() => {
 })
 
 describe('PUT /api/services/[id]', () => {
+  it('archives and reactivates only the service, keeping its recipe, prices and past treatments', async () => {
+    setsPrices = false
+    tables.treatments = [{ id: 't1', service_id: 'resina', clinic_id: CLINIC, price_cents: 42000 }]
+    for (const is_active of [false, true]) {
+      patch.mockClear()
+      const response = await update({ is_active })
+      expect(response.status).toBe(200)
+      expect(saved()).toEqual({ is_active, updated_at: expect.any(String) })
+      tables.services[0] = (await response.json()).data
+      expect(tables.services[0]).toMatchObject({ is_active, price_cents: 80955, discount_value: 10 })
+    }
+    expect(calls).toEqual(['patch services', 'patch services'])
+  })
+
+  it('lets an archived service join and leave a family without changing its state', async () => {
+    tables.services[0].is_active = false
+    setsPrices = false
+    const response = await update({ family_name: '  Resinas    este\u0301ticas ' })
+    expect(saved()).toEqual({ family_name: 'Resinas estéticas', updated_at: expect.any(String) })
+    tables.services[0] = (await response.json()).data
+    expect(tables.services[0].is_active).toBe(false)
+    patch.mockClear()
+    await update({ family_name: '   ' })
+    expect(saved()).toEqual({ family_name: null, updated_at: expect.any(String) })
+  })
+
+  it('rejects invalid, unauthorized and cross-clinic changes', async () => {
+    expect((await update({ is_active: 'false' })).status).toBe(400)
+    expect((await update({ family_name: 'a'.repeat(101) })).status).toBe(400)
+    expect((await update({ family_name: 'Resinas', is_active: false }, 'ajena')).status).toBe(404)
+    allowed = false
+    expect((await update({ family_name: 'Resinas', is_active: false })).status).toBe(403)
+    expect(calls).toEqual([])
+  })
+
+  it('skips a bulk discount on a service archived after the list was opened', async () => {
+    tables.services[1].is_active = false
+    await update({ discount_type: 'percentage', discount_value: 5, discount_is_general: true }, 'limpieza')
+    expect(calls).toEqual([])
+  })
+
   it('keeps the discount, the price and the recipe when they are not sent', async () => {
     const response = await update({ name: 'Resina de una cara' })
     expect(response.status).toBe(200)
@@ -282,6 +323,14 @@ describe('PUT /api/services/[id]', () => {
 })
 
 describe('POST /api/services', () => {
+  it('saves the normalized family independently from the category and starts active', async () => {
+    const response = await create({ family_name: '  Resinas   estéticas ', category: 'Restaurativa' })
+    expect(response.status).toBe(201)
+    expect((await response.json()).data).toMatchObject({
+      family_name: 'Resinas estéticas', category: 'Restaurativa', is_active: true,
+    })
+  })
+
   it('does not create a service whose discount in pesos is bigger than its price', async () => {
     const response = await create({ original_price_cents: 10000, discount_type: 'fixed', discount_value: 150 })
     expect(response.status).toBe(400)

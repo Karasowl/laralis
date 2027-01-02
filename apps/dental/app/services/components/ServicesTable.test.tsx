@@ -106,6 +106,20 @@ describe.each(['phone', 'desktop'] as const)('ServicesTable on a %s', (size) => 
     expect(text).toContain('suggested_price_for_margin')
   })
 
+  it('finds services by family and offers archiving or reactivation to editors', () => {
+    const onToggleArchive = vi.fn()
+    const { again } = show({ onToggleArchive, services: [{ ...cleaning, family_name: 'Prevención' }, extraction] })
+    search('prevencion')
+    expect(names()).toEqual(['Limpieza dental'])
+    expect(menuOf(cleaning.name)).toContain('archive')
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    again({ services: [{ ...cleaning, family_name: 'Prevención', is_active: false }] })
+    expect(menuOf(cleaning.name)).toContain('restore')
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' })
+    again({ canEdit: false })
+    expect(menuOf(cleaning.name)).toEqual(['delete'])
+  })
+
   it('offers in the menu only what the role can do', () => {
     const { again } = show()
     expect(menuOf('Extracción')).toEqual(['manage_supplies', 'apply_discount', 'edit', 'delete'])

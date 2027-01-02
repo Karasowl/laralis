@@ -2,6 +2,8 @@
 
 ## En Progreso
 
+- [x] TASK-20270101-service-families - Archivar y reactivar servicios sin alterar el historial. Consultar cobros, costos y ganancias por servicio y familia en el panel. Ver [devlog](../docs/devlog/2027-01-01-service-families.md).
+
 - [ ] TASK-20261231-profit-goal - Meta de ganancia y aclaración de los cobros en el panel
   - [x] Calcular los cobros a partir de la ganancia deseada y los costos de la clínica.
   - [x] Guardar una sola meta por clínica y conservar la configuración anterior al editar el horario.

@@ -16,6 +16,8 @@ export interface ListedService extends ServicePricing {
   name?: string | null
   description?: string | null
   category?: string | null
+  family_name?: string | null
+  is_active?: boolean | null
   est_minutes?: number | null
   /** The name of est_minutes in older rows */
   duration_minutes?: number | null

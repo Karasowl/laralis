@@ -164,9 +164,9 @@ export async function PUT(
       return NextResponse.json({ error: 'Service not found', message: t('services.errors.not_found') }, { status: 404 });
     }
 
-    // Somebody may have given it its own discount after the window of the one for all read the list
-    if (parsed.data.discount_is_general && hasOwnDiscount(current)) {
-      return NextResponse.json({ data: normalizeConvexRecord(current), message: 'Service keeps its own discount' });
+    // The service may have been archived or given its own discount since the bulk dialog opened
+    if (parsed.data.discount_is_general && (current.is_active === false || hasOwnDiscount(current))) {
+      return NextResponse.json({ data: normalizeConvexRecord(current), message: 'Service keeps its current discount' });
     }
 
     const changes = serviceChanges(current, parsed.data);

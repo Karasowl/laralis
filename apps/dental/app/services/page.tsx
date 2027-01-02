@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Percent, Plus } from 'lucide-react'
+import { Archive, ArchiveRestore, Percent, Plus } from 'lucide-react'
 import { useSetupStep } from '@/app/assets/use-setup-step'
 import { PermissionGate } from '@/components/auth/PermissionGate'
 import { AppLayout } from '@/components/layouts/AppLayout'
@@ -14,6 +14,7 @@ import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { PageHeader } from '@/components/ui/PageHeader'
 import { useCategories } from '@/hooks/use-categories'
 import { useServices, type Service } from '@/hooks/use-services'
+import { familyKey, normalizeFamilyName } from '@/lib/calc/service-family'
 import { BulkDiscountModal } from './components/BulkDiscountModal'
 import { CategoryModal } from './components/CategoryModal'
 import { MissingTimeNotice } from './components/MissingTimeNotice'
@@ -26,7 +27,7 @@ import { useClinicSupplies } from './components/use-recipe-supplies'
 
 type OpenDialog =
   | { kind: 'create' | 'categories' | 'discount-all' }
-  | { kind: 'edit' | 'recipe' | 'discount' | 'delete'; service: Service }
+  | { kind: 'edit' | 'recipe' | 'discount' | 'archive' | 'delete'; service: Service }
 
 export default function ServicesPage() {
   const t = useTranslations('services')
@@ -52,15 +53,45 @@ export default function ServicesPage() {
   } = useCategories('services')
   const costPerMinuteCents = useCostPerMinute({ services, loading, clinicId, enabled: canCreate })
 
+  const [showArchived, setShowArchived] = useState(false)
+  const { active, archived, families } = useMemo(() => {
+    const names = new Map<string, string>()
+    const active: Service[] = []
+    const archived: Service[] = []
+    for (const service of services) {
+      const list = service.is_active === false ? archived : active
+      list.push(service)
+      const family = normalizeFamilyName(service.family_name)
+      const key = familyKey(family)
+      if (family && key && !names.has(key)) names.set(key, family)
+    }
+    return { active, archived, families: Array.from(names.values()).sort((a, b) => a.localeCompare(b)) }
+  }, [services])
+  const visible = showArchived ? archived : active
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [deleting, setDeleting] = useState(false)
+  const [changingStatus, setChangingStatus] = useState(false)
   // A slow save may end when another window is already open, and that one stays
   const close = () => setDialog((open) => (open === dialog ? null : open))
   const selected = dialog && 'service' in dialog ? dialog.service : null
 
+  const restoring = selected?.is_active === false
+  const changeStatus = async () => {
+    if (!selected || !canEdit) return
+    setChangingStatus(true)
+    try {
+      if (await updateService(selected, { is_active: restoring })) close()
+    } finally {
+      setChangingStatus(false)
+    }
+  }
+
   const save = async (payload: Record<string, unknown>, newId?: string) => {
     const saved = selected ? await updateService(selected, payload) : await createService({ ...payload, id: newId })
-    if (saved) backToSetup()
+    if (saved) {
+      if (!selected) setShowArchived(false)
+      backToSetup()
+    }
     return saved
   }
 
@@ -125,7 +156,7 @@ export default function ServicesPage() {
                       variant="outline"
                       onClick={() => setDialog({ kind: 'discount-all' })}
                       className="w-full sm:w-auto h-11"
-                      disabled={!canEdit || services.length === 0}
+                      disabled={!canEdit || active.length === 0}
                     >
                       <Percent className="h-4 w-4 mr-2" />
                       {t('apply_bulk_discount')}
@@ -151,11 +182,37 @@ export default function ServicesPage() {
           <MissingTimeNotice canComplete={canCompleteCosts} />
         )}
 
+        {!loading && !loadFailed && services.length > 0 && (
+          <div className="inline-flex rounded-lg bg-muted p-1 gap-1">
+            <Button
+              variant={showArchived ? 'ghost' : 'secondary'}
+              aria-pressed={!showArchived}
+              onClick={() => setShowArchived(false)}
+              className="h-11 px-3 aria-pressed:bg-background aria-pressed:shadow-sm"
+            >
+              {t('active')} <span className="ml-2 text-muted-foreground">{active.length}</span>
+            </Button>
+            <Button
+              variant={showArchived ? 'secondary' : 'ghost'}
+              aria-pressed={showArchived}
+              onClick={() => setShowArchived(true)}
+              className="h-11 px-3 aria-pressed:bg-background aria-pressed:shadow-sm"
+            >
+              <Archive className="mr-2 h-4 w-4" />
+              {t('archived')} <span className="ml-2 text-muted-foreground">{archived.length}</span>
+            </Button>
+          </div>
+        )}
+
         {loadFailed ? (
           <LoadFailed title={t('errors.load')} onRetry={fetchServices} />
+        ) : !loading && services.length > 0 && visible.length === 0 ? (
+          <p role="status" className="rounded-xl border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+            {showArchived ? t('noArchived') : t('noActive')}
+          </p>
         ) : (
           <ServicesTable
-            services={services}
+            services={visible}
             loading={loading}
             categories={categories as any}
             canEdit={canEdit}
@@ -163,6 +220,7 @@ export default function ServicesPage() {
             canDelete={allowed('services.delete')}
             onManageSupplies={(service) => setDialog({ kind: 'recipe', service })}
             onEdit={(service) => setDialog({ kind: 'edit', service })}
+            onToggleArchive={(service) => setDialog({ kind: 'archive', service })}
             onDelete={(service) => setDialog({ kind: 'delete', service })}
             onApplyDiscount={(service) => setDialog({ kind: 'discount', service })}
           />
@@ -171,6 +229,7 @@ export default function ServicesPage() {
         {(dialog?.kind === 'create' || dialog?.kind === 'edit') && (
           <ServiceEditorModal
             service={selected}
+            families={families}
             clinicSupplies={clinicSupplies}
             categories={categories as any}
             costPerMinuteCents={costPerMinuteCents}
@@ -199,8 +258,8 @@ export default function ServicesPage() {
         <BulkDiscountModal
           open={dialog?.kind === 'discount-all'}
           onOpenChange={(open) => !open && close()}
-          services={services}
-          onApply={(discount) => applyDiscountToAll(services, discount)}
+          services={active}
+          onApply={(discount) => applyDiscountToAll(active, discount)}
         />
 
         <SingleDiscountModal
@@ -209,6 +268,19 @@ export default function ServicesPage() {
           service={selected}
           onApply={(discount) => applyDiscount(selected as Service, discount)}
         />
+
+        {dialog?.kind === 'archive' && (
+          <ConfirmDialog
+            open
+            onOpenChange={(open) => !open && !changingStatus && close()}
+            title={dialog.service.name}
+            description={restoring ? t('restoreHint', { name: dialog.service.name }) : t('archiveHint', { name: dialog.service.name })}
+            confirmText={restoring ? t('restore') : t('archive')}
+            icon={restoring ? <ArchiveRestore className="h-5 w-5" /> : <Archive className="h-5 w-5" />}
+            loading={changingStatus}
+            onConfirm={changeStatus}
+          />
+        )}
 
         <ConfirmDialog
           open={dialog?.kind === 'delete'}

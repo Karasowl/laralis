@@ -123,3 +123,38 @@ describe('ServiceROIAnalysis', () => {
     expect(open('Oportunidades').queryByText(/no aparece/)).toBeNull()
   })
 })
+
+describe('profitability by family', () => {
+  it('switches between a family and its separate services, retaining archived amounts and the open tab', () => {
+    const resin = (name: string, count: number, price: number, active = true) =>
+      sold(name, count, price).map((item) => ({
+        ...item, services: { id: name, name, family_name: 'Resinas', is_active: active },
+      }))
+    show([...resin('Original', 2, 50000, false), ...resin('Nivel 1', 1, 90000), ...sold('Limpieza', 1, 20000)])
+    const total = open('Ganancia Total')
+    expect(screen.getByRole('button', { name: 'Por servicio' }).getAttribute('aria-pressed')).toBe('true')
+    expect(itemOf(total, 'Original')).toContain('Archivado')
+    expect(itemOf(total, 'Original')).toContain('$800.00')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Por familia' }))
+    const family = total.getByRole('heading', { name: 'Resinas' }).closest('li') as HTMLElement
+    expect(family.textContent).toContain('3 tratamientos')
+    expect(family.textContent).toContain('Facturado$1,900.00Costo$300.00')
+    expect(family.textContent).toContain('$1,600.00')
+    expect(itemOf(total, 'Limpieza')).toContain('Sin familia')
+    const expand = within(family).getByText('Ver 2 servicios')
+    fireEvent.click(expand)
+    expect(expand.closest('details')?.open).toBe(true)
+    expect(itemOf(total, 'Original')).toContain('Archivado')
+    expect(itemOf(total, 'Original')).toContain('Ganancia$800.00')
+    expect(itemOf(total, 'Nivel 1')).toContain('Facturado$900.00Costo$100.00Ganancia$800.00')
+    fireEvent.click(expand)
+    expect(expand.closest('details')?.open).toBe(false)
+
+    const unit = open('Por Tratamiento')
+    expect(itemOf(unit, 'Resinas')).toContain('$533.33')
+    fireEvent.click(screen.getByRole('button', { name: 'Por servicio' }))
+    expect(itemOf(unit, 'Original')).toContain('$400.00')
+    expect(unit.queryByText('Ver 2 servicios')).toBeNull()
+  })
+})

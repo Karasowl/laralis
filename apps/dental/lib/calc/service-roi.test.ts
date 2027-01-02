@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildRoiAnalysis, UNKNOWN_SERVICE_ID, type RoiTreatmentRow } from './service-roi'
+import { buildRoiAnalysis, groupRoiByFamily, UNKNOWN_SERVICE_ID, type RoiTreatmentRow } from './service-roi'
 
 const row = (overrides: Partial<RoiTreatmentRow> = {}): RoiTreatmentRow => ({
   id: 't-1',
@@ -133,5 +133,61 @@ describe('service profitability', () => {
     expect(services[0].total_profit_cents).toBe(-25000)
     expect(services[0].category).toBe('volume')
     expect(insights.hidden_gems).toEqual([])
+  })
+})
+
+describe('family profitability', () => {
+  const resin = (id: string, family_name: string, is_active = true) => ({
+    service_id: id,
+    services: { id, name: id, family_name, is_active },
+  })
+
+  it('counts old and new services together without averaging averages or changing their history', () => {
+    const data = analyze([
+      ...times(2, resin('Original', '  Resina   simple ', false)),
+      ...times(3, { ...resin('Nivel 1', 'resina simple'), minutes: 60, price_cents: 40000 }),
+      row({ ...resin('Nivel 2', 'RESINA SIMPLE'), is_refunded: true }),
+      row({ ...resin('Nivel 3', 'resina simple'), price_cents: 90000 }),
+    ])
+    const before = JSON.stringify(data)
+    const result = groupRoiByFamily(data)
+    expect(result.totals).toEqual(data.totals)
+    expect(result.services).toHaveLength(1)
+    expect(result.services[0]).toMatchObject({
+      service_id: 'family:resina simple', service_name: 'Resina simple',
+      total_sales: 6, total_revenue_cents: 370000, total_cost_cents: 88000,
+      total_profit_cents: 282000, avg_profit_per_sale_cents: 47000,
+      total_minutes: 300, profit_per_hour_cents: 56400, roi_percentage: 320, category: 'star',
+    })
+    expect(result.services[0].members).toEqual(data.services)
+    expect(result.services[0].members?.[0].is_active).toBe(false)
+    expect(result.insights.top_frequency_service?.service_id).toBe('family:resina simple')
+    expect(JSON.stringify(data)).toBe(before)
+  })
+
+  it('keeps blank, missing and deleted services separate even when service and family names coincide', () => {
+    const data = analyze([
+      row(resin('Primera', 'Resto\u0301n')),
+      row(resin('Segunda', 'Restón')),
+      row(resin('Restón', '  ')),
+      row({ services: null }),
+      row(),
+    ])
+    const result = groupRoiByFamily(data)
+    expect(result.services.map(service => service.service_id)).toEqual([
+      'family:restón', 'Restón', UNKNOWN_SERVICE_ID, 's-limpieza',
+    ])
+    expect(result.services[0].members).toHaveLength(2)
+    expect(result.services[1].members).toBeUndefined()
+    expect(result.totals.total_sales).toBe(5)
+    expect(groupRoiByFamily(analyze([])).services).toEqual([])
+  })
+
+  it('keeps the clinic return unchanged if a family includes a service with no cost basis', () => {
+    const data = analyze([
+      row(resin('Primera', 'Resina')),
+      row({ ...resin('Segunda', 'Resina'), variable_cost_cents: 0, minutes: 0 }),
+    ])
+    expect(groupRoiByFamily(data).totals.avg_roi_percentage).toBe(700)
   })
 })

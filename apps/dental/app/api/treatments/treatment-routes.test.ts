@@ -167,6 +167,47 @@ describe('reading a page of the list', () => {
   })
 })
 
+describe('archived services', () => {
+  it('rejects a stale form but allows it again once reactivated', async () => {
+    tables.services[0].is_active = false
+    const response = await create({})
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'service_archived' })
+    expect(tables.treatments).toHaveLength(1)
+    tables.services[0].is_active = true
+    expect((await create({})).status).toBe(200)
+  })
+
+  it('returns the saved batch after archiving without adding rows or recalculating costs', async () => {
+    const body = { request_id: FORM, status: 'completed', treatment_time: '', quantity: 2 }
+    expect((await create(body)).status).toBe(200)
+    const original = structuredClone(tables.treatments)
+    tables.services[0].is_active = false
+    tables.supplies[0].price_cents *= 2
+    const retry = await create(body)
+    expect(retry.status).toBe(200)
+    expect(await retry.json()).toMatchObject({
+      created_count: 2,
+      data: original.slice(1).map(({ id, snapshot_costs, variable_cost_cents }) => ({ id, snapshot_costs, variable_cost_cents })),
+    })
+    expect((await create({ ...body, quantity: 3 })).status).toBe(409)
+    expect(tables.treatments).toEqual(original)
+  })
+
+  it('can edit old notes but cannot switch another treatment to the archived service', async () => {
+    const service_id = '99999999-9999-4999-8999-999999999999'
+    tables.services.push({ id: service_id, clinic_id: CLINIC, is_active: false })
+    const change = { service_id, _allow_service_change: true, notes: 'Revisión' }
+    const response = await PUT(request('PUT', change), on('booked'))
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ code: 'service_archived' })
+    expect(saved('booked')?.service_id).toBe('cleaning')
+    tables.treatments[0].service_id = service_id
+    expect((await PUT(request('PUT', change), on('booked'))).status).toBe(200)
+    expect(saved('booked')).toMatchObject({ service_id, notes: 'Revisión', price_cents: 100000 })
+  })
+})
+
 describe('creating a treatment', () => {
   it('saves the cost of the day, whatever the browser believes it is', async () => {
     const response = await create({ fixed_per_minute_cents: 1, variable_cost_cents: 1 })

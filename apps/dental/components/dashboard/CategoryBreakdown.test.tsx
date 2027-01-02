@@ -45,6 +45,21 @@ describe('CategoryBreakdown', () => {
     expect(screen.getByText('-$125.00')).toBeTruthy()
   })
 
+  it('switches between the family and the services that collected the money', () => {
+    render(<CategoryBreakdown {...props} data={[
+      { name: 'Original', value: 20_000, family_name: 'Resina' },
+      { name: 'Nivel 1', value: 30_000, family_name: 'resina' },
+    ]} />)
+    const tap = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+    tap('byFamily')
+    expect(screen.queryByRole('button', { name: 'Original' })).toBeNull()
+    tap('Resina')
+    expect(screen.getByText('$500.00')).toBeTruthy()
+    tap('byService')
+    expect(screen.getByRole('button', { name: 'Original' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Nivel 1' })).toBeTruthy()
+  })
+
   it('writes treatments and not money when it counts them', () => {
     render(<CategoryBreakdown {...props} metric="count" drawn="count" data={[{ name: 'Resina', value: 12 }]} />)
     fireEvent.click(screen.getByRole('button', { name: 'Resina' }))

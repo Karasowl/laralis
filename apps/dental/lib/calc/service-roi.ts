@@ -2,6 +2,7 @@
  * Profitability of each service: what it sold, what it cost and what it left.
  */
 import { completedBilledRevenueCents } from './metrics'
+import { familyKey, normalizeFamilyName } from './service-family'
 import { treatmentFixedCostCents, treatmentMinutes } from './treatment-cost'
 
 /** Groups the treatments that no longer have a service. */
@@ -22,7 +23,7 @@ export type RoiTreatmentRow = {
   is_refunded?: boolean | null
   treatment_date: string | null
   status: string | null
-  services: { id: string; name: string | null } | null
+  services: { id: string; name: string | null; family_name?: string | null; is_active?: boolean } | null
 }
 
 /** Texts that the person reads, in the language of the app. */
@@ -42,6 +43,10 @@ const DEFAULT_CATEGORY_LABELS: Record<ServiceROI['category'], string> = {
 export interface ServiceROI {
   service_id: string
   service_name: string
+  family_name?: string | null
+  is_active?: boolean
+  /** Only on a rollup, so a service is counted once even when the breakdown is open. */
+  members?: ServiceROI[]
 
   // Métricas básicas
   total_sales: number           // Frecuencia de venta
@@ -107,6 +112,11 @@ function calculateMedian(values: number[]): number {
     : sorted[mid]
 }
 
+type RevenueAndCost = Pick<ServiceROI,
+  'service_id' | 'service_name' | 'family_name' | 'is_active' | 'members' |
+  'total_sales' | 'total_revenue_cents' | 'total_cost_cents' | 'total_minutes'
+>
+
 /**
  * A sale is a completed treatment that was not refunded. The refunded ones only
  * add what they cost, and the ones of deleted services go together in one row.
@@ -117,70 +127,65 @@ export function buildRoiAnalysis(
   endDateStr: string,
   labels: RoiLabels = {}
 ): ROIAnalysis {
-  if (!treatments || treatments.length === 0) {
-    return {
-      services: [],
-      period_start: startDateStr,
-      period_end: endDateStr,
-      totals: {
-        total_profit_cents: 0,
-        total_revenue_cents: 0,
-        total_sales: 0,
-        avg_roi_percentage: null
-      },
-      insights: {
-        top_profit_service: null,
-        top_profit_per_sale_service: null,
-        top_frequency_service: null,
-        hidden_gems: [],
-        needs_review: []
-      }
-    }
-  }
-
-  // Group by service and calculate metrics
-  const serviceMap = new Map<string, {
-    service_id: string
-    service_name: string
-    sales: number
-    total_revenue_cents: number
-    total_fixed_cost_cents: number
-    total_variable_cost_cents: number
-    total_minutes: number
-  }>()
-
-  for (const treatment of treatments) {
+  const services = new Map<string, RevenueAndCost>()
+  for (const treatment of treatments ?? []) {
     const serviceId = (treatment.services && treatment.service_id) || UNKNOWN_SERVICE_ID
-    const serviceName = treatment.services?.name || labels.unknownService || 'Unknown Service'
-
-    const fixedCostCents = treatmentFixedCostCents(treatment)
-    const variableCostCents = treatment.variable_cost_cents || 0
-
-    if (!serviceMap.has(serviceId)) {
-      serviceMap.set(serviceId, {
-        service_id: serviceId,
-        service_name: serviceName,
-        sales: 0,
-        total_revenue_cents: 0,
-        total_fixed_cost_cents: 0,
-        total_variable_cost_cents: 0,
-        total_minutes: 0
-      })
+    const service = services.get(serviceId) ?? {
+      service_id: serviceId,
+      service_name: treatment.services?.name || labels.unknownService || 'Unknown Service',
+      family_name: normalizeFamilyName(treatment.services?.family_name),
+      is_active: treatment.services?.is_active !== false,
+      total_sales: 0,
+      total_revenue_cents: 0,
+      total_cost_cents: 0,
+      total_minutes: 0,
     }
-
-    const service = serviceMap.get(serviceId)!
-    if (treatment.is_refunded !== true) service.sales += 1
+    if (treatment.is_refunded !== true) service.total_sales += 1
     service.total_revenue_cents += completedBilledRevenueCents(treatment)
-    service.total_fixed_cost_cents += fixedCostCents
-    service.total_variable_cost_cents += variableCostCents
+    service.total_cost_cents += treatmentFixedCostCents(treatment) + (treatment.variable_cost_cents || 0)
     service.total_minutes += treatmentMinutes(treatment)
+    services.set(serviceId, service)
   }
+  return analyzeTotals(Array.from(services.values()), startDateStr, endDateStr, labels)
+}
 
-  // Convert to ServiceROI array (without classification)
-  const servicesWithoutCategory = Array.from(serviceMap.values()).map(service => {
-    const totalCostCents = service.total_fixed_cost_cents + service.total_variable_cost_cents
+/** Use period sums, never rounded averages or today's catalog prices. Unassigned services stand alone. */
+export function groupRoiByFamily(data: ROIAnalysis, labels: RoiLabels = {}): ROIAnalysis {
+  const groups = new Map<string, RevenueAndCost>()
+  for (const service of data.services) {
+    const name = normalizeFamilyName(service.family_name)
+    const key = familyKey(name)
+    if (!key || !name) {
+      groups.set(service.service_id, service)
+      continue
+    }
+    const family: RevenueAndCost = groups.get(key) ?? {
+      service_id: key,
+      service_name: name,
+      family_name: name,
+      members: [],
+      total_sales: 0,
+      total_revenue_cents: 0,
+      total_cost_cents: 0,
+      total_minutes: 0,
+    }
+    family.members?.push(service)
+    family.total_sales += service.total_sales
+    family.total_revenue_cents += service.total_revenue_cents
+    family.total_cost_cents += service.total_cost_cents
+    family.total_minutes += service.total_minutes
+    groups.set(key, family)
+  }
+  const grouped = analyzeTotals(Array.from(groups.values()), data.period_start, data.period_end, labels)
+  // A change of view must not change the clinic's return, which excludes services with no cost basis.
+  return { ...grouped, totals: data.totals }
+}
+
+function analyzeTotals(rows: RevenueAndCost[], startDateStr: string, endDateStr: string, labels: RoiLabels): ROIAnalysis {
+  const servicesWithoutCategory = rows.map(service => {
+    const totalCostCents = service.total_cost_cents
     const totalProfitCents = service.total_revenue_cents - totalCostCents
-    const perSale = (cents: number) => service.sales > 0 ? Math.round(cents / service.sales) : 0
+    const perSale = (cents: number) => service.total_sales > 0 ? Math.round(cents / service.total_sales) : 0
     const profitPerHourCents = service.total_minutes > 0
       ? Math.round((totalProfitCents / service.total_minutes) * 60)
       : 0
@@ -189,16 +194,11 @@ export function buildRoiAnalysis(
       : null
 
     return {
-      service_id: service.service_id,
-      service_name: service.service_name,
-      total_sales: service.sales,
-      total_revenue_cents: service.total_revenue_cents,
-      total_cost_cents: totalCostCents,
+      ...service,
       total_profit_cents: totalProfitCents,
       avg_profit_per_sale_cents: perSale(totalProfitCents),
       avg_revenue_per_sale_cents: perSale(service.total_revenue_cents),
       avg_cost_per_sale_cents: perSale(totalCostCents),
-      total_minutes: service.total_minutes,
       profit_per_hour_cents: profitPerHourCents,
       roi_percentage: roiPercentage
     }

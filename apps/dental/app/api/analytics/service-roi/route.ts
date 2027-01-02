@@ -66,7 +66,12 @@ async function getServiceRoiTreatmentsFromConvex(
       treatment_date: treatment.treatment_date ?? null,
       status: treatment.status ?? null,
       services: matchedService
-        ? { id: matchedService.id ?? matchedService.legacyId ?? serviceId, name: matchedService.name ?? null }
+        ? {
+            id: matchedService.id ?? matchedService.legacyId ?? serviceId,
+            name: matchedService.name ?? null,
+            family_name: matchedService.family_name ?? null,
+            is_active: matchedService.is_active !== false,
+          }
         : null,
     })
   }

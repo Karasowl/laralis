@@ -9,6 +9,7 @@ import {
 } from '@/components/pricing/service-price'
 import { PROPOSED_MARKUP_PCT, proposedPriceCents } from '@/lib/calc/tarifa'
 import { calculateTreatmentCost } from '@/lib/calc/variable'
+import { normalizeFamilyName } from '@/lib/calc/service-family'
 import { pesosToCents } from '@/lib/money'
 
 export const MAX_MARGIN_PCT = 999.99
@@ -20,6 +21,7 @@ export interface EditableService extends ServicePricing {
   clinic_id?: string
   name: string
   category?: string | null
+  family_name?: string | null
   est_minutes: number
   description?: string | null
   service_supplies?: Array<{ supply_id: string; qty: number | string; supplies?: { name?: string } | null }>
@@ -36,6 +38,7 @@ export interface RecipeDraftLine {
 export interface ServiceDraft {
   name: string
   category: string
+  family_name: string
   est_minutes: string
   description: string
   margin_pct: string
@@ -67,6 +70,7 @@ export const serviceDraftSchema = z
   .object({
     name: z.string().trim().min(1, 'services.errors.name').max(200, 'services.errors.name_long'),
     category: z.string(),
+    family_name: z.string().max(100, 'validation.invalid'),
     est_minutes: z
       .string()
       .refine((value) => isBetween(value, 1, 1440) && Number.isInteger(Number(value)), 'services.errors.minutes'),
@@ -91,6 +95,7 @@ export function newServiceDraft(category: string): ServiceDraft {
   return {
     name: '',
     category,
+    family_name: '',
     est_minutes: '30',
     description: '',
     margin_pct: String(PROPOSED_MARKUP_PCT),
@@ -105,6 +110,7 @@ export function draftFromService(service: EditableService): ServiceDraft {
   return {
     name: service.name,
     category: service.category ?? '',
+    family_name: service.family_name ?? '',
     est_minutes: String(service.est_minutes ?? ''),
     description: service.description ?? '',
     margin_pct: '',
@@ -165,7 +171,9 @@ export function servicePayload(draft: ServiceDraft, figures: ServiceFigures, can
   const margin = figures.markup === null ? undefined : storableMarkup(figures.markup)
   const priceChanged = canSetPrices && (!service || !draft.priceRules || figures.priceCents !== priceBeforeDiscount(service))
 
+  const family = normalizeFamilyName(draft.family_name)
   const payload = {
+    family_name: family === normalizeFamilyName(before?.family_name) ? undefined : family,
     name: draft.name.trim() === before?.name ? undefined : draft.name.trim(),
     category: draft.category === before?.category ? undefined : draft.category || undefined,
     est_minutes: draft.est_minutes === before?.est_minutes ? undefined : Number(draft.est_minutes),

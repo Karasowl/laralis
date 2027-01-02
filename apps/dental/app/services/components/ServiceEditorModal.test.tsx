@@ -60,6 +60,22 @@ function open(props: Partial<React.ComponentProps<typeof ServiceEditorModal>> = 
 }
 
 describe('ServiceEditorModal', () => {
+  it('offers the existing families and sends only the new family, even without price permission', async () => {
+    const { type, save, field, onSave } = open({ service, families: ['Resina'], canSetPrices: false })
+    expect(field('familyLabel').list?.options[0].value).toBe('Resina')
+    type('familyLabel', '  Resina   dental ')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ family_name: 'Resina dental' }, expect.any(String)))
+  })
+
+  it('allows removing a family without changing the service', async () => {
+    const { type, save, field, onSave } = open({ service: { ...service, family_name: 'Resina' } })
+    expect(field('familyLabel').value).toBe('Resina')
+    type('familyLabel', '')
+    save()
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith({ family_name: null }, expect.any(String)))
+  })
+
   it('sends nothing that was not touched, so the discount and the recipe stay', async () => {
     const { onSave, onClose, field, save } = open({ service })
     expect(field('price_before_discount').value).toBe('899.50')
